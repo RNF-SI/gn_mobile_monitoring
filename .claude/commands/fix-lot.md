@@ -30,6 +30,16 @@ Contexte préchargé :
    b. Bac A : test écrit AVANT la correction, lancé seul, vu en ÉCHEC.
    c. Correction (build_runner si modèle Freezed/Drift modifié ; ne committe
       jamais `android/gradle.properties` / `pubspec.lock` par accident).
+      CLEAN ARCHITECTURE obligatoire : vue → viewmodel → use case →
+      repository → source de données. `lib/domain` reste du Dart pur (aucun
+      import de `lib/data`, `lib/presentation`, `lib/core`, Flutter ou d'un
+      plugin ; use case = interface + `_impl`, déclaré dans
+      `domain_module.dart`). `lib/presentation` n'importe ni `lib/data` ni un
+      paquet d'infrastructure (dio, drift, geolocator…) : elle passe par un
+      use case. Accès base/API/GPS/système → contrat dans `lib/domain`
+      (repository ou service), implémentation dans `lib/data`, un test par
+      couche touchée. `test/architecture` fait partie des tests ciblés de d. :
+      il doit rester vert, sans exception ajoutée.
    d. Tests CIBLÉS seulement : le test de b + les tests des fichiers touchés +
       ceux qui utilisent le code modifié (`grep -rl … test`), en une commande
       `flutter test <fichiers>`. PAS de suite complète, PAS d'e2e à ce stade.

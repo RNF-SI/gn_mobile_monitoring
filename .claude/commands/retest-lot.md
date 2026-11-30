@@ -24,6 +24,15 @@ Contexte préchargé :
    `gh issue comment` + `--remove-label "à corriger" --add-label "à tester"`,
    vérifiés, AVANT l'issue suivante. Jamais de fermeture. Hors périmètre →
    `gh issue create`, référencée dans le commentaire.
+   Chaque correction suit la CLEAN ARCHITECTURE : vue → viewmodel → use case
+   → repository → source de données. `lib/domain` reste du Dart pur (aucun
+   import de `lib/data`, `lib/presentation`, `lib/core`, Flutter ou d'un
+   plugin ; use case = interface + `_impl`, déclaré dans `domain_module.dart`).
+   `lib/presentation` n'importe ni `lib/data` ni un paquet d'infrastructure
+   (dio, drift, geolocator…) : elle passe par un use case. Accès
+   base/API/GPS/système → contrat dans `lib/domain`, implémentation dans
+   `lib/data`, un test par couche touchée. `test/architecture` fait partie
+   des tests ciblés : il doit rester vert, sans exception ajoutée.
 5. Retour trop flou : question d'abord ; sinon demande de précision en
    commentaire, label `à corriger` laissé, issue suivante.
 6. FIN DU LOT, une seule fois : `flutter analyze`, `flutter test` complet, et

@@ -18,7 +18,15 @@ Contexte :
    continue ; sinon commente une demande de précision et ARRÊTE.
 3. `git checkout develop && git pull`.
 4. Test qui couvre CE cas précis, écrit d'abord, lancé seul, vu en ÉCHEC.
-   Puis corrige.
+   Puis corrige, en CLEAN ARCHITECTURE : vue → viewmodel → use case →
+   repository → source de données. `lib/domain` reste du Dart pur (aucun
+   import de `lib/data`, `lib/presentation`, `lib/core`, Flutter ou d'un
+   plugin ; use case = interface + `_impl`, déclaré dans `domain_module.dart`).
+   `lib/presentation` n'importe ni `lib/data` ni un paquet d'infrastructure
+   (dio, drift, geolocator…) : elle passe par un use case. Accès
+   base/API/GPS/système → contrat dans `lib/domain`, implémentation dans
+   `lib/data`, un test par couche touchée. Ajoute `test/architecture` aux
+   tests de l'étape 5 : il doit rester vert, sans exception ajoutée.
 5. Tests ciblés (test de l'étape 4 + fichiers touchés + utilisateurs du code
    modifié, en une commande `flutter test …`), `flutter analyze <fichiers>`.
    E2E émulateur seulement si le retour vient du terrain sur un parcours

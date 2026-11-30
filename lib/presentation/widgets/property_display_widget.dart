@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/core/helpers/value_formatter.dart';
-import 'package:gn_mobile_monitoring/data/data_module.dart';
+import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/nomenclature_service.dart';
 
@@ -261,8 +261,8 @@ class PropertyDisplayWidget extends ConsumerWidget {
       if (fieldValue is List) {
         debugPrint('  $fieldName: Champ multi-select sites_group détecté avec ${fieldValue.length} valeurs');
         try {
-          final sitesDatabase = ref.read(siteDatabaseProvider);
-          final allSiteGroups = await sitesDatabase.getAllSiteGroups();
+          final allSiteGroups =
+              await ref.read(getSiteGroupsUseCaseProvider).execute();
           final List<Map<String, dynamic>> siteGroupObjects = [];
           final List<String> labels = [];
 
@@ -330,8 +330,8 @@ class PropertyDisplayWidget extends ConsumerWidget {
       debugPrint('  $fieldName: ID trouvé=$siteGroupId');
 
       try {
-        final sitesDatabase = ref.read(siteDatabaseProvider);
-        final allSiteGroups = await sitesDatabase.getAllSiteGroups();
+        final allSiteGroups =
+            await ref.read(getSiteGroupsUseCaseProvider).execute();
         final siteGroup = allSiteGroups
             .where((sg) => sg.idSitesGroup == siteGroupId)
             .firstOrNull;

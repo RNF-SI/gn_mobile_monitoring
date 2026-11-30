@@ -37,6 +37,7 @@ extension VisiteEntityMapper on BaseVisitEntity {
       idNomenclatureGrpTyp: idNomenclatureGrpTyp,
       comments: comments,
       uuidBaseVisit: uuidBaseVisit,
+      serverVisitId: serverVisitId,
       metaCreateDate: metaCreateDate,
       metaUpdateDate: metaUpdateDate,
       observers: observers,
@@ -88,7 +89,7 @@ extension BaseVisitMapper on BaseVisit {
       idNomenclatureGrpTyp: idNomenclatureGrpTyp,
       comments: comments,
       uuidBaseVisit: uuidBaseVisit,
-      serverVisitId: null, // Le modèle de domaine ne gère pas serverVisitId
+      serverVisitId: serverVisitId,
       metaCreateDate: metaCreateDate,
       metaUpdateDate: metaUpdateDate,
       observers: observers,

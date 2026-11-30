@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/core/errors/app_logger.dart';
@@ -19,6 +18,7 @@ import 'package:gn_mobile_monitoring/domain/usecase/get_api_url_from_local_stora
 import 'package:gn_mobile_monitoring/domain/usecase/get_modules_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/incremental_sync_modules_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/login_usecase.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/ping_server_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/set_api_url_from_local_storage_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/set_is_logged_in_from_local_storage_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/set_token_from_local_storage_usecase.dart';
@@ -61,6 +61,7 @@ final authenticationViewModelProvider =
     ref.watch(getApiUrlFromLocalStorageUseCaseProvider),
     ref.watch(clearApiUrlFromLocalStorageUseCaseProvider),
     ref.watch(fetchModulesUseCaseProvider),
+    ref.watch(pingServerUseCaseProvider),
     ref,
   );
 });
@@ -88,6 +89,7 @@ class AuthenticationViewModel extends StateNotifier<loadingState.State<User>> {
   final GetApiUrlFromLocalStorageUseCase _getApiUrlFromLocalStorageUseCase;
   final ClearApiUrlFromLocalStorageUseCase _clearApiUrlFromLocalStorageUseCase;
   final FetchModulesUseCase _fetchModulesUseCase;
+  final PingServerUseCase _pingServerUseCase;
   final Ref _ref;
 
   AuthenticationViewModel(
@@ -103,6 +105,7 @@ class AuthenticationViewModel extends StateNotifier<loadingState.State<User>> {
     this._getApiUrlFromLocalStorageUseCase,
     this._clearApiUrlFromLocalStorageUseCase,
     this._fetchModulesUseCase,
+    this._pingServerUseCase,
     this._ref,
   ) : super(const loadingState.State.init()) {
     controller.add(_user);
@@ -166,49 +169,26 @@ class AuthenticationViewModel extends StateNotifier<loadingState.State<User>> {
       return (reachable: false, message: "Saisissez une URL d'abord.");
     }
 
-    final normalized = Config.normalizeUserInputUrl(trimmed);
-    final dio = Dio(BaseOptions(
-      baseUrl: normalized,
-      connectTimeout: const Duration(seconds: 5),
-      receiveTimeout: const Duration(seconds: 5),
-      sendTimeout: const Duration(seconds: 5),
-      followRedirects: true,
-      validateStatus: (_) => true,
-    ));
+    final result =
+        await _pingServerUseCase.execute(Config.normalizeUserInputUrl(trimmed));
+    return (reachable: result.reachable, message: pingMessage(result));
+  }
 
-    try {
-      final response = await dio.get('/');
-      return (
-        reachable: true,
-        message: 'Serveur joignable (HTTP ${response.statusCode}).',
-      );
-    } on DioException catch (e) {
-      switch (e.type) {
-        case DioExceptionType.connectionTimeout:
-        case DioExceptionType.receiveTimeout:
-        case DioExceptionType.sendTimeout:
-          return (
-            reachable: false,
-            message: 'Délai dépassé : le serveur ne répond pas.',
-          );
-        case DioExceptionType.connectionError:
-          return (
-            reachable: false,
-            message: 'Connexion impossible : vérifiez l\'URL et le réseau.',
-          );
-        case DioExceptionType.badCertificate:
-          return (
-            reachable: false,
-            message: 'Certificat SSL invalide.',
-          );
-        default:
-          return (
-            reachable: false,
-            message: 'Erreur réseau : ${e.message ?? e.type.name}.',
-          );
-      }
-    } catch (e) {
-      return (reachable: false, message: 'Erreur inattendue : $e');
+  /// Message affiché à l'utilisateur pour le résultat d'un test de serveur.
+  static String pingMessage(ServerPingResult result) {
+    switch (result.status) {
+      case ServerPingStatus.reachable:
+        return 'Serveur joignable (HTTP ${result.statusCode}).';
+      case ServerPingStatus.timeout:
+        return 'Délai dépassé : le serveur ne répond pas.';
+      case ServerPingStatus.connectionError:
+        return 'Connexion impossible : vérifiez l\'URL et le réseau.';
+      case ServerPingStatus.badCertificate:
+        return 'Certificat SSL invalide.';
+      case ServerPingStatus.networkError:
+        return 'Erreur réseau : ${result.detail}.';
+      case ServerPingStatus.unexpectedError:
+        return 'Erreur inattendue : ${result.detail}';
     }
   }
 
@@ -296,19 +276,9 @@ class AuthenticationViewModel extends StateNotifier<loadingState.State<User>> {
           duration: const Duration(seconds: 4),
         ),
       );
-    } on DioException catch (e) {
-      state = loadingState.State.error(e);
-      final formatted = LoginErrorMessage.from(e);
-      _updateLoginStatus(LoginStatusInfo.error(formatted.message));
-
-      if (!context.mounted) return;
-      await showCopyableErrorDialog(
-        context,
-        title: 'Erreur de connexion',
-        message: formatted.message,
-        details: formatted.details,
-      );
     } on Exception catch (e) {
+      // Erreurs réseau comprises : LoginErrorMessage reconnaît les erreurs
+      // HTTP (code, réponse du serveur) et formate le reste.
       state = loadingState.State.error(e);
       final formatted = LoginErrorMessage.from(e);
       _updateLoginStatus(LoginStatusInfo.error(formatted.message));

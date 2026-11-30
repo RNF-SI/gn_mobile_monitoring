@@ -28,6 +28,7 @@ void main() {
           idNomenclatureGrpTyp: 8,
           comments: 'Test visit',
           uuidBaseVisit: 'uuid-visit-001',
+          serverVisitId: 4242,
           metaCreateDate: '2024-03-15T10:00:00',
           metaUpdateDate: '2024-03-15T12:00:00',
           observers: [1, 2, 3],
@@ -45,6 +46,7 @@ void main() {
         expect(domain.visitDateMax, '2024-03-16');
         expect(domain.comments, 'Test visit');
         expect(domain.uuidBaseVisit, 'uuid-visit-001');
+        expect(domain.serverVisitId, 4242);
         expect(domain.observers, [1, 2, 3]);
       });
 
@@ -102,7 +104,7 @@ void main() {
     });
 
     group('toEntity (BaseVisit -> BaseVisitEntity)', () {
-      test('maps all fields and sets serverVisitId to null', () {
+      test('maps all fields, serverVisitId included', () {
         const domain = BaseVisit(
           idBaseVisit: 1,
           idBaseSite: 10,
@@ -113,6 +115,7 @@ void main() {
           visitDateMax: '2024-03-16',
           comments: 'Test',
           uuidBaseVisit: 'uuid-001',
+          serverVisitId: 77,
           metaCreateDate: '2024-03-15T10:00:00',
           metaUpdateDate: '2024-03-15T12:00:00',
           observers: [1, 2],
@@ -125,20 +128,21 @@ void main() {
         expect(entity.idBaseSite, 10);
         expect(entity.idDataset, 5);
         expect(entity.idModule, 3);
-        expect(entity.serverVisitId, isNull);
+        expect(entity.serverVisitId, 77);
         expect(entity.observers, [1, 2]);
         expect(entity.data, {'key': 'value'});
       });
     });
 
     group('roundtrip', () {
-      test('preserves fields (except serverVisitId)', () {
+      test('preserves fields, serverVisitId included', () {
         final entity = BaseVisitEntity(
           idBaseVisit: 1,
           idBaseSite: 10,
           idDataset: 5,
           idModule: 3,
           visitDateMin: '2024-03-15',
+          serverVisitId: 900,
           comments: 'Roundtrip test',
           observers: [1],
           data: {'count': 5},
@@ -150,8 +154,8 @@ void main() {
         expect(roundtripped.idBaseSite, entity.idBaseSite);
         expect(roundtripped.idDataset, entity.idDataset);
         expect(roundtripped.comments, entity.comments);
-        // serverVisitId is lost in roundtrip (set to null)
-        expect(roundtripped.serverVisitId, isNull);
+        // Le domaine porte l'ID serveur (téléversement) : plus de perte.
+        expect(roundtripped.serverVisitId, 900);
       });
     });
   });

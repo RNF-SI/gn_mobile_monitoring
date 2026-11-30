@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gn_mobile_monitoring/domain/model/mobile_app_version.dart';
 import 'package:gn_mobile_monitoring/domain/repository/app_update_repository.dart';
+import 'package:gn_mobile_monitoring/domain/service/app_info_service.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/check_app_update_use_case_impl.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockAppUpdateRepository extends Mock implements AppUpdateRepository {}
+
+class MockAppInfoService extends Mock implements AppInfoService {}
 
 void main() {
   late MockAppUpdateRepository mockRepository;
@@ -14,10 +17,11 @@ void main() {
   });
 
   CheckAppUpdateUseCaseImpl createUseCase({String localBuildNumber = '1'}) {
-    return CheckAppUpdateUseCaseImpl(
-      mockRepository,
-      localBuildNumberProvider: () async => localBuildNumber,
-    );
+    // Numéro de build local lu via le service d'infos de l'application
+    final appInfo = MockAppInfoService();
+    when(() => appInfo.getBuildNumber())
+        .thenAnswer((_) async => localBuildNumber);
+    return CheckAppUpdateUseCaseImpl(mockRepository, appInfo);
   }
 
   group('execute', () {

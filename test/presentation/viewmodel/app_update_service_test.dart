@@ -1,9 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gn_mobile_monitoring/domain/model/mobile_app_version.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/check_app_update_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/download_app_update_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_dismissed_app_version_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_token_from_local_storage_usecase.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/install_app_update_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/set_dismissed_app_version_use_case.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/app_update_service.dart';
 import 'package:mocktail/mocktail.dart';
@@ -23,6 +25,9 @@ class MockGetDismissedAppVersionUseCase extends Mock
 class MockSetDismissedAppVersionUseCase extends Mock
     implements SetDismissedAppVersionUseCase {}
 
+class MockInstallAppUpdateUseCase extends Mock
+    implements InstallAppUpdateUseCase {}
+
 /// Persistance en mémoire du versionCode refusé, partagée entre instances.
 /// Permet de simuler le SharedPreferences réel pour les tests qui vérifient
 /// le comportement à travers une "relance" de l'app (instance fraîche).
@@ -36,6 +41,7 @@ void main() {
   late MockGetTokenUseCase mockGetTokenUseCase;
   late MockGetDismissedAppVersionUseCase mockGetDismissedUseCase;
   late MockSetDismissedAppVersionUseCase mockSetDismissedUseCase;
+  late MockInstallAppUpdateUseCase mockInstallUseCase;
   late _InMemoryDismissedStore dismissedStore;
   late AppUpdateService service;
 
@@ -53,6 +59,7 @@ void main() {
       mockGetTokenUseCase,
       mockGetDismissedUseCase,
       mockSetDismissedUseCase,
+      mockInstallUseCase,
     );
   }
 
@@ -62,6 +69,7 @@ void main() {
     mockGetTokenUseCase = MockGetTokenUseCase();
     mockGetDismissedUseCase = MockGetDismissedAppVersionUseCase();
     mockSetDismissedUseCase = MockSetDismissedAppVersionUseCase();
+    mockInstallUseCase = MockInstallAppUpdateUseCase();
     dismissedStore = _InMemoryDismissedStore();
 
     when(() => mockGetDismissedUseCase.execute())
@@ -271,6 +279,63 @@ void main() {
       await service.downloadAndInstall();
 
       expect(service.state.state, AppUpdateState.idle);
+      verifyNever(() => mockInstallUseCase.execute(any()));
+    });
+
+    test('installe l\'APK téléchargé puis ferme l\'application', () async {
+      // SystemNavigator.pop passe par le canal plateforme : on l'intercepte
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final platformCalls = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform,
+          (call) async {
+        platformCalls.add(call.method);
+        return null;
+      });
+      addTearDown(() =>
+          messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+      when(() => mockGetTokenUseCase.execute())
+          .thenAnswer((_) async => 'token');
+      when(() => mockCheckUseCase.execute('token'))
+          .thenAnswer((_) async => updateV5);
+      await service.checkForUpdate();
+
+      when(() => mockDownloadUseCase.execute(
+            any(),
+            token: any(named: 'token'),
+            onProgress: any(named: 'onProgress'),
+          )).thenAnswer((_) async => '/tmp/monitoring_update.apk');
+      when(() => mockInstallUseCase.execute(any())).thenAnswer((_) async {});
+
+      await service.downloadAndInstall();
+
+      verify(() => mockInstallUseCase.execute('/tmp/monitoring_update.apk'))
+          .called(1);
+      expect(platformCalls, contains('SystemNavigator.pop'));
+      expect(service.state.state, AppUpdateState.idle);
+    });
+
+    test('passe en état error quand l\'installeur échoue', () async {
+      when(() => mockGetTokenUseCase.execute())
+          .thenAnswer((_) async => 'token');
+      when(() => mockCheckUseCase.execute('token'))
+          .thenAnswer((_) async => updateV5);
+      await service.checkForUpdate();
+
+      when(() => mockDownloadUseCase.execute(
+            any(),
+            token: any(named: 'token'),
+            onProgress: any(named: 'onProgress'),
+          )).thenAnswer((_) async => '/tmp/monitoring_update.apk');
+      when(() => mockInstallUseCase.execute(any()))
+          .thenThrow(Exception('no activity'));
+
+      await service.downloadAndInstall();
+
+      expect(service.state.state, AppUpdateState.error);
+      expect(service.state.availableUpdate, updateV5);
     });
   });
 

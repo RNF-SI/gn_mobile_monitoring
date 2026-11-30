@@ -6,8 +6,8 @@ import 'package:gn_mobile_monitoring/domain/usecase/check_app_update_use_case.da
 import 'package:gn_mobile_monitoring/domain/usecase/download_app_update_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_dismissed_app_version_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_token_from_local_storage_usecase.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/install_app_update_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/set_dismissed_app_version_use_case.dart';
-import 'package:open_filex/open_filex.dart';
 
 enum AppUpdateState { idle, checking, updateAvailable, downloading, error }
 
@@ -47,6 +47,7 @@ final appUpdateServiceProvider =
     ref.read(getTokenFromLocalStorageUseCaseProvider),
     ref.read(getDismissedAppVersionUseCaseProvider),
     ref.read(setDismissedAppVersionUseCaseProvider),
+    ref.read(installAppUpdateUseCaseProvider),
   );
 });
 
@@ -56,6 +57,7 @@ class AppUpdateService extends StateNotifier<AppUpdateStatus> {
   final GetTokenFromLocalStorageUseCase _getTokenUseCase;
   final GetDismissedAppVersionUseCase _getDismissedUseCase;
   final SetDismissedAppVersionUseCase _setDismissedUseCase;
+  final InstallAppUpdateUseCase _installAppUpdateUseCase;
 
   // Version refusée par l'utilisateur, persistée en SharedPreferences pour ne
   // pas reproposer la même MAJ après un redémarrage de l'app. Un check manuel
@@ -70,6 +72,7 @@ class AppUpdateService extends StateNotifier<AppUpdateStatus> {
     this._getTokenUseCase,
     this._getDismissedUseCase,
     this._setDismissedUseCase,
+    this._installAppUpdateUseCase,
   ) : super(const AppUpdateStatus());
 
   Future<void> _ensureDismissedLoaded() async {
@@ -152,11 +155,11 @@ class AppUpdateService extends StateNotifier<AppUpdateStatus> {
         },
       );
 
-      // Ouvrir l'APK avec l'installeur Android. OpenFilex.open lance l'intent
-      // dans un autre process : on peut donc terminer notre activité juste
-      // après pour ne pas laisser une 2e instance de l'app dans le sélecteur
-      // de tâches récentes (problème observé sous MIUI).
-      await OpenFilex.open(filePath);
+      // Ouvrir l'APK avec l'installeur Android. L'installeur tourne dans un
+      // autre process : on peut donc terminer notre activité juste après pour
+      // ne pas laisser une 2e instance de l'app dans le sélecteur de tâches
+      // récentes (problème observé sous MIUI).
+      await _installAppUpdateUseCase.execute(filePath);
       state = const AppUpdateStatus(state: AppUpdateState.idle);
       // Petit délai pour laisser l'intent s'afficher avant de fermer l'app.
       await Future<void>.delayed(const Duration(milliseconds: 500));

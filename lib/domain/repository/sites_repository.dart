@@ -67,4 +67,35 @@ abstract class SitesRepository {
 
   /// Gets site complement by site ID
   Future<SiteComplement?> getSiteComplementBySiteId(int siteId);
+
+  /// Creates a site in the local database and returns its local ID
+  Future<int> createSite(BaseSite site);
+
+  /// Updates a site in the local database
+  Future<void> updateSite(BaseSite site);
+
+  /// Deletes a site from the local database
+  Future<void> deleteSite(int siteId);
+
+  /// Links a site to a module (cor_site_module)
+  Future<void> linkSiteToModule(int siteId, int moduleId);
+
+  /// Creates or replaces the complement of a site
+  Future<void> saveSiteComplement(SiteComplement complement);
+
+  /// Creates a site group in the local database and returns its local ID
+  Future<int> createSiteGroup(SiteGroup siteGroup);
+
+  /// Updates a site group in the local database
+  Future<void> updateSiteGroup(SiteGroup siteGroup);
+
+  /// Deletes a site group from the local database
+  Future<void> deleteSiteGroup(int siteGroupId);
+
+  /// Links a site group to a module (cor_sites_group_module)
+  Future<void> linkSiteGroupToModule(int siteGroupId, int moduleId);
+
+  /// IDs of the modules holding sites or site groups created on the device
+  /// and not uploaded yet
+  Future<Set<int>> getModuleIdsWithUnsyncedSitesOrGroups();
 }

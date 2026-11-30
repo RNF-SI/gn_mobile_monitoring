@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
-import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_last_sync_date_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_token_from_local_storage_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/incremental_sync_all_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/update_last_sync_date_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/sync_complete_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_site_groups_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_sites_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_visits_to_server_use_case.dart';
 import 'package:gn_mobile_monitoring/presentation/state/sync_status.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/testable_sync_service.dart';
 import 'package:mocktail/mocktail.dart';
@@ -18,7 +20,12 @@ class MockIncrementalSyncAllUseCase extends Mock implements IncrementalSyncAllUs
 class MockGetLastSyncDateUseCase extends Mock implements GetLastSyncDateUseCase {}
 class MockUpdateLastSyncDateUseCase extends Mock implements UpdateLastSyncDateUseCase {}
 class MockSyncCompleteUseCase extends Mock implements SyncCompleteUseCase {}
-class MockSyncRepository extends Mock implements SyncRepository {}
+class MockSyncSiteGroupsToServerUseCase extends Mock
+    implements SyncSiteGroupsToServerUseCase {}
+class MockSyncSitesToServerUseCase extends Mock
+    implements SyncSitesToServerUseCase {}
+class MockSyncVisitsToServerUseCase extends Mock
+    implements SyncVisitsToServerUseCase {}
 
 void main() {
   late TestableSyncService syncService;
@@ -27,7 +34,7 @@ void main() {
   late MockGetLastSyncDateUseCase mockGetLastSyncDateUseCase;
   late MockUpdateLastSyncDateUseCase mockUpdateLastSyncDateUseCase;
   late MockSyncCompleteUseCase mockSyncCompleteUseCase;
-  late MockSyncRepository mockSyncRepository;
+  late MockSyncVisitsToServerUseCase mockSyncVisitsUseCase;
 
   setUp(() async {
     // Initialiser l'environnement de test
@@ -39,15 +46,15 @@ void main() {
     mockGetLastSyncDateUseCase = MockGetLastSyncDateUseCase();
     mockUpdateLastSyncDateUseCase = MockUpdateLastSyncDateUseCase();
     mockSyncCompleteUseCase = MockSyncCompleteUseCase();
-    mockSyncRepository = MockSyncRepository();
+    mockSyncVisitsUseCase = MockSyncVisitsToServerUseCase();
 
     // Configurer les comportements par défaut
     when(() => mockGetTokenUseCase.execute()).thenAnswer((_) async => 'test-token');
     when(() => mockGetLastSyncDateUseCase.execute(any())).thenAnswer((_) async => null);
     when(() => mockUpdateLastSyncDateUseCase.execute(any(), any())).thenAnswer((_) async => {});
 
-    // Configurer le mock SyncRepository
-    when(() => mockSyncRepository.syncVisitsToServer(any(), any())).thenAnswer((_) async => SyncResult.success(
+    // Configurer le use case d'envoi des visites
+    when(() => mockSyncVisitsUseCase.execute(any(), any())).thenAnswer((_) async => SyncResult.success(
       itemsProcessed: 1,
       itemsAdded: 1, 
       itemsUpdated: 0, 
@@ -61,8 +68,10 @@ void main() {
       mockSyncUseCase,
       mockGetLastSyncDateUseCase,
       mockUpdateLastSyncDateUseCase,
-      mockSyncRepository,
       mockSyncCompleteUseCase,
+      syncSiteGroupsToServerUseCase: MockSyncSiteGroupsToServerUseCase(),
+      syncSitesToServerUseCase: MockSyncSitesToServerUseCase(),
+      syncVisitsToServerUseCase: mockSyncVisitsUseCase,
     );
   });
 
@@ -153,7 +162,7 @@ void main() {
 
     test('should show success state after successful sync', () async {
       // Arrange
-      when(() => mockSyncRepository.syncVisitsToServer(any(), any()))
+      when(() => mockSyncVisitsUseCase.execute(any(), any()))
           .thenAnswer((_) async => SyncResult.success(
                 itemsProcessed: 8,
                 itemsAdded: 5,

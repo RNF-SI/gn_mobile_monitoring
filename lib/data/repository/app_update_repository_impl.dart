@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/api/mobile_app_api.dart';
 import 'package:gn_mobile_monitoring/domain/model/mobile_app_version.dart';
 import 'package:gn_mobile_monitoring/domain/repository/app_update_repository.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
 class AppUpdateRepositoryImpl implements AppUpdateRepository {
@@ -11,9 +12,17 @@ class AppUpdateRepositoryImpl implements AppUpdateRepository {
 
   final MobileAppApi _mobileAppApi;
   final Dio? _downloadDio;
+  final Future<void> Function(String filePath) _openFile;
 
-  AppUpdateRepositoryImpl(this._mobileAppApi, {Dio? downloadDio})
-      : _downloadDio = downloadDio;
+  AppUpdateRepositoryImpl(this._mobileAppApi,
+      {Dio? downloadDio, Future<void> Function(String filePath)? openFile})
+      : _downloadDio = downloadDio,
+        _openFile = openFile ?? _openWithSystem;
+
+  /// Ouvre le fichier avec l'application associée (installeur pour un APK).
+  static Future<void> _openWithSystem(String filePath) async {
+    await OpenFilex.open(filePath);
+  }
 
   Dio get _dio => _downloadDio ?? Dio();
 
@@ -64,4 +73,7 @@ class AppUpdateRepositoryImpl implements AppUpdateRepository {
 
     return filePath;
   }
+
+  @override
+  Future<void> installApk(String filePath) => _openFile(filePath);
 }

@@ -10,6 +10,6 @@ class GetVisitComplementUseCaseImpl implements GetVisitComplementUseCase {
 
   @override
   Future<VisitComplement?> execute(int visitId) async {
-    return _visitRepository.getVisitComplementDomain(visitId);
+    return _visitRepository.getVisitComplement(visitId);
   }
 }

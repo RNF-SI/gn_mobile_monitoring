@@ -3,12 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 import 'package:gn_mobile_monitoring/domain/model/nomenclature.dart';
-import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_last_sync_date_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_token_from_local_storage_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/incremental_sync_all_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/update_last_sync_date_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/sync_complete_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_site_groups_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_sites_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_visits_to_server_use_case.dart';
 import 'package:gn_mobile_monitoring/presentation/state/sync_status.dart';
 import 'package:gn_mobile_monitoring/presentation/state/state.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/sync_service.dart';
@@ -24,7 +26,12 @@ class MockIncrementalSyncAllUseCase extends Mock implements IncrementalSyncAllUs
 class MockGetLastSyncDateUseCase extends Mock implements GetLastSyncDateUseCase {}
 class MockUpdateLastSyncDateUseCase extends Mock implements UpdateLastSyncDateUseCase {}
 class MockSyncCompleteUseCase extends Mock implements SyncCompleteUseCase {}
-class MockSyncRepository extends Mock implements SyncRepository {}
+class MockSyncSiteGroupsToServerUseCase extends Mock
+    implements SyncSiteGroupsToServerUseCase {}
+class MockSyncSitesToServerUseCase extends Mock
+    implements SyncSitesToServerUseCase {}
+class MockSyncVisitsToServerUseCase extends Mock
+    implements SyncVisitsToServerUseCase {}
 // Mock pour WidgetRef qui est complexe et ne peut pas être facilement implémenté
 // Nous allons plutôt implémenter une stratégie pour contourner ce problème
 class MockRef extends Mock implements WidgetRef {}
@@ -52,7 +59,9 @@ void main() {
   late MockGetLastSyncDateUseCase mockGetLastSyncDateUseCase;
   late MockUpdateLastSyncDateUseCase mockUpdateLastSyncDateUseCase;
   late MockSyncCompleteUseCase mockSyncCompleteUseCase;
-  late MockSyncRepository mockSyncRepository;
+  late MockSyncSiteGroupsToServerUseCase mockSyncSiteGroupsUseCase;
+  late MockSyncSitesToServerUseCase mockSyncSitesUseCase;
+  late MockSyncVisitsToServerUseCase mockSyncVisitsUseCase;
   late MockNomenclatureService mockNomenclatureService;
   late MockRef mockRef;
 
@@ -71,7 +80,9 @@ void main() {
     mockGetLastSyncDateUseCase = MockGetLastSyncDateUseCase();
     mockUpdateLastSyncDateUseCase = MockUpdateLastSyncDateUseCase();
     mockSyncCompleteUseCase = MockSyncCompleteUseCase();
-    mockSyncRepository = MockSyncRepository();
+    mockSyncSiteGroupsUseCase = MockSyncSiteGroupsToServerUseCase();
+    mockSyncSitesUseCase = MockSyncSitesToServerUseCase();
+    mockSyncVisitsUseCase = MockSyncVisitsToServerUseCase();
     mockNomenclatureService = MockNomenclatureService();
     mockRef = MockRef();
 
@@ -80,22 +91,22 @@ void main() {
     when(() => mockGetLastSyncDateUseCase.execute(any())).thenAnswer((_) async => null);
     when(() => mockUpdateLastSyncDateUseCase.execute(any(), any())).thenAnswer((_) async => {});
 
-    // Configurer le mock SyncRepository
-    when(() => mockSyncRepository.syncSiteGroupsToServer(any(), any())).thenAnswer((_) async => SyncResult.success(
+    // Configurer les use cases de téléversement
+    when(() => mockSyncSiteGroupsUseCase.execute(any(), any())).thenAnswer((_) async => SyncResult.success(
       itemsProcessed: 0,
       itemsAdded: 0,
       itemsUpdated: 0,
       itemsDeleted: 0,
       itemsSkipped: 0,
     ));
-    when(() => mockSyncRepository.syncSitesToServer(any(), any())).thenAnswer((_) async => SyncResult.success(
+    when(() => mockSyncSitesUseCase.execute(any(), any())).thenAnswer((_) async => SyncResult.success(
       itemsProcessed: 0,
       itemsAdded: 0,
       itemsUpdated: 0,
       itemsDeleted: 0,
       itemsSkipped: 0,
     ));
-    when(() => mockSyncRepository.syncVisitsToServer(any(), any())).thenAnswer((_) async => SyncResult.success(
+    when(() => mockSyncVisitsUseCase.execute(any(), any())).thenAnswer((_) async => SyncResult.success(
       itemsProcessed: 1,
       itemsAdded: 1,
       itemsUpdated: 0,
@@ -111,7 +122,11 @@ void main() {
         getLastSyncDateUseCaseProvider.overrideWithValue(mockGetLastSyncDateUseCase),
         updateLastSyncDateUseCaseProvider.overrideWithValue(mockUpdateLastSyncDateUseCase),
         syncCompleteUseCaseProvider.overrideWithValue(mockSyncCompleteUseCase),
-        syncRepositoryProvider.overrideWithValue(mockSyncRepository),
+        syncSiteGroupsToServerUseCaseProvider
+            .overrideWithValue(mockSyncSiteGroupsUseCase),
+        syncSitesToServerUseCaseProvider.overrideWithValue(mockSyncSitesUseCase),
+        syncVisitsToServerUseCaseProvider
+            .overrideWithValue(mockSyncVisitsUseCase),
         nomenclatureServiceProvider.overrideWith((ref) => mockNomenclatureService),
         cacheVersionProvider.overrideWith((ref) => 0),
       ],
@@ -159,8 +174,10 @@ void main() {
         mockSyncUseCase,
         mockGetLastSyncDateUseCase,
         mockUpdateLastSyncDateUseCase,
-        mockSyncRepository,
         mockSyncCompleteUseCase,
+        syncSiteGroupsToServerUseCase: mockSyncSiteGroupsUseCase,
+        syncSitesToServerUseCase: mockSyncSitesUseCase,
+        syncVisitsToServerUseCase: mockSyncVisitsUseCase,
       );
       
       // On ne peut pas changer _isSyncing directement car c'est privé,
@@ -262,7 +279,7 @@ void main() {
       when(() => mockRef.invalidate(any())).thenReturn(null);
 
       // Arrange
-      when(() => mockSyncRepository.syncVisitsToServer(any(), any()))
+      when(() => mockSyncVisitsUseCase.execute(any(), any()))
           .thenAnswer((_) async => SyncResult.success(
                 itemsProcessed: 8,
                 itemsAdded: 5,
@@ -291,7 +308,7 @@ void main() {
       when(() => mockRef.invalidate(any())).thenReturn(null);
 
       // Arrange - faire échouer syncSiteGroupsToServer pour déclencher le failure
-      when(() => mockSyncRepository.syncSiteGroupsToServer(any(), any()))
+      when(() => mockSyncSiteGroupsUseCase.execute(any(), any()))
           .thenAnswer((_) async => SyncResult.failure(
                 errorMessage: 'Test error message',
               ));
@@ -364,8 +381,10 @@ void main() {
         mockSyncUseCase,
         mockGetLastSyncDateUseCase,
         mockUpdateLastSyncDateUseCase,
-        mockSyncRepository,
         mockSyncCompleteUseCase,
+        syncSiteGroupsToServerUseCase: mockSyncSiteGroupsUseCase,
+        syncSitesToServerUseCase: mockSyncSitesUseCase,
+        syncVisitsToServerUseCase: mockSyncVisitsUseCase,
       );
       
       // Attendre l'initialisation async

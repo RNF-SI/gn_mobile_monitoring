@@ -2,8 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gn_mobile_monitoring/data/data_module.dart';
-import 'package:gn_mobile_monitoring/data/datasource/interface/database/sites_database.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
 import 'package:gn_mobile_monitoring/domain/model/site_complement.dart';
@@ -12,6 +10,7 @@ import 'package:gn_mobile_monitoring/domain/usecase/get_site_by_id_use_case.dart
 import 'package:gn_mobile_monitoring/domain/usecase/delete_site_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_user_id_from_local_storage_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_user_location_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/save_site_complement_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/update_site_use_case.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/form_data_processor.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/sync_service.dart'
@@ -30,7 +29,7 @@ final siteFormViewModelProvider = StateNotifierProvider.family<
   final getSiteByIdUseCase = ref.watch(getSiteByIdUseCaseProvider);
   final getUserLocationUseCase = ref.watch(getUserLocationUseCaseProvider);
   final formDataProcessor = ref.watch(formDataProcessorProvider);
-  final sitesDatabase = ref.watch(siteDatabaseProvider);
+  final saveSiteComplementUseCase = ref.watch(saveSiteComplementUseCaseProvider);
 
   return SiteFormViewModel(
     createSiteWithRelationsUseCase,
@@ -40,7 +39,7 @@ final siteFormViewModelProvider = StateNotifierProvider.family<
     getSiteByIdUseCase,
     getUserLocationUseCase,
     formDataProcessor,
-    sitesDatabase,
+    saveSiteComplementUseCase,
     moduleId,
     siteGroupId ?? 0,
     onLocalSitesChanged: () =>
@@ -56,7 +55,7 @@ class SiteFormViewModel extends StateNotifier<void> {
   final GetSiteByIdUseCase _getSiteByIdUseCase;
   final GetUserLocationUseCase _getUserLocationUseCase;
   final FormDataProcessor _formDataProcessor;
-  final SitesDatabase _sitesDatabase;
+  final SaveSiteComplementUseCase _saveSiteComplementUseCase;
   final int _moduleId;
   final int _siteGroupId;
 
@@ -72,7 +71,7 @@ class SiteFormViewModel extends StateNotifier<void> {
     this._getSiteByIdUseCase,
     this._getUserLocationUseCase,
     this._formDataProcessor,
-    this._sitesDatabase,
+    this._saveSiteComplementUseCase,
     this._moduleId,
     this._siteGroupId, {
     void Function()? onLocalSitesChanged,
@@ -256,7 +255,7 @@ class SiteFormViewModel extends StateNotifier<void> {
             idSitesGroup: _siteGroupIdFor(processedData),
             data: jsonEncode(complementData),
           );
-          await _sitesDatabase.insertSiteComplements([complement]);
+          await _saveSiteComplementUseCase.execute(complement);
         }
       }
 

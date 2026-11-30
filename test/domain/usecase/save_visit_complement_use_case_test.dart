@@ -24,19 +24,19 @@ void main() {
 
     test('should save visit complement to the repository', () async {
       // Arrange
-      when(() => mockVisitRepository.saveVisitComplementDomain(testVisitComplement))
+      when(() => mockVisitRepository.saveVisitComplement(testVisitComplement))
           .thenAnswer((_) async {});
 
       // Act
       await useCase.execute(testVisitComplement);
 
       // Assert
-      verify(() => mockVisitRepository.saveVisitComplementDomain(testVisitComplement)).called(1);
+      verify(() => mockVisitRepository.saveVisitComplement(testVisitComplement)).called(1);
     });
 
     test('should throw an exception when repository throws an exception', () async {
       // Arrange
-      when(() => mockVisitRepository.saveVisitComplementDomain(testVisitComplement))
+      when(() => mockVisitRepository.saveVisitComplement(testVisitComplement))
           .thenThrow(Exception('Test error'));
 
       // Act & Assert
@@ -44,7 +44,7 @@ void main() {
         () => useCase.execute(testVisitComplement),
         throwsA(isA<Exception>()),
       );
-      verify(() => mockVisitRepository.saveVisitComplementDomain(testVisitComplement)).called(1);
+      verify(() => mockVisitRepository.saveVisitComplement(testVisitComplement)).called(1);
     });
 
     test('should handle complement with null data', () async {
@@ -53,14 +53,14 @@ void main() {
         idBaseVisit: 1,
         data: null,
       );
-      when(() => mockVisitRepository.saveVisitComplementDomain(visitComplement))
+      when(() => mockVisitRepository.saveVisitComplement(visitComplement))
           .thenAnswer((_) async {});
 
       // Act
       await useCase.execute(visitComplement);
 
       // Assert
-      verify(() => mockVisitRepository.saveVisitComplementDomain(visitComplement)).called(1);
+      verify(() => mockVisitRepository.saveVisitComplement(visitComplement)).called(1);
     });
   });
 }

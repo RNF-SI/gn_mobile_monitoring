@@ -15,7 +15,11 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$BaseVisit {
 
- int get idBaseVisit; int? get idBaseSite; int get idDataset; int get idModule; int? get idDigitiser; String get visitDateMin; String? get visitDateMax; int? get idNomenclatureTechCollectCampanule; int? get idNomenclatureGrpTyp; String? get comments; String? get uuidBaseVisit; String? get metaCreateDate; String? get metaUpdateDate; List<int>? get observers;// Liste des ID des observateurs
+ int get idBaseVisit; int? get idBaseSite; int get idDataset; int get idModule; int? get idDigitiser; String get visitDateMin; String? get visitDateMax; int? get idNomenclatureTechCollectCampanule; int? get idNomenclatureGrpTyp; String? get comments; String? get uuidBaseVisit;// ID de la visite sur le serveur : null tant qu'elle n'a pas été
+// téléversée. Renseigné à la lecture ; la création et la modification
+// locales l'ignorent, seul le téléversement le fixe
+// (VisitRepository.updateVisitServerId).
+ int? get serverVisitId; String? get metaCreateDate; String? get metaUpdateDate; List<int>? get observers;// Liste des ID des observateurs
  Map<String, dynamic>? get data;
 /// Create a copy of BaseVisit
 /// with the given fields replaced by the non-null parameter values.
@@ -29,16 +33,16 @@ $BaseVisitCopyWith<BaseVisit> get copyWith => _$BaseVisitCopyWithImpl<BaseVisit>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BaseVisit&&(identical(other.idBaseVisit, idBaseVisit) || other.idBaseVisit == idBaseVisit)&&(identical(other.idBaseSite, idBaseSite) || other.idBaseSite == idBaseSite)&&(identical(other.idDataset, idDataset) || other.idDataset == idDataset)&&(identical(other.idModule, idModule) || other.idModule == idModule)&&(identical(other.idDigitiser, idDigitiser) || other.idDigitiser == idDigitiser)&&(identical(other.visitDateMin, visitDateMin) || other.visitDateMin == visitDateMin)&&(identical(other.visitDateMax, visitDateMax) || other.visitDateMax == visitDateMax)&&(identical(other.idNomenclatureTechCollectCampanule, idNomenclatureTechCollectCampanule) || other.idNomenclatureTechCollectCampanule == idNomenclatureTechCollectCampanule)&&(identical(other.idNomenclatureGrpTyp, idNomenclatureGrpTyp) || other.idNomenclatureGrpTyp == idNomenclatureGrpTyp)&&(identical(other.comments, comments) || other.comments == comments)&&(identical(other.uuidBaseVisit, uuidBaseVisit) || other.uuidBaseVisit == uuidBaseVisit)&&(identical(other.metaCreateDate, metaCreateDate) || other.metaCreateDate == metaCreateDate)&&(identical(other.metaUpdateDate, metaUpdateDate) || other.metaUpdateDate == metaUpdateDate)&&const DeepCollectionEquality().equals(other.observers, observers)&&const DeepCollectionEquality().equals(other.data, data));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BaseVisit&&(identical(other.idBaseVisit, idBaseVisit) || other.idBaseVisit == idBaseVisit)&&(identical(other.idBaseSite, idBaseSite) || other.idBaseSite == idBaseSite)&&(identical(other.idDataset, idDataset) || other.idDataset == idDataset)&&(identical(other.idModule, idModule) || other.idModule == idModule)&&(identical(other.idDigitiser, idDigitiser) || other.idDigitiser == idDigitiser)&&(identical(other.visitDateMin, visitDateMin) || other.visitDateMin == visitDateMin)&&(identical(other.visitDateMax, visitDateMax) || other.visitDateMax == visitDateMax)&&(identical(other.idNomenclatureTechCollectCampanule, idNomenclatureTechCollectCampanule) || other.idNomenclatureTechCollectCampanule == idNomenclatureTechCollectCampanule)&&(identical(other.idNomenclatureGrpTyp, idNomenclatureGrpTyp) || other.idNomenclatureGrpTyp == idNomenclatureGrpTyp)&&(identical(other.comments, comments) || other.comments == comments)&&(identical(other.uuidBaseVisit, uuidBaseVisit) || other.uuidBaseVisit == uuidBaseVisit)&&(identical(other.serverVisitId, serverVisitId) || other.serverVisitId == serverVisitId)&&(identical(other.metaCreateDate, metaCreateDate) || other.metaCreateDate == metaCreateDate)&&(identical(other.metaUpdateDate, metaUpdateDate) || other.metaUpdateDate == metaUpdateDate)&&const DeepCollectionEquality().equals(other.observers, observers)&&const DeepCollectionEquality().equals(other.data, data));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,idBaseVisit,idBaseSite,idDataset,idModule,idDigitiser,visitDateMin,visitDateMax,idNomenclatureTechCollectCampanule,idNomenclatureGrpTyp,comments,uuidBaseVisit,metaCreateDate,metaUpdateDate,const DeepCollectionEquality().hash(observers),const DeepCollectionEquality().hash(data));
+int get hashCode => Object.hash(runtimeType,idBaseVisit,idBaseSite,idDataset,idModule,idDigitiser,visitDateMin,visitDateMax,idNomenclatureTechCollectCampanule,idNomenclatureGrpTyp,comments,uuidBaseVisit,serverVisitId,metaCreateDate,metaUpdateDate,const DeepCollectionEquality().hash(observers),const DeepCollectionEquality().hash(data));
 
 @override
 String toString() {
-  return 'BaseVisit(idBaseVisit: $idBaseVisit, idBaseSite: $idBaseSite, idDataset: $idDataset, idModule: $idModule, idDigitiser: $idDigitiser, visitDateMin: $visitDateMin, visitDateMax: $visitDateMax, idNomenclatureTechCollectCampanule: $idNomenclatureTechCollectCampanule, idNomenclatureGrpTyp: $idNomenclatureGrpTyp, comments: $comments, uuidBaseVisit: $uuidBaseVisit, metaCreateDate: $metaCreateDate, metaUpdateDate: $metaUpdateDate, observers: $observers, data: $data)';
+  return 'BaseVisit(idBaseVisit: $idBaseVisit, idBaseSite: $idBaseSite, idDataset: $idDataset, idModule: $idModule, idDigitiser: $idDigitiser, visitDateMin: $visitDateMin, visitDateMax: $visitDateMax, idNomenclatureTechCollectCampanule: $idNomenclatureTechCollectCampanule, idNomenclatureGrpTyp: $idNomenclatureGrpTyp, comments: $comments, uuidBaseVisit: $uuidBaseVisit, serverVisitId: $serverVisitId, metaCreateDate: $metaCreateDate, metaUpdateDate: $metaUpdateDate, observers: $observers, data: $data)';
 }
 
 
@@ -49,7 +53,7 @@ abstract mixin class $BaseVisitCopyWith<$Res>  {
   factory $BaseVisitCopyWith(BaseVisit value, $Res Function(BaseVisit) _then) = _$BaseVisitCopyWithImpl;
 @useResult
 $Res call({
- int idBaseVisit, int? idBaseSite, int idDataset, int idModule, int? idDigitiser, String visitDateMin, String? visitDateMax, int? idNomenclatureTechCollectCampanule, int? idNomenclatureGrpTyp, String? comments, String? uuidBaseVisit, String? metaCreateDate, String? metaUpdateDate, List<int>? observers, Map<String, dynamic>? data
+ int idBaseVisit, int? idBaseSite, int idDataset, int idModule, int? idDigitiser, String visitDateMin, String? visitDateMax, int? idNomenclatureTechCollectCampanule, int? idNomenclatureGrpTyp, String? comments, String? uuidBaseVisit, int? serverVisitId, String? metaCreateDate, String? metaUpdateDate, List<int>? observers, Map<String, dynamic>? data
 });
 
 
@@ -66,7 +70,7 @@ class _$BaseVisitCopyWithImpl<$Res>
 
 /// Create a copy of BaseVisit
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? idBaseVisit = null,Object? idBaseSite = freezed,Object? idDataset = null,Object? idModule = null,Object? idDigitiser = freezed,Object? visitDateMin = null,Object? visitDateMax = freezed,Object? idNomenclatureTechCollectCampanule = freezed,Object? idNomenclatureGrpTyp = freezed,Object? comments = freezed,Object? uuidBaseVisit = freezed,Object? metaCreateDate = freezed,Object? metaUpdateDate = freezed,Object? observers = freezed,Object? data = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? idBaseVisit = null,Object? idBaseSite = freezed,Object? idDataset = null,Object? idModule = null,Object? idDigitiser = freezed,Object? visitDateMin = null,Object? visitDateMax = freezed,Object? idNomenclatureTechCollectCampanule = freezed,Object? idNomenclatureGrpTyp = freezed,Object? comments = freezed,Object? uuidBaseVisit = freezed,Object? serverVisitId = freezed,Object? metaCreateDate = freezed,Object? metaUpdateDate = freezed,Object? observers = freezed,Object? data = freezed,}) {
   return _then(_self.copyWith(
 idBaseVisit: null == idBaseVisit ? _self.idBaseVisit : idBaseVisit // ignore: cast_nullable_to_non_nullable
 as int,idBaseSite: freezed == idBaseSite ? _self.idBaseSite : idBaseSite // ignore: cast_nullable_to_non_nullable
@@ -79,7 +83,8 @@ as String?,idNomenclatureTechCollectCampanule: freezed == idNomenclatureTechColl
 as int?,idNomenclatureGrpTyp: freezed == idNomenclatureGrpTyp ? _self.idNomenclatureGrpTyp : idNomenclatureGrpTyp // ignore: cast_nullable_to_non_nullable
 as int?,comments: freezed == comments ? _self.comments : comments // ignore: cast_nullable_to_non_nullable
 as String?,uuidBaseVisit: freezed == uuidBaseVisit ? _self.uuidBaseVisit : uuidBaseVisit // ignore: cast_nullable_to_non_nullable
-as String?,metaCreateDate: freezed == metaCreateDate ? _self.metaCreateDate : metaCreateDate // ignore: cast_nullable_to_non_nullable
+as String?,serverVisitId: freezed == serverVisitId ? _self.serverVisitId : serverVisitId // ignore: cast_nullable_to_non_nullable
+as int?,metaCreateDate: freezed == metaCreateDate ? _self.metaCreateDate : metaCreateDate // ignore: cast_nullable_to_non_nullable
 as String?,metaUpdateDate: freezed == metaUpdateDate ? _self.metaUpdateDate : metaUpdateDate // ignore: cast_nullable_to_non_nullable
 as String?,observers: freezed == observers ? _self.observers : observers // ignore: cast_nullable_to_non_nullable
 as List<int>?,data: freezed == data ? _self.data : data // ignore: cast_nullable_to_non_nullable
@@ -168,10 +173,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int idBaseVisit,  int? idBaseSite,  int idDataset,  int idModule,  int? idDigitiser,  String visitDateMin,  String? visitDateMax,  int? idNomenclatureTechCollectCampanule,  int? idNomenclatureGrpTyp,  String? comments,  String? uuidBaseVisit,  String? metaCreateDate,  String? metaUpdateDate,  List<int>? observers,  Map<String, dynamic>? data)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int idBaseVisit,  int? idBaseSite,  int idDataset,  int idModule,  int? idDigitiser,  String visitDateMin,  String? visitDateMax,  int? idNomenclatureTechCollectCampanule,  int? idNomenclatureGrpTyp,  String? comments,  String? uuidBaseVisit,  int? serverVisitId,  String? metaCreateDate,  String? metaUpdateDate,  List<int>? observers,  Map<String, dynamic>? data)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BaseVisit() when $default != null:
-return $default(_that.idBaseVisit,_that.idBaseSite,_that.idDataset,_that.idModule,_that.idDigitiser,_that.visitDateMin,_that.visitDateMax,_that.idNomenclatureTechCollectCampanule,_that.idNomenclatureGrpTyp,_that.comments,_that.uuidBaseVisit,_that.metaCreateDate,_that.metaUpdateDate,_that.observers,_that.data);case _:
+return $default(_that.idBaseVisit,_that.idBaseSite,_that.idDataset,_that.idModule,_that.idDigitiser,_that.visitDateMin,_that.visitDateMax,_that.idNomenclatureTechCollectCampanule,_that.idNomenclatureGrpTyp,_that.comments,_that.uuidBaseVisit,_that.serverVisitId,_that.metaCreateDate,_that.metaUpdateDate,_that.observers,_that.data);case _:
   return orElse();
 
 }
@@ -189,10 +194,10 @@ return $default(_that.idBaseVisit,_that.idBaseSite,_that.idDataset,_that.idModul
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int idBaseVisit,  int? idBaseSite,  int idDataset,  int idModule,  int? idDigitiser,  String visitDateMin,  String? visitDateMax,  int? idNomenclatureTechCollectCampanule,  int? idNomenclatureGrpTyp,  String? comments,  String? uuidBaseVisit,  String? metaCreateDate,  String? metaUpdateDate,  List<int>? observers,  Map<String, dynamic>? data)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int idBaseVisit,  int? idBaseSite,  int idDataset,  int idModule,  int? idDigitiser,  String visitDateMin,  String? visitDateMax,  int? idNomenclatureTechCollectCampanule,  int? idNomenclatureGrpTyp,  String? comments,  String? uuidBaseVisit,  int? serverVisitId,  String? metaCreateDate,  String? metaUpdateDate,  List<int>? observers,  Map<String, dynamic>? data)  $default,) {final _that = this;
 switch (_that) {
 case _BaseVisit():
-return $default(_that.idBaseVisit,_that.idBaseSite,_that.idDataset,_that.idModule,_that.idDigitiser,_that.visitDateMin,_that.visitDateMax,_that.idNomenclatureTechCollectCampanule,_that.idNomenclatureGrpTyp,_that.comments,_that.uuidBaseVisit,_that.metaCreateDate,_that.metaUpdateDate,_that.observers,_that.data);case _:
+return $default(_that.idBaseVisit,_that.idBaseSite,_that.idDataset,_that.idModule,_that.idDigitiser,_that.visitDateMin,_that.visitDateMax,_that.idNomenclatureTechCollectCampanule,_that.idNomenclatureGrpTyp,_that.comments,_that.uuidBaseVisit,_that.serverVisitId,_that.metaCreateDate,_that.metaUpdateDate,_that.observers,_that.data);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -209,10 +214,10 @@ return $default(_that.idBaseVisit,_that.idBaseSite,_that.idDataset,_that.idModul
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int idBaseVisit,  int? idBaseSite,  int idDataset,  int idModule,  int? idDigitiser,  String visitDateMin,  String? visitDateMax,  int? idNomenclatureTechCollectCampanule,  int? idNomenclatureGrpTyp,  String? comments,  String? uuidBaseVisit,  String? metaCreateDate,  String? metaUpdateDate,  List<int>? observers,  Map<String, dynamic>? data)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int idBaseVisit,  int? idBaseSite,  int idDataset,  int idModule,  int? idDigitiser,  String visitDateMin,  String? visitDateMax,  int? idNomenclatureTechCollectCampanule,  int? idNomenclatureGrpTyp,  String? comments,  String? uuidBaseVisit,  int? serverVisitId,  String? metaCreateDate,  String? metaUpdateDate,  List<int>? observers,  Map<String, dynamic>? data)?  $default,) {final _that = this;
 switch (_that) {
 case _BaseVisit() when $default != null:
-return $default(_that.idBaseVisit,_that.idBaseSite,_that.idDataset,_that.idModule,_that.idDigitiser,_that.visitDateMin,_that.visitDateMax,_that.idNomenclatureTechCollectCampanule,_that.idNomenclatureGrpTyp,_that.comments,_that.uuidBaseVisit,_that.metaCreateDate,_that.metaUpdateDate,_that.observers,_that.data);case _:
+return $default(_that.idBaseVisit,_that.idBaseSite,_that.idDataset,_that.idModule,_that.idDigitiser,_that.visitDateMin,_that.visitDateMax,_that.idNomenclatureTechCollectCampanule,_that.idNomenclatureGrpTyp,_that.comments,_that.uuidBaseVisit,_that.serverVisitId,_that.metaCreateDate,_that.metaUpdateDate,_that.observers,_that.data);case _:
   return null;
 
 }
@@ -224,7 +229,7 @@ return $default(_that.idBaseVisit,_that.idBaseSite,_that.idDataset,_that.idModul
 @JsonSerializable()
 
 class _BaseVisit implements BaseVisit {
-  const _BaseVisit({required this.idBaseVisit, this.idBaseSite, required this.idDataset, required this.idModule, this.idDigitiser, required this.visitDateMin, this.visitDateMax, this.idNomenclatureTechCollectCampanule, this.idNomenclatureGrpTyp, this.comments, this.uuidBaseVisit, this.metaCreateDate, this.metaUpdateDate, final  List<int>? observers, final  Map<String, dynamic>? data}): _observers = observers,_data = data;
+  const _BaseVisit({required this.idBaseVisit, this.idBaseSite, required this.idDataset, required this.idModule, this.idDigitiser, required this.visitDateMin, this.visitDateMax, this.idNomenclatureTechCollectCampanule, this.idNomenclatureGrpTyp, this.comments, this.uuidBaseVisit, this.serverVisitId, this.metaCreateDate, this.metaUpdateDate, final  List<int>? observers, final  Map<String, dynamic>? data}): _observers = observers,_data = data;
   factory _BaseVisit.fromJson(Map<String, dynamic> json) => _$BaseVisitFromJson(json);
 
 @override final  int idBaseVisit;
@@ -238,6 +243,11 @@ class _BaseVisit implements BaseVisit {
 @override final  int? idNomenclatureGrpTyp;
 @override final  String? comments;
 @override final  String? uuidBaseVisit;
+// ID de la visite sur le serveur : null tant qu'elle n'a pas été
+// téléversée. Renseigné à la lecture ; la création et la modification
+// locales l'ignorent, seul le téléversement le fixe
+// (VisitRepository.updateVisitServerId).
+@override final  int? serverVisitId;
 @override final  String? metaCreateDate;
 @override final  String? metaUpdateDate;
  final  List<int>? _observers;
@@ -274,16 +284,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BaseVisit&&(identical(other.idBaseVisit, idBaseVisit) || other.idBaseVisit == idBaseVisit)&&(identical(other.idBaseSite, idBaseSite) || other.idBaseSite == idBaseSite)&&(identical(other.idDataset, idDataset) || other.idDataset == idDataset)&&(identical(other.idModule, idModule) || other.idModule == idModule)&&(identical(other.idDigitiser, idDigitiser) || other.idDigitiser == idDigitiser)&&(identical(other.visitDateMin, visitDateMin) || other.visitDateMin == visitDateMin)&&(identical(other.visitDateMax, visitDateMax) || other.visitDateMax == visitDateMax)&&(identical(other.idNomenclatureTechCollectCampanule, idNomenclatureTechCollectCampanule) || other.idNomenclatureTechCollectCampanule == idNomenclatureTechCollectCampanule)&&(identical(other.idNomenclatureGrpTyp, idNomenclatureGrpTyp) || other.idNomenclatureGrpTyp == idNomenclatureGrpTyp)&&(identical(other.comments, comments) || other.comments == comments)&&(identical(other.uuidBaseVisit, uuidBaseVisit) || other.uuidBaseVisit == uuidBaseVisit)&&(identical(other.metaCreateDate, metaCreateDate) || other.metaCreateDate == metaCreateDate)&&(identical(other.metaUpdateDate, metaUpdateDate) || other.metaUpdateDate == metaUpdateDate)&&const DeepCollectionEquality().equals(other._observers, _observers)&&const DeepCollectionEquality().equals(other._data, _data));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BaseVisit&&(identical(other.idBaseVisit, idBaseVisit) || other.idBaseVisit == idBaseVisit)&&(identical(other.idBaseSite, idBaseSite) || other.idBaseSite == idBaseSite)&&(identical(other.idDataset, idDataset) || other.idDataset == idDataset)&&(identical(other.idModule, idModule) || other.idModule == idModule)&&(identical(other.idDigitiser, idDigitiser) || other.idDigitiser == idDigitiser)&&(identical(other.visitDateMin, visitDateMin) || other.visitDateMin == visitDateMin)&&(identical(other.visitDateMax, visitDateMax) || other.visitDateMax == visitDateMax)&&(identical(other.idNomenclatureTechCollectCampanule, idNomenclatureTechCollectCampanule) || other.idNomenclatureTechCollectCampanule == idNomenclatureTechCollectCampanule)&&(identical(other.idNomenclatureGrpTyp, idNomenclatureGrpTyp) || other.idNomenclatureGrpTyp == idNomenclatureGrpTyp)&&(identical(other.comments, comments) || other.comments == comments)&&(identical(other.uuidBaseVisit, uuidBaseVisit) || other.uuidBaseVisit == uuidBaseVisit)&&(identical(other.serverVisitId, serverVisitId) || other.serverVisitId == serverVisitId)&&(identical(other.metaCreateDate, metaCreateDate) || other.metaCreateDate == metaCreateDate)&&(identical(other.metaUpdateDate, metaUpdateDate) || other.metaUpdateDate == metaUpdateDate)&&const DeepCollectionEquality().equals(other._observers, _observers)&&const DeepCollectionEquality().equals(other._data, _data));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,idBaseVisit,idBaseSite,idDataset,idModule,idDigitiser,visitDateMin,visitDateMax,idNomenclatureTechCollectCampanule,idNomenclatureGrpTyp,comments,uuidBaseVisit,metaCreateDate,metaUpdateDate,const DeepCollectionEquality().hash(_observers),const DeepCollectionEquality().hash(_data));
+int get hashCode => Object.hash(runtimeType,idBaseVisit,idBaseSite,idDataset,idModule,idDigitiser,visitDateMin,visitDateMax,idNomenclatureTechCollectCampanule,idNomenclatureGrpTyp,comments,uuidBaseVisit,serverVisitId,metaCreateDate,metaUpdateDate,const DeepCollectionEquality().hash(_observers),const DeepCollectionEquality().hash(_data));
 
 @override
 String toString() {
-  return 'BaseVisit(idBaseVisit: $idBaseVisit, idBaseSite: $idBaseSite, idDataset: $idDataset, idModule: $idModule, idDigitiser: $idDigitiser, visitDateMin: $visitDateMin, visitDateMax: $visitDateMax, idNomenclatureTechCollectCampanule: $idNomenclatureTechCollectCampanule, idNomenclatureGrpTyp: $idNomenclatureGrpTyp, comments: $comments, uuidBaseVisit: $uuidBaseVisit, metaCreateDate: $metaCreateDate, metaUpdateDate: $metaUpdateDate, observers: $observers, data: $data)';
+  return 'BaseVisit(idBaseVisit: $idBaseVisit, idBaseSite: $idBaseSite, idDataset: $idDataset, idModule: $idModule, idDigitiser: $idDigitiser, visitDateMin: $visitDateMin, visitDateMax: $visitDateMax, idNomenclatureTechCollectCampanule: $idNomenclatureTechCollectCampanule, idNomenclatureGrpTyp: $idNomenclatureGrpTyp, comments: $comments, uuidBaseVisit: $uuidBaseVisit, serverVisitId: $serverVisitId, metaCreateDate: $metaCreateDate, metaUpdateDate: $metaUpdateDate, observers: $observers, data: $data)';
 }
 
 
@@ -294,7 +304,7 @@ abstract mixin class _$BaseVisitCopyWith<$Res> implements $BaseVisitCopyWith<$Re
   factory _$BaseVisitCopyWith(_BaseVisit value, $Res Function(_BaseVisit) _then) = __$BaseVisitCopyWithImpl;
 @override @useResult
 $Res call({
- int idBaseVisit, int? idBaseSite, int idDataset, int idModule, int? idDigitiser, String visitDateMin, String? visitDateMax, int? idNomenclatureTechCollectCampanule, int? idNomenclatureGrpTyp, String? comments, String? uuidBaseVisit, String? metaCreateDate, String? metaUpdateDate, List<int>? observers, Map<String, dynamic>? data
+ int idBaseVisit, int? idBaseSite, int idDataset, int idModule, int? idDigitiser, String visitDateMin, String? visitDateMax, int? idNomenclatureTechCollectCampanule, int? idNomenclatureGrpTyp, String? comments, String? uuidBaseVisit, int? serverVisitId, String? metaCreateDate, String? metaUpdateDate, List<int>? observers, Map<String, dynamic>? data
 });
 
 
@@ -311,7 +321,7 @@ class __$BaseVisitCopyWithImpl<$Res>
 
 /// Create a copy of BaseVisit
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? idBaseVisit = null,Object? idBaseSite = freezed,Object? idDataset = null,Object? idModule = null,Object? idDigitiser = freezed,Object? visitDateMin = null,Object? visitDateMax = freezed,Object? idNomenclatureTechCollectCampanule = freezed,Object? idNomenclatureGrpTyp = freezed,Object? comments = freezed,Object? uuidBaseVisit = freezed,Object? metaCreateDate = freezed,Object? metaUpdateDate = freezed,Object? observers = freezed,Object? data = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? idBaseVisit = null,Object? idBaseSite = freezed,Object? idDataset = null,Object? idModule = null,Object? idDigitiser = freezed,Object? visitDateMin = null,Object? visitDateMax = freezed,Object? idNomenclatureTechCollectCampanule = freezed,Object? idNomenclatureGrpTyp = freezed,Object? comments = freezed,Object? uuidBaseVisit = freezed,Object? serverVisitId = freezed,Object? metaCreateDate = freezed,Object? metaUpdateDate = freezed,Object? observers = freezed,Object? data = freezed,}) {
   return _then(_BaseVisit(
 idBaseVisit: null == idBaseVisit ? _self.idBaseVisit : idBaseVisit // ignore: cast_nullable_to_non_nullable
 as int,idBaseSite: freezed == idBaseSite ? _self.idBaseSite : idBaseSite // ignore: cast_nullable_to_non_nullable
@@ -324,7 +334,8 @@ as String?,idNomenclatureTechCollectCampanule: freezed == idNomenclatureTechColl
 as int?,idNomenclatureGrpTyp: freezed == idNomenclatureGrpTyp ? _self.idNomenclatureGrpTyp : idNomenclatureGrpTyp // ignore: cast_nullable_to_non_nullable
 as int?,comments: freezed == comments ? _self.comments : comments // ignore: cast_nullable_to_non_nullable
 as String?,uuidBaseVisit: freezed == uuidBaseVisit ? _self.uuidBaseVisit : uuidBaseVisit // ignore: cast_nullable_to_non_nullable
-as String?,metaCreateDate: freezed == metaCreateDate ? _self.metaCreateDate : metaCreateDate // ignore: cast_nullable_to_non_nullable
+as String?,serverVisitId: freezed == serverVisitId ? _self.serverVisitId : serverVisitId // ignore: cast_nullable_to_non_nullable
+as int?,metaCreateDate: freezed == metaCreateDate ? _self.metaCreateDate : metaCreateDate // ignore: cast_nullable_to_non_nullable
 as String?,metaUpdateDate: freezed == metaUpdateDate ? _self.metaUpdateDate : metaUpdateDate // ignore: cast_nullable_to_non_nullable
 as String?,observers: freezed == observers ? _self._observers : observers // ignore: cast_nullable_to_non_nullable
 as List<int>?,data: freezed == data ? _self._data : data // ignore: cast_nullable_to_non_nullable

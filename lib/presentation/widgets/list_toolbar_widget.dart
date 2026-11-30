@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:gn_mobile_monitoring/core/theme/app_colors.dart';
+import 'package:latlong2/latlong.dart';
 
 /// Widget réutilisable pour la barre d'outils d'une liste (tri + recherche)
 class ListToolbarWidget extends StatelessWidget {
@@ -10,7 +10,7 @@ class ListToolbarWidget extends StatelessWidget {
   final Function(String) onSearchChanged;
   final Function() onToggleSearch;
   final Function() onCloseSearch;
-  final Position? userPosition;
+  final LatLng? userPosition;
   final bool sortByDistance;
   final Function() onToggleSort;
   final String searchHintText;

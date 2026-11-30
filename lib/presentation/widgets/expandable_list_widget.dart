@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
+import 'package:latlong2/latlong.dart';
 
 /// Widget générique pour afficher une liste d'éléments avec ExpansionTile
 /// Supporte le tri par distance ou alphabétique, et l'affichage des propriétés
@@ -8,7 +8,7 @@ class ExpandableListWidget<T> extends StatelessWidget {
   final List<T> items;
   final int? expandedIndex;
   final Function(int?) onExpansionChanged;
-  final Position? userPosition;
+  final LatLng? userPosition;
   final bool sortByDistance;
   final ObjectConfig? objectConfig;
   final CustomConfig? customConfig;

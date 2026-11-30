@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gn_mobile_monitoring/data/entity/base_visit_entity.dart';
 import 'package:gn_mobile_monitoring/data/repository/upstream_sync_repository_impl.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_visit.dart';
@@ -177,7 +176,7 @@ void main() {
       when(() => mockGlobalApi.checkConnectivity())
           .thenAnswer((_) async => true);
 
-      final visitEntity = BaseVisitEntity(
+      const visitEntity = BaseVisit(
         idBaseVisit: 1,
         idBaseSite: 10,
         idDataset: 5,
@@ -224,7 +223,7 @@ void main() {
       when(() => mockGlobalApi.checkConnectivity())
           .thenAnswer((_) async => true);
 
-      final visitEntity = BaseVisitEntity(
+      const visitEntity = BaseVisit(
         idBaseVisit: 1,
         idBaseSite: 10,
         idDataset: 0, // Missing/invalid dataset
@@ -246,6 +245,97 @@ void main() {
       // Should fail because of the skipped visit error
       expect(result.itemsSkipped, greaterThanOrEqualTo(1));
       verifyNever(() => mockGlobalApi.sendVisit(any(), any(), any()));
+    });
+
+    test(
+        'met à jour via PATCH une visite déjà envoyée (serverVisitId connu), '
+        'avec l\'ID serveur de son site local', () async {
+      when(() => mockGlobalApi.checkConnectivity())
+          .thenAnswer((_) async => true);
+
+      const visit = BaseVisit(
+        idBaseVisit: 2,
+        idBaseSite: 10,
+        idDataset: 5,
+        idModule: 3,
+        visitDateMin: '2024-06-01',
+        serverVisitId: 55,
+        observers: [7],
+        data: {'time_start': '08:30'},
+      );
+      when(() => mockVisitRepository.getVisitsByModuleCode('MOD_TEST'))
+          .thenAnswer((_) async => [visit]);
+      when(() => mockVisitRepository.getVisitWithFullDetails(2))
+          .thenAnswer((_) async => visit);
+      when(() => mockModulesDatabase.getModuleCodeFromIdModule(3))
+          .thenAnswer((_) async => 'MOD_TEST');
+      // Les observations passent avant la visite pour un PATCH
+      when(() => mockObservationsRepository.getObservationsByVisitId(2))
+          .thenAnswer((_) async => []);
+      // Site créé sur l'appareil puis téléversé : ID serveur 900
+      when(() => mockSitesRepository.getSiteById(10))
+          .thenAnswer((_) async => const BaseSite(
+                idBaseSite: 10,
+                isLocal: true,
+                serverSiteId: 900,
+              ));
+      when(() => mockGlobalApi.updateVisit('token', 'MOD_TEST', 55, any()))
+          .thenAnswer((_) async => {'id': 55});
+      when(() => mockVisitRepository.deleteVisit(2))
+          .thenAnswer((_) async => true);
+      when(() => mockGlobalDatabase.updateLastSyncDate(
+              'visitsToServer', any()))
+          .thenAnswer((_) async {});
+
+      final result = await suppressOutput(
+          () => repository.syncVisitsToServer('token', 'MOD_TEST'));
+
+      expect(result.success, true);
+      final sent = verify(() => mockGlobalApi.updateVisit(
+              'token', 'MOD_TEST', 55, captureAny()))
+          .captured
+          .single as BaseVisit;
+      expect(sent.idBaseSite, 900);
+      expect(sent.observers, [7]);
+      expect(sent.data, {'time_start': '08:30'});
+      verifyNever(() => mockGlobalApi.sendVisit(any(), any(), any()));
+      verify(() => mockVisitRepository.deleteVisit(2)).called(1);
+    });
+
+    test('n\'envoie pas une visite rattachée à un site local non téléversé',
+        () async {
+      when(() => mockGlobalApi.checkConnectivity())
+          .thenAnswer((_) async => true);
+
+      const visit = BaseVisit(
+        idBaseVisit: 3,
+        idBaseSite: 11,
+        idDataset: 5,
+        idModule: 3,
+        visitDateMin: '2024-06-01',
+      );
+      when(() => mockVisitRepository.getVisitsByModuleCode('MOD_TEST'))
+          .thenAnswer((_) async => [visit]);
+      when(() => mockVisitRepository.getVisitWithFullDetails(3))
+          .thenAnswer((_) async => visit);
+      when(() => mockModulesDatabase.getModuleCodeFromIdModule(3))
+          .thenAnswer((_) async => 'MOD_TEST');
+      when(() => mockSitesRepository.getSiteById(11))
+          .thenAnswer((_) async => const BaseSite(
+                idBaseSite: 11,
+                isLocal: true,
+                serverSiteId: null,
+              ));
+      when(() => mockGlobalDatabase.updateLastSyncDate(
+              'visitsToServer', any()))
+          .thenAnswer((_) async {});
+
+      final result = await suppressOutput(
+          () => repository.syncVisitsToServer('token', 'MOD_TEST'));
+
+      expect(result.itemsSkipped, greaterThanOrEqualTo(1));
+      verifyNever(() => mockGlobalApi.sendVisit(any(), any(), any()));
+      verifyNever(() => mockVisitRepository.deleteVisit(any()));
     });
   });
 

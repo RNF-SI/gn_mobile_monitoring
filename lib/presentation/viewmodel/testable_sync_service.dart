@@ -17,8 +17,11 @@ final testableSyncServiceProvider =
     syncUseCase,
     getLastSyncDateUseCase,
     updateLastSyncDateUseCase,
-    ref.read(syncRepositoryProvider),
     syncCompleteUseCase,
+    syncSiteGroupsToServerUseCase:
+        ref.read(syncSiteGroupsToServerUseCaseProvider),
+    syncSitesToServerUseCase: ref.read(syncSitesToServerUseCaseProvider),
+    syncVisitsToServerUseCase: ref.read(syncVisitsToServerUseCaseProvider),
   );
 });
 
@@ -29,9 +32,11 @@ class TestableSyncService extends SyncService {
     super.syncUseCase,
     super.getLastSyncDateUseCase,
     super.updateLastSyncDateUseCase,
-    super.syncRepository,
-    super.syncCompleteUseCase,
-  );
+    super.syncCompleteUseCase, {
+    required super.syncSiteGroupsToServerUseCase,
+    required super.syncSitesToServerUseCase,
+    required super.syncVisitsToServerUseCase,
+  });
 
   // Override pour les tests - toujours retourne true
   @override

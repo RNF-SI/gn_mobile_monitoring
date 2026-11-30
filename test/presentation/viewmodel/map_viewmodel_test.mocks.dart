@@ -5,11 +5,17 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i3;
 
-import 'package:gn_mobile_monitoring/domain/model/site_complement.dart' as _i6;
-import 'package:gn_mobile_monitoring/domain/usecase/get_site_complements_use_case.dart'
-    as _i5;
-import 'package:gn_mobile_monitoring/domain/usecase/get_user_location_use_case.dart'
+import 'package:gn_mobile_monitoring/domain/model/site_complement.dart' as _i9;
+import 'package:gn_mobile_monitoring/domain/model/tile_layer_config.dart'
     as _i4;
+import 'package:gn_mobile_monitoring/domain/model/user_location_result.dart'
+    as _i6;
+import 'package:gn_mobile_monitoring/domain/service/location_service.dart'
+    as _i7;
+import 'package:gn_mobile_monitoring/domain/usecase/get_site_complements_use_case.dart'
+    as _i8;
+import 'package:gn_mobile_monitoring/domain/usecase/get_user_location_use_case.dart'
+    as _i5;
 import 'package:gn_mobile_monitoring/domain/usecase/load_map_tile_layers_use_case.dart'
     as _i2;
 import 'package:mockito/mockito.dart' as _i1;
@@ -39,40 +45,42 @@ class MockLoadMapTileLayersUseCase extends _i1.Mock
   }
 
   @override
-  _i3.Future<List<_i2.TileLayerConfig>> execute() =>
+  _i3.Future<List<_i4.TileLayerConfig>> execute() =>
       (super.noSuchMethod(
             Invocation.method(#execute, []),
-            returnValue: _i3.Future<List<_i2.TileLayerConfig>>.value(
-              <_i2.TileLayerConfig>[],
+            returnValue: _i3.Future<List<_i4.TileLayerConfig>>.value(
+              <_i4.TileLayerConfig>[],
             ),
           )
-          as _i3.Future<List<_i2.TileLayerConfig>>);
+          as _i3.Future<List<_i4.TileLayerConfig>>);
 }
 
 /// A class which mocks [GetUserLocationUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockGetUserLocationUseCase extends _i1.Mock
-    implements _i4.GetUserLocationUseCase {
+    implements _i5.GetUserLocationUseCase {
   MockGetUserLocationUseCase() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Future<_i4.UserLocationResult?> execute() =>
+  _i3.Future<_i6.UserLocationResult?> execute({
+    _i7.LocationPrecision? precision = _i7.LocationPrecision.best,
+  }) =>
       (super.noSuchMethod(
-            Invocation.method(#execute, []),
-            returnValue: _i3.Future<_i4.UserLocationResult?>.value(),
+            Invocation.method(#execute, [], {#precision: precision}),
+            returnValue: _i3.Future<_i6.UserLocationResult?>.value(),
           )
-          as _i3.Future<_i4.UserLocationResult?>);
+          as _i3.Future<_i6.UserLocationResult?>);
 
   @override
-  _i3.Stream<_i4.UserLocationResult> watchPosition() =>
+  _i3.Stream<_i6.UserLocationResult> watchPosition() =>
       (super.noSuchMethod(
             Invocation.method(#watchPosition, []),
-            returnValue: _i3.Stream<_i4.UserLocationResult>.empty(),
+            returnValue: _i3.Stream<_i6.UserLocationResult>.empty(),
           )
-          as _i3.Stream<_i4.UserLocationResult>);
+          as _i3.Stream<_i6.UserLocationResult>);
 
   @override
   _i3.Future<bool> isLocationAvailable() =>
@@ -87,38 +95,38 @@ class MockGetUserLocationUseCase extends _i1.Mock
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockGetSiteComplementsUseCase extends _i1.Mock
-    implements _i5.GetSiteComplementsUseCase {
+    implements _i8.GetSiteComplementsUseCase {
   MockGetSiteComplementsUseCase() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Future<List<_i6.SiteComplement>> execute() =>
+  _i3.Future<List<_i9.SiteComplement>> execute() =>
       (super.noSuchMethod(
             Invocation.method(#execute, []),
-            returnValue: _i3.Future<List<_i6.SiteComplement>>.value(
-              <_i6.SiteComplement>[],
+            returnValue: _i3.Future<List<_i9.SiteComplement>>.value(
+              <_i9.SiteComplement>[],
             ),
           )
-          as _i3.Future<List<_i6.SiteComplement>>);
+          as _i3.Future<List<_i9.SiteComplement>>);
 
   @override
-  _i3.Future<Map<int, _i6.SiteComplement?>> executeForSites(
+  _i3.Future<Map<int, _i9.SiteComplement?>> executeForSites(
     List<int>? siteIds,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#executeForSites, [siteIds]),
-            returnValue: _i3.Future<Map<int, _i6.SiteComplement?>>.value(
-              <int, _i6.SiteComplement?>{},
+            returnValue: _i3.Future<Map<int, _i9.SiteComplement?>>.value(
+              <int, _i9.SiteComplement?>{},
             ),
           )
-          as _i3.Future<Map<int, _i6.SiteComplement?>>);
+          as _i3.Future<Map<int, _i9.SiteComplement?>>);
 
   @override
-  _i3.Future<_i6.SiteComplement?> executeForSite(int? siteId) =>
+  _i3.Future<_i9.SiteComplement?> executeForSite(int? siteId) =>
       (super.noSuchMethod(
             Invocation.method(#executeForSite, [siteId]),
-            returnValue: _i3.Future<_i6.SiteComplement?>.value(),
+            returnValue: _i3.Future<_i9.SiteComplement?>.value(),
           )
-          as _i3.Future<_i6.SiteComplement?>);
+          as _i3.Future<_i9.SiteComplement?>);
 }

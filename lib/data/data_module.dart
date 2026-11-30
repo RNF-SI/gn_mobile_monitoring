@@ -37,25 +37,39 @@ import 'package:gn_mobile_monitoring/data/datasource/interface/database/sites_da
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/taxon_database.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/visites_database.dart';
 import 'package:gn_mobile_monitoring/data/repository/authentication_repository_impl.dart';
+import 'package:gn_mobile_monitoring/data/repository/composite_sync_repository_impl.dart';
+import 'package:gn_mobile_monitoring/data/repository/downstream_sync_repository_impl.dart';
 import 'package:gn_mobile_monitoring/data/repository/global_database_repository_impl.dart';
 import 'package:gn_mobile_monitoring/data/repository/local_storage_repository_impl.dart';
 import 'package:gn_mobile_monitoring/data/repository/app_update_repository_impl.dart';
+import 'package:gn_mobile_monitoring/data/repository/map_layers_repository_impl.dart';
 import 'package:gn_mobile_monitoring/data/repository/modules_repository_impl.dart';
 import 'package:gn_mobile_monitoring/data/repository/observation_details_repository_impl.dart';
 import 'package:gn_mobile_monitoring/data/repository/observations_repository_impl.dart';
+import 'package:gn_mobile_monitoring/data/repository/server_reachability_repository_impl.dart';
 import 'package:gn_mobile_monitoring/data/repository/sites_repository_impl.dart';
 import 'package:gn_mobile_monitoring/data/repository/taxon_repository_impl.dart';
+import 'package:gn_mobile_monitoring/data/repository/upstream_sync_repository_impl.dart';
 import 'package:gn_mobile_monitoring/data/repository/visit_repository_impl.dart';
+import 'package:gn_mobile_monitoring/data/service/geolocator_location_service.dart';
+import 'package:gn_mobile_monitoring/data/service/package_info_app_info_service.dart';
 import 'package:gn_mobile_monitoring/domain/repository/authentication_repository.dart';
+import 'package:gn_mobile_monitoring/domain/repository/downstream_sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/global_database_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/local_storage_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/app_update_repository.dart';
+import 'package:gn_mobile_monitoring/domain/repository/map_layers_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/modules_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/observation_details_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/observations_repository.dart';
+import 'package:gn_mobile_monitoring/domain/repository/server_reachability_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/sites_repository.dart';
+import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/taxon_repository.dart';
+import 'package:gn_mobile_monitoring/domain/repository/upstream_sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/visit_repository.dart';
+import 'package:gn_mobile_monitoring/domain/service/app_info_service.dart';
+import 'package:gn_mobile_monitoring/domain/service/location_service.dart';
 
 final globalApiProvider = Provider<GlobalApi>((_) => GlobalApiImpl());
 final globalDatabaseProvider =
@@ -163,3 +177,56 @@ final modulesRepositoryProvider =
           ref.watch(sitesRepositoryProvider),
           ref.watch(versionApiProvider),
         ));
+
+// Fournisseur pour le repository de synchronisation descendante (serveur vers appareil)
+final downstreamSyncRepositoryProvider = Provider<DownstreamSyncRepository>(
+  (ref) => DownstreamSyncRepositoryImpl(
+    ref.watch(globalApiProvider),
+    ref.watch(taxonApiProvider),
+    ref.watch(globalDatabaseProvider),
+    ref.watch(nomenclatureDatabaseProvider),
+    ref.watch(datasetsDatabaseProvider),
+    ref.watch(taxonDatabaseProvider),
+    modulesRepository: ref.watch(modulesRepositoryProvider),
+    sitesRepository: ref.watch(sitesRepositoryProvider),
+    visitesDatabase: ref.watch(visitDatabaseProvider),
+    observationsDatabase: ref.watch(observationsDatabaseProvider),
+  ),
+);
+
+// Fournisseur pour le repository de synchronisation ascendante (appareil vers serveur)
+final upstreamSyncRepositoryProvider = Provider<UpstreamSyncRepository>(
+  (ref) => UpstreamSyncRepositoryImpl(
+    ref.watch(globalApiProvider),
+    ref.watch(globalDatabaseProvider),
+    ref.watch(moduleDatabaseProvider),
+    visitRepository: ref.watch(visitRepositoryProvider),
+    observationsRepository: ref.watch(observationsRepositoryProvider),
+    observationDetailsRepository:
+        ref.watch(observationDetailsRepositoryImplProvider),
+    sitesRepository: ref.watch(sitesRepositoryProvider),
+  ),
+);
+
+// Fournisseur pour le repository de synchronisation composite (façade)
+final syncRepositoryProvider = Provider<SyncRepository>(
+  (ref) => CompositeSyncRepositoryImpl(
+    downstreamRepo: ref.watch(downstreamSyncRepositoryProvider),
+    upstreamRepo: ref.watch(upstreamSyncRepositoryProvider),
+  ),
+);
+
+// Services de l'appareil (GPS, infos de l'application) et fonds de carte :
+// implémentations des contrats du domaine, consommées via les use cases.
+final locationServiceProvider =
+    Provider<LocationService>((_) => const GeolocatorLocationService());
+
+final appInfoServiceProvider =
+    Provider<AppInfoService>((_) => const PackageInfoAppInfoService());
+
+final mapLayersRepositoryProvider =
+    Provider<MapLayersRepository>((_) => const MapLayersRepositoryImpl());
+
+final serverReachabilityRepositoryProvider =
+    Provider<ServerReachabilityRepository>(
+        (_) => ServerReachabilityRepositoryImpl());

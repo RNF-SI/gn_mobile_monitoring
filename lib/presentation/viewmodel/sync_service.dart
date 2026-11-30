@@ -6,11 +6,13 @@ import 'package:gn_mobile_monitoring/core/errors/app_logger.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_conflict.dart' as domain;
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart' as domain;
-import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_last_sync_date_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_token_from_local_storage_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/incremental_sync_all_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/sync_complete_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_site_groups_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_sites_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_visits_to_server_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/update_last_sync_date_usecase.dart';
 import 'package:gn_mobile_monitoring/presentation/state/sync_status.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/modules_utilisateur_viewmodel.dart';
@@ -43,8 +45,11 @@ final syncServiceProvider =
     syncUseCase,
     getLastSyncDateUseCase,
     updateLastSyncDateUseCase,
-    ref.read(syncRepositoryProvider),
     syncCompleteUseCase,
+    syncSiteGroupsToServerUseCase:
+        ref.read(syncSiteGroupsToServerUseCaseProvider),
+    syncSitesToServerUseCase: ref.read(syncSitesToServerUseCaseProvider),
+    syncVisitsToServerUseCase: ref.read(syncVisitsToServerUseCaseProvider),
   );
 });
 
@@ -69,8 +74,10 @@ class SyncService extends StateNotifier<SyncStatus> {
   // Liste globale de tous les conflits pour les retrouver même après changement d'état
   final List<domain.SyncConflict> allConflicts = [];
 
-  // Repository pour la synchronisation
-  final SyncRepository _syncRepository;
+  // Téléversement : groupes de sites, sites, puis visites
+  final SyncSiteGroupsToServerUseCase _syncSiteGroupsToServerUseCase;
+  final SyncSitesToServerUseCase _syncSitesToServerUseCase;
+  final SyncVisitsToServerUseCase _syncVisitsToServerUseCase;
 
   // Date de la dernière synchronisation complète
   DateTime? _lastFullSync;
@@ -86,9 +93,14 @@ class SyncService extends StateNotifier<SyncStatus> {
     this._syncUseCase,
     this._getLastSyncDateUseCase,
     this._updateLastSyncDateUseCase,
-    this._syncRepository,
-    this._syncCompleteUseCase,
-  ) : super(SyncStatus.initial()) {
+    this._syncCompleteUseCase, {
+    required SyncSiteGroupsToServerUseCase syncSiteGroupsToServerUseCase,
+    required SyncSitesToServerUseCase syncSitesToServerUseCase,
+    required SyncVisitsToServerUseCase syncVisitsToServerUseCase,
+  })  : _syncSiteGroupsToServerUseCase = syncSiteGroupsToServerUseCase,
+        _syncSitesToServerUseCase = syncSitesToServerUseCase,
+        _syncVisitsToServerUseCase = syncVisitsToServerUseCase,
+        super(SyncStatus.initial()) {
     // Initialiser la date de dernière synchro complète
     _initLastFullSyncDate();
   }
@@ -830,7 +842,7 @@ class SyncService extends StateNotifier<SyncStatus> {
 
       domain.SyncResult result;
       if (params['syncVisitsToServer']) {
-        result = await _syncRepository.syncVisitsToServer(token, moduleCode);
+        result = await _syncVisitsToServerUseCase.execute(token, moduleCode);
       } else if (params['syncObservationsToServer']) {
         // Normalement, pour syncObservationsToServer, il faudrait un ID de visite
         // Mais comme on ne l'a pas ici, on enverra une erreur
@@ -1284,7 +1296,8 @@ class SyncService extends StateNotifier<SyncStatus> {
         // ÉTAPE 1: Synchroniser les groupes de sites avant les sites
         // Les sites référencent les groupes (id_sites_group), il faut d'abord envoyer les groupes
         debugPrint('Démarrage de la synchronisation des groupes de sites vers le serveur');
-        siteGroupsResult = await _syncRepository.syncSiteGroupsToServer(token, moduleCode);
+        siteGroupsResult =
+            await _syncSiteGroupsToServerUseCase.execute(token, moduleCode);
 
         if (siteGroupsResult.success) {
           completedSteps.add(SyncStep.siteGroupsToServer);
@@ -1311,7 +1324,7 @@ class SyncService extends StateNotifier<SyncStatus> {
         // ÉTAPE 2: Synchroniser les sites avant les visites
         // Les visites peuvent référencer des sites créés localement qui n'ont pas encore d'ID serveur
         debugPrint('Démarrage de la synchronisation des sites vers le serveur');
-        sitesResult = await _syncRepository.syncSitesToServer(token, moduleCode);
+        sitesResult = await _syncSitesToServerUseCase.execute(token, moduleCode);
 
         if (sitesResult.success) {
           completedSteps.add(SyncStep.sitesToServer);
@@ -1339,8 +1352,8 @@ class SyncService extends StateNotifier<SyncStatus> {
         debugPrint(
             'Démarrage de la synchronisation des visites vers le serveur');
 
-        // Appeler directement le repository pour avoir plus de contrôle sur les statistiques
-        result = await _syncRepository.syncVisitsToServer(token, moduleCode);
+        // Statistiques détaillées de l'envoi des visites
+        result = await _syncVisitsToServerUseCase.execute(token, moduleCode);
 
         // Ajouter les statistiques
         if (result.success) {

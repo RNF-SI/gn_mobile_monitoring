@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_last_sync_date_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_token_from_local_storage_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/incremental_sync_all_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/sync_complete_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_site_groups_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_sites_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_visits_to_server_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/update_last_sync_date_usecase.dart';
 import 'package:gn_mobile_monitoring/presentation/state/sync_status.dart';
 import 'package:gn_mobile_monitoring/presentation/view/home_page/home_page.dart';
@@ -20,7 +22,9 @@ class MockGetTokenUseCase extends Mock implements GetTokenFromLocalStorageUseCas
 class MockIncrementalSyncAllUseCase extends Mock implements IncrementalSyncAllUseCase {}
 class MockGetLastSyncDateUseCase extends Mock implements GetLastSyncDateUseCase {}
 class MockUpdateLastSyncDateUseCase extends Mock implements UpdateLastSyncDateUseCase {}
-class MockSyncRepository extends Mock implements SyncRepository {}
+class MockSyncSiteGroupsToServerUseCase extends Mock implements SyncSiteGroupsToServerUseCase {}
+class MockSyncSitesToServerUseCase extends Mock implements SyncSitesToServerUseCase {}
+class MockSyncVisitsToServerUseCase extends Mock implements SyncVisitsToServerUseCase {}
 class MockSyncCompleteUseCase extends Mock implements SyncCompleteUseCase {}
 
 // Classe fake pour SyncService (pas un Mock mais une vraie sous-classe minimale)
@@ -31,8 +35,10 @@ class FakeSyncService extends SyncService {
           MockIncrementalSyncAllUseCase(),
           MockGetLastSyncDateUseCase(),
           MockUpdateLastSyncDateUseCase(),
-          MockSyncRepository(),
           MockSyncCompleteUseCase(),
+          syncSiteGroupsToServerUseCase: MockSyncSiteGroupsToServerUseCase(),
+          syncSitesToServerUseCase: MockSyncSitesToServerUseCase(),
+          syncVisitsToServerUseCase: MockSyncVisitsToServerUseCase(),
         ) {
     state = initialState;
   }

@@ -41,6 +41,26 @@ Procédure :
 4. Plan court (fichiers + approche) si la correction n'est pas triviale.
    Alignement : le module web fait référence pour le comportement des
    formulaires et des envois ; un écart volontaire se documente.
+   CLEAN ARCHITECTURE — tout code ajouté ou modifié suit la chaîne
+   vue → viewmodel → use case → repository → source de données :
+   - `lib/domain` reste du Dart pur : aucun import de `lib/data`,
+     `lib/presentation`, `lib/core`, Flutter ou d'un plugin (seuls
+     freezed/json_annotation, latlong2 et uuid sont admis ; seul
+     `domain_module.dart`, le module d'injection, importe `lib/data`). Un use
+     case = interface + `_impl` avec `execute`, déclaré dans
+     `lib/domain/domain_module.dart`, et ne dépend que d'un contrat de
+     `lib/domain/repository` ou `lib/domain/service` ;
+   - `lib/presentation` n'importe jamais `lib/data` ni un paquet
+     d'infrastructure (dio, drift, geolocator, package_info_plus…) : une vue
+     ou un viewmodel passe par un use case ;
+   - besoin d'un accès base, API, GPS ou système → méthode de repository ou
+     service déclarée dans `lib/domain`, implémentée dans `lib/data`
+     (provider dans `lib/data/data_module.dart`), avec un test par couche
+     touchée (use case, repository, viewmodel) ;
+   - `lib/data` ne connaît pas `lib/presentation` ; les entités et mappers de
+     `lib/data` ne sortent pas de cette couche.
+   Ces règles sont vérifiées par `test/architecture/layer_dependencies_test.dart` :
+   ne le contourne jamais en y ajoutant une exception.
 
 5. Bac A : ÉCRIS LE TEST AVANT LA CORRECTION et lance-le seul
    (`flutter test <fichier_de_test>`) : il doit ÉCHOUER pour la bonne raison.
@@ -55,6 +75,9 @@ Procédure :
      `grep -rl "<classe ou fonction>" test integration_test`, lancés en une
      seule commande `flutter test <f1> <f2> …` ;
    - `flutter analyze <fichiers modifiés>` ;
+   - dès qu'un fichier ou un import de `lib/` change : `flutter test
+     test/architecture` (à ajouter à la commande ci-dessus). Il doit rester
+     vert ;
    - e2e sur l'émulateur (`scripts/run_device_test.sh <scénario>`) SEULEMENT si
      la correction touche la navigation, la synchro ou le stockage local et
      qu'aucun test widget ne le couvre. Un seul scénario ciblé, pas la batterie.

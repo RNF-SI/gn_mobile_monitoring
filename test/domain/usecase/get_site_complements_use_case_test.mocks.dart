@@ -261,4 +261,91 @@ class MockSitesRepository extends _i1.Mock implements _i2.SitesRepository {
             returnValue: _i3.Future<_i8.SiteComplement?>.value(),
           )
           as _i3.Future<_i8.SiteComplement?>);
+
+  @override
+  _i3.Future<int> createSite(_i7.BaseSite? site) =>
+      (super.noSuchMethod(
+            Invocation.method(#createSite, [site]),
+            returnValue: _i3.Future<int>.value(0),
+          )
+          as _i3.Future<int>);
+
+  @override
+  _i3.Future<void> updateSite(_i7.BaseSite? site) =>
+      (super.noSuchMethod(
+            Invocation.method(#updateSite, [site]),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
+  _i3.Future<void> deleteSite(int? siteId) =>
+      (super.noSuchMethod(
+            Invocation.method(#deleteSite, [siteId]),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
+  _i3.Future<void> linkSiteToModule(int? siteId, int? moduleId) =>
+      (super.noSuchMethod(
+            Invocation.method(#linkSiteToModule, [siteId, moduleId]),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
+  _i3.Future<void> saveSiteComplement(_i8.SiteComplement? complement) =>
+      (super.noSuchMethod(
+            Invocation.method(#saveSiteComplement, [complement]),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
+  _i3.Future<int> createSiteGroup(_i6.SiteGroup? siteGroup) =>
+      (super.noSuchMethod(
+            Invocation.method(#createSiteGroup, [siteGroup]),
+            returnValue: _i3.Future<int>.value(0),
+          )
+          as _i3.Future<int>);
+
+  @override
+  _i3.Future<void> updateSiteGroup(_i6.SiteGroup? siteGroup) =>
+      (super.noSuchMethod(
+            Invocation.method(#updateSiteGroup, [siteGroup]),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
+  _i3.Future<void> deleteSiteGroup(int? siteGroupId) =>
+      (super.noSuchMethod(
+            Invocation.method(#deleteSiteGroup, [siteGroupId]),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
+  _i3.Future<void> linkSiteGroupToModule(int? siteGroupId, int? moduleId) =>
+      (super.noSuchMethod(
+            Invocation.method(#linkSiteGroupToModule, [siteGroupId, moduleId]),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
+  _i3.Future<Set<int>> getModuleIdsWithUnsyncedSitesOrGroups() =>
+      (super.noSuchMethod(
+            Invocation.method(#getModuleIdsWithUnsyncedSitesOrGroups, []),
+            returnValue: _i3.Future<Set<int>>.value(<int>{}),
+          )
+          as _i3.Future<Set<int>>);
 }

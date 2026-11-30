@@ -8,8 +8,6 @@ import 'package:gn_mobile_monitoring/core/helpers/string_formatter.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/api/global_api.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/global_database.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/modules_database.dart';
-import 'package:gn_mobile_monitoring/data/entity/base_visit_entity.dart';
-import 'package:gn_mobile_monitoring/data/mapper/visite_entity_mapper.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_visit.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 import 'package:gn_mobile_monitoring/domain/repository/observation_details_repository.dart';
@@ -147,8 +145,8 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
         int totalObservationDetailsDeleted = 0;
 
         // Séparer les visites en deux groupes : nouvelles visites (POST) et visites existantes (PATCH)
-        final newVisits = <BaseVisitEntity>[];
-        final existingVisits = <BaseVisitEntity>[];
+        final newVisits = <BaseVisit>[];
+        final existingVisits = <BaseVisit>[];
         
         for (final visit in visits) {
           if (visit.serverVisitId == null) {
@@ -174,7 +172,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
                 .getVisitWithFullDetails(visitEntity.idBaseVisit);
 
             // Validation pré-sync : vérifier que id_dataset est valide
-            if (visit.idDataset == null || visit.idDataset <= 0) {
+            if (visit.idDataset <= 0) {
               errors.add('Visite ${visitEntity.idBaseVisit}: id_dataset manquant. Veuillez sélectionner un jeu de données.');
               itemsSkipped++;
               itemsProcessed++;
@@ -227,13 +225,8 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             int serverId = visit.serverVisitId!;
 
             try {
-              // Prétraitement des observateurs pour éviter les erreurs
-              List<int> safeObservers = [];
-              if (visit.observers != null) {
-                for (var o in visit.observers!) {
-                  safeObservers.add(o);
-                }
-              }
+              // Copie défensive des observateurs (liste vide si absente)
+              final safeObservers = List<int>.from(visit.observers ?? const <int>[]);
 
               // IMPORTANT: Mapper l'ID local du site vers l'ID serveur si le site a été créé localement
               // Pour les sites téléchargés du serveur, idBaseSite EST déjà l'ID serveur (serverSiteId est null, isLocal est false/null)
@@ -257,27 +250,12 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
                 // c'est un site téléchargé du serveur, idBaseSite EST l'ID serveur
               }
 
-              // Créer une nouvelle entité avec des observateurs sécurisés
-              final safeEntity = BaseVisitEntity(
-                idBaseVisit: visit.idBaseVisit,
+              // Visite à envoyer : site résolu côté serveur, observateurs
+              // sécurisés. Les données arrivent déjà normalisées du repository.
+              final visitModel = visit.copyWith(
                 idBaseSite: effectiveSiteId,
-                idDataset: visit.idDataset,
-                idModule: visit.idModule,
-                idDigitiser: visit.idDigitiser,
-                visitDateMin: visit.visitDateMin,
-                visitDateMax: visit.visitDateMax,
-                idNomenclatureTechCollectCampanule: visit.idNomenclatureTechCollectCampanule,
-                idNomenclatureGrpTyp: visit.idNomenclatureGrpTyp,
-                comments: visit.comments,
-                uuidBaseVisit: visit.uuidBaseVisit,
-                metaCreateDate: visit.metaCreateDate,
-                metaUpdateDate: visit.metaUpdateDate,
                 observers: safeObservers,
-                data: visit.data,
               );
-
-              // Convertir l'entité sécurisée en modèle de domaine
-              final visitModel = safeEntity.toDomain();
 
               _logger.i('PATCH visite: ${visitEntity.idBaseVisit} -> serverId: $serverId', tag: 'sync');
               serverResponse = await _globalApi.updateVisit(token, realModuleCode, serverId, visitModel);
@@ -346,7 +324,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             final visit = await _visitRepository.getVisitWithFullDetails(visitEntity.idBaseVisit);
 
             // Validation pré-sync : vérifier que id_dataset est valide
-            if (visit.idDataset == null || visit.idDataset <= 0) {
+            if (visit.idDataset <= 0) {
               errors.add('Visite ${visitEntity.idBaseVisit}: id_dataset manquant. Veuillez sélectionner un jeu de données.');
               itemsSkipped++;
               itemsProcessed++;
@@ -359,13 +337,8 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             bool visitProcessedSuccessfully = false;
 
             try {
-              // Prétraitement des observateurs pour éviter les erreurs
-              List<int> safeObservers = [];
-              if (visit.observers != null) {
-                for (var o in visit.observers!) {
-                  safeObservers.add(o);
-                }
-              }
+              // Copie défensive des observateurs (liste vide si absente)
+              final safeObservers = List<int>.from(visit.observers ?? const <int>[]);
 
               // IMPORTANT: Mapper l'ID local du site vers l'ID serveur si le site a été créé localement
               // Pour les sites téléchargés du serveur, idBaseSite EST déjà l'ID serveur (serverSiteId est null, isLocal est false/null)
@@ -389,27 +362,12 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
                 // c'est un site téléchargé du serveur, idBaseSite EST l'ID serveur
               }
 
-              // Créer une nouvelle entité avec des observateurs sécurisés
-              final safeEntity = BaseVisitEntity(
-                idBaseVisit: visit.idBaseVisit,
+              // Visite à envoyer : site résolu côté serveur, observateurs
+              // sécurisés. Les données arrivent déjà normalisées du repository.
+              final visitModel = visit.copyWith(
                 idBaseSite: effectiveSiteId,
-                idDataset: visit.idDataset,
-                idModule: visit.idModule,
-                idDigitiser: visit.idDigitiser,
-                visitDateMin: visit.visitDateMin,
-                visitDateMax: visit.visitDateMax,
-                idNomenclatureTechCollectCampanule: visit.idNomenclatureTechCollectCampanule,
-                idNomenclatureGrpTyp: visit.idNomenclatureGrpTyp,
-                comments: visit.comments,
-                uuidBaseVisit: visit.uuidBaseVisit,
-                metaCreateDate: visit.metaCreateDate,
-                metaUpdateDate: visit.metaUpdateDate,
                 observers: safeObservers,
-                data: visit.data,
               );
-
-              // Convertir l'entité sécurisée en modèle de domaine
-              final visitModel = safeEntity.toDomain();
 
               // POST - Créer une nouvelle visite
               _logger.i('Création d\'une nouvelle visite sur le serveur', tag: 'sync');

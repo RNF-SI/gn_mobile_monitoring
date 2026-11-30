@@ -2,16 +2,15 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/core/helpers/value_formatter.dart';
-import 'package:gn_mobile_monitoring/data/data_module.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
 import 'package:gn_mobile_monitoring/domain/model/site_complement.dart';
 import 'package:gn_mobile_monitoring/domain/model/site_group.dart';
 import 'package:gn_mobile_monitoring/domain/model/site_visit_stats.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_user_location_use_case.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:gn_mobile_monitoring/presentation/model/module_info.dart';
 import 'package:gn_mobile_monitoring/presentation/view/map/gen_map.dart';
@@ -40,7 +39,7 @@ class SiteGroupDetailPage extends ConsumerStatefulWidget {
 
 class _SiteGroupDetailPageState extends ConsumerState<SiteGroupDetailPage> {
   int? _expandedPanelIndex;
-  Position? _userPosition;
+  LatLng? _userPosition;
   bool _sortByDistance = true; // true = par distance, false = alphabétique
   bool _showSearch = false;
   String _searchQuery = '';
@@ -78,11 +77,10 @@ class _SiteGroupDetailPageState extends ConsumerState<SiteGroupDetailPage> {
   /// dégradation se limite à des subtitles vides et à l'absence du badge.
   Future<void> _loadVisitDerivedData() async {
     try {
-      final db = ref.read(visitDatabaseProvider);
       final moduleId = widget.moduleInfo.module.id;
       final results = await Future.wait([
-        db.getSiteIdsWithUnsyncedVisitsForModule(moduleId),
-        db.getVisitStatsForModule(moduleId),
+        ref.read(getSiteIdsWithUnsyncedVisitsUseCaseProvider).execute(moduleId),
+        ref.read(getVisitStatsForModuleUseCaseProvider).execute(moduleId),
       ]);
       if (!mounted) return;
       setState(() {
@@ -493,53 +491,19 @@ class _SiteGroupDetailPageState extends ConsumerState<SiteGroupDetailPage> {
     return true;
   }
 
-  /// Charge la position GPS de l'utilisateur
+  /// Charge la position GPS de l'utilisateur. Précision moyenne : suffit
+  /// pour trier les sites par distance et répond plus vite.
   Future<void> _loadUserLocation() async {
-    try {
-      debugPrint('Début du chargement de la position GPS');
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        debugPrint('⚠️ Service de localisation désactivé');
-        return;
-      }
-      debugPrint('✓ Service de localisation activé');
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      debugPrint('Permission actuelle: $permission');
-
-      if (permission == LocationPermission.denied) {
-        debugPrint('Demande de permission...');
-        permission = await Geolocator.requestPermission();
-        debugPrint('Permission après demande: $permission');
-        if (permission == LocationPermission.denied) {
-          debugPrint('⚠️ Permission de localisation refusée');
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        debugPrint('⚠️ Permission de localisation refusée définitivement');
-        return;
-      }
-
-      debugPrint('Récupération de la position...');
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-        ),
-      );
-      debugPrint(
-          '✓ Position récupérée: lat=${position.latitude}, lon=${position.longitude}');
-
-      if (mounted) {
-        setState(() {
-          _userPosition = position;
-        });
-        debugPrint('✓ Position enregistrée dans l\'état');
-      }
-    } catch (e, stackTrace) {
-      debugPrint('❌ Erreur lors de la récupération de la position: $e');
-      debugPrint('Stack trace: $stackTrace');
+    final location = await ref
+        .read(getUserLocationUseCaseProvider)
+        .execute(precision: LocationPrecision.medium);
+    if (location == null) {
+      debugPrint('⚠️ Position GPS indisponible (GPS désactivé, permission '
+          'refusée ou capteur en échec)');
+      return;
+    }
+    if (mounted) {
+      setState(() => _userPosition = location.position);
     }
   }
 
@@ -552,10 +516,7 @@ class _SiteGroupDetailPageState extends ConsumerState<SiteGroupDetailPage> {
 
     try {
       final service = ref.read(mapGeometryServiceProvider);
-      return service.distanceToGeoJson(
-        site.geom!,
-        LatLng(_userPosition!.latitude, _userPosition!.longitude),
-      );
+      return service.distanceToGeoJson(site.geom!, _userPosition!);
     } catch (e) {
       debugPrint(
           'Erreur lors du calcul de la distance pour le site ${site.idBaseSite}: $e');
@@ -1388,14 +1349,9 @@ class _SiteGroupDetailPageState extends ConsumerState<SiteGroupDetailPage> {
 
   Future<SiteComplement?> _getSiteComplement(int siteId) async {
     try {
-      final sitesDatabase = ref.read(siteDatabaseProvider);
-      final allComplements = await sitesDatabase.getAllSiteComplements();
-      final complement = allComplements
-          .where(
-            (complement) => complement.idBaseSite == siteId,
-          )
-          .firstOrNull;
-      return complement;
+      return await ref
+          .read(getSiteComplementsUseCaseProvider)
+          .executeForSite(siteId);
     } catch (e) {
       debugPrint('Erreur lors de la récupération du complément: $e');
       return null;

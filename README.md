@@ -123,6 +123,8 @@ flutter run
 
 L'application utilise Flutter 3.47.7 (Dart 3.13.5) et suit une architecture Clean Architecture. Voir [CURSORRULES.md](./CURSORRULES.md) pour les conventions de code.
 
+Les vues et viewmodels (`lib/presentation`) passent toujours par un use case (`lib/domain/usecase`), qui ne dépend que des contrats du domaine (`lib/domain/repository`, `lib/domain/service`) ; leurs implémentations (base locale, API, GPS, plugins) sont dans `lib/data`. Le test [`test/architecture/layer_dependencies_test.dart`](./test/architecture/layer_dependencies_test.dart) vérifie ces règles de dépendance à chaque `flutter test`.
+
 ### Documentation
 - [Vue d'ensemble des fonctionnalités](./docs/FEATURES_OVERVIEW.md) — types de widgets, compatibilité des modules et limitations
 - [Compatibilité des modules](./docs/MODULES_COMPATIBILITY.md) — état de chaque protocole de suivi (configuration, tests automatisés, retours terrain)
