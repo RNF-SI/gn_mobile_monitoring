@@ -10,6 +10,6 @@ class SaveVisitComplementUseCaseImpl implements SaveVisitComplementUseCase {
 
   @override
   Future<void> execute(VisitComplement complement) async {
-    await _visitRepository.saveVisitComplementDomain(complement);
+    await _visitRepository.saveVisitComplement(complement);
   }
 }

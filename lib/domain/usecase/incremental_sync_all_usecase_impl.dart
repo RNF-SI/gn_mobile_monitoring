@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/incremental_sync_all_usecase.dart';
@@ -23,11 +22,11 @@ class IncrementalSyncAllUseCaseImpl implements IncrementalSyncAllUseCase {
 
     try {
       // Vérifier la connectivité
-      final isConnected = await _repository.checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await _repository.checkConnectivity();
+      if (!connectivity.reachable) {
         // Si pas de connexion, retourner un résultat d'échec pour toutes les opérations
         final failureResult = SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
 
         return {
@@ -46,7 +45,7 @@ class IncrementalSyncAllUseCaseImpl implements IncrementalSyncAllUseCase {
         try {
           results['configuration'] = await _repository.syncConfiguration(token);
         } catch (e) {
-          debugPrint(
+          print(
               'Erreur lors de la synchronisation de la configuration: $e');
           results['configuration'] = SyncResult.failure(
             errorMessage:
@@ -61,7 +60,7 @@ class IncrementalSyncAllUseCaseImpl implements IncrementalSyncAllUseCase {
           results['nomenclatures_datasets'] =
               await _repository.syncNomenclaturesAndDatasets(token);
         } catch (e) {
-          debugPrint(
+          print(
               'Erreur lors de la synchronisation des nomenclatures et datasets: $e');
           results['nomenclatures_datasets'] = SyncResult.failure(
             errorMessage:
@@ -75,7 +74,7 @@ class IncrementalSyncAllUseCaseImpl implements IncrementalSyncAllUseCase {
         try {
           results['observers'] = await _repository.syncObservers(token);
         } catch (e) {
-          debugPrint('Erreur lors de la synchronisation des observateurs: $e');
+          print('Erreur lors de la synchronisation des observateurs: $e');
           results['observers'] = SyncResult.failure(
             errorMessage:
                 'Erreur lors de la synchronisation des observateurs: $e',
@@ -89,7 +88,7 @@ class IncrementalSyncAllUseCaseImpl implements IncrementalSyncAllUseCase {
         try {
           results['modules'] = await _repository.syncModules(token);
         } catch (e) {
-          debugPrint('Erreur lors de la synchronisation des modules: $e');
+          print('Erreur lors de la synchronisation des modules: $e');
           results['modules'] = SyncResult.failure(
             errorMessage: 'Erreur lors de la synchronisation des modules: $e',
           );
@@ -101,7 +100,7 @@ class IncrementalSyncAllUseCaseImpl implements IncrementalSyncAllUseCase {
         try {
           results['taxons'] = await _repository.syncTaxons(token);
         } catch (e) {
-          debugPrint('Erreur lors de la synchronisation des taxons: $e');
+          print('Erreur lors de la synchronisation des taxons: $e');
           results['taxons'] = SyncResult.failure(
             errorMessage: 'Erreur lors de la synchronisation des taxons: $e',
           );
@@ -113,7 +112,7 @@ class IncrementalSyncAllUseCaseImpl implements IncrementalSyncAllUseCase {
         try {
           results['sites'] = await _repository.syncSites(token);
         } catch (e) {
-          debugPrint('Erreur lors de la synchronisation des sites: $e');
+          print('Erreur lors de la synchronisation des sites: $e');
           results['sites'] = SyncResult.failure(
             errorMessage: 'Erreur lors de la synchronisation des sites: $e',
           );
@@ -125,7 +124,7 @@ class IncrementalSyncAllUseCaseImpl implements IncrementalSyncAllUseCase {
         try {
           results['siteGroups'] = await _repository.syncSiteGroups(token);
         } catch (e) {
-          debugPrint(
+          print(
               'Erreur lors de la synchronisation des groupes de sites: $e');
           results['siteGroups'] = SyncResult.failure(
             errorMessage:
@@ -138,7 +137,7 @@ class IncrementalSyncAllUseCaseImpl implements IncrementalSyncAllUseCase {
 
       return results;
     } catch (e) {
-      debugPrint('Erreur globale lors de la synchronisation: $e');
+      print('Erreur globale lors de la synchronisation: $e');
       // En cas d'erreur générale, retourner un résultat d'échec pour toutes les opérations
       final failureResult = SyncResult.failure(
         errorMessage: 'Erreur globale lors de la synchronisation: $e',

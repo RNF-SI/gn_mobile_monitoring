@@ -7,15 +7,15 @@ import '../../mocks/mocks.dart';
 
 void main() {
   late CreateSiteGroupUseCaseImpl useCase;
-  late MockSitesDatabase mockSitesDatabase;
+  late MockSitesRepository mockSitesRepository;
 
   setUpAll(() {
     registerFallbackValue(const SiteGroup(idSitesGroup: 0));
   });
 
   setUp(() {
-    mockSitesDatabase = MockSitesDatabase();
-    useCase = CreateSiteGroupUseCaseImpl(mockSitesDatabase);
+    mockSitesRepository = MockSitesRepository();
+    useCase = CreateSiteGroupUseCaseImpl(mockSitesRepository);
   });
 
   group('CreateSiteGroupUseCaseImpl', () {
@@ -26,7 +26,7 @@ void main() {
         sitesGroupName: 'Test Group',
         sitesGroupCode: 'TG001',
       );
-      when(() => mockSitesDatabase.insertSiteGroup(any()))
+      when(() => mockSitesRepository.createSiteGroup(any()))
           .thenAnswer((_) async => 42);
 
       // Act
@@ -35,7 +35,7 @@ void main() {
       // Assert
       expect(result, 42);
       final captured =
-          verify(() => mockSitesDatabase.insertSiteGroup(captureAny()))
+          verify(() => mockSitesRepository.createSiteGroup(captureAny()))
               .captured;
       final insertedGroup = captured.first as SiteGroup;
       expect(insertedGroup.uuidSitesGroup, isNotNull);
@@ -52,7 +52,7 @@ void main() {
         sitesGroupName: 'Test Group',
         uuidSitesGroup: existingUuid,
       );
-      when(() => mockSitesDatabase.insertSiteGroup(any()))
+      when(() => mockSitesRepository.createSiteGroup(any()))
           .thenAnswer((_) async => 7);
 
       // Act
@@ -61,16 +61,16 @@ void main() {
       // Assert
       expect(result, 7);
       final captured =
-          verify(() => mockSitesDatabase.insertSiteGroup(captureAny()))
+          verify(() => mockSitesRepository.createSiteGroup(captureAny()))
               .captured;
       final insertedGroup = captured.first as SiteGroup;
       expect(insertedGroup.uuidSitesGroup, existingUuid);
     });
 
-    test('should return the ID from database insertion', () async {
+    test('should return the ID returned by the repository', () async {
       // Arrange
       const siteGroup = SiteGroup(idSitesGroup: 0);
-      when(() => mockSitesDatabase.insertSiteGroup(any()))
+      when(() => mockSitesRepository.createSiteGroup(any()))
           .thenAnswer((_) async => 99);
 
       // Act
@@ -80,11 +80,11 @@ void main() {
       expect(result, 99);
     });
 
-    test('should propagate exceptions from database', () async {
+    test('should propagate exceptions from the repository', () async {
       // Arrange
       const siteGroup = SiteGroup(idSitesGroup: 0);
-      when(() => mockSitesDatabase.insertSiteGroup(any()))
-          .thenThrow(Exception('Database error'));
+      when(() => mockSitesRepository.createSiteGroup(any()))
+          .thenThrow(Exception('Repository error'));
 
       // Act & Assert
       expect(
@@ -97,7 +97,7 @@ void main() {
           SiteGroup(idSitesGroup: 0, sitesGroupName: 'Group 1');
       const group2 =
           SiteGroup(idSitesGroup: 0, sitesGroupName: 'Group 2');
-      when(() => mockSitesDatabase.insertSiteGroup(any()))
+      when(() => mockSitesRepository.createSiteGroup(any()))
           .thenAnswer((_) async => 1);
 
       // Act
@@ -106,7 +106,7 @@ void main() {
 
       // Assert
       final captured =
-          verify(() => mockSitesDatabase.insertSiteGroup(captureAny()))
+          verify(() => mockSitesRepository.createSiteGroup(captureAny()))
               .captured;
       final uuid1 = (captured[0] as SiteGroup).uuidSitesGroup;
       final uuid2 = (captured[1] as SiteGroup).uuidSitesGroup;

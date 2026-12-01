@@ -11,4 +11,8 @@ abstract class AppUpdateRepository {
   /// Retourne le chemin du fichier APK téléchargé.
   Future<String> downloadApk(String url,
       {String? token, Function(double)? onProgress});
+
+  /// Ouvre l'APK téléchargé dans l'installeur du système. L'installeur
+  /// s'exécute dans un autre processus : l'application peut se fermer après.
+  Future<void> installApk(String filePath);
 }

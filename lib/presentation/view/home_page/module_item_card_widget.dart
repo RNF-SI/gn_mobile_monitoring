@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/core/theme/app_colors.dart';
-import 'package:gn_mobile_monitoring/data/data_module.dart';
+import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/presentation/model/module_info.dart';
 import 'package:gn_mobile_monitoring/presentation/view/home_page/module_download_button.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/sync_service.dart';
@@ -18,12 +18,7 @@ import 'package:gn_mobile_monitoring/presentation/viewmodel/sync_service.dart';
 final unsyncedModuleIdsProvider = FutureProvider<Set<int>>((ref) async {
   ref.watch(localVisitsCounterProvider);
   ref.watch(cacheVersionProvider);
-  final visits = ref.watch(visitDatabaseProvider);
-  final sites = ref.watch(siteDatabaseProvider);
-  return {
-    ...await visits.getModuleIdsWithUnsyncedVisits(),
-    ...await sites.getModuleIdsWithUnsyncedSitesOrGroups(),
-  };
+  return ref.watch(getUnsyncedModuleIdsUseCaseProvider).execute();
 });
 
 class ModuleItemCardWidget extends ConsumerWidget {

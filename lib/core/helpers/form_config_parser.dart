@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
+import 'package:gn_mobile_monitoring/domain/model/nomenclature.dart';
 
 /// Classe utilitaire pour parser la configuration des formulaires dynamiques
 /// basés sur la configuration des modules GeoNature Monitoring
@@ -435,6 +436,87 @@ class FormConfigParser {
     return null;
   }
 
+  /// Restreint les nomenclatures proposées par un champ, comme le module web
+  /// (GeoNature 2.17) :
+  /// - `type_widget: "datalist"` + `filters` (`{clé: [valeurs]}`, souvent
+  ///   `cd_nomenclature` ou `label_fr`) : pour chaque clé dont la liste n'est
+  ///   pas vide, ne garde que les nomenclatures dont la valeur est listée, dans
+  ///   l'ordre du filtre (`datalist.component.ts`). Une valeur absente du
+  ///   référentiel est ignorée, un doublon n'apparaît qu'une fois ;
+  /// - `type_widget: "nomenclature"` + `cd_nomenclatures` : ne garde que les
+  ///   codes listés, dans l'ordre de la liste reçue (le web les demande au
+  ///   serveur). `filters` n'y est pas lu, pas plus que sur le web.
+  ///
+  /// [keep] désigne une valeur déjà saisie : exclue par la restriction, elle
+  /// reste proposée en fin de liste pour ne pas être effacée à la modification
+  /// d'une donnée ancienne (le web l'afficherait vide).
+  static List<Nomenclature> restrictNomenclatures(
+    Map<String, dynamic> fieldConfig,
+    List<Nomenclature> nomenclatures, {
+    bool Function(Nomenclature)? keep,
+  }) {
+    var result = nomenclatures;
+
+    if (fieldConfig['type_widget'] == 'nomenclature') {
+      final codes = fieldConfig['cd_nomenclatures'];
+      if (codes is List && codes.isNotEmpty) {
+        final allowed = codes.map((c) => c.toString()).toSet();
+        result = result
+            .where((n) => allowed.contains(n.cdNomenclature))
+            .toList();
+      }
+    } else {
+      final filters = fieldConfig['filters'];
+      if (filters is Map) {
+        for (final entry in filters.entries) {
+          final wanted = entry.value;
+          if (wanted is! List || wanted.isEmpty) continue;
+          final key = entry.key.toString();
+          final filtered = <Nomenclature>[];
+          for (final w in wanted) {
+            for (final n in result) {
+              if (_nomenclatureProperty(n, key)?.toString() == w?.toString()) {
+                if (!filtered.contains(n)) filtered.add(n);
+                break;
+              }
+            }
+          }
+          result = filtered;
+        }
+      }
+    }
+
+    if (keep != null && !identical(result, nomenclatures)) {
+      final kept = nomenclatures.where((n) => keep(n) && !result.contains(n));
+      if (kept.isNotEmpty) result = [...result, ...kept];
+    }
+    return result;
+  }
+
+  /// Libellé affiché pour une nomenclature dans les listes du formulaire.
+  static String nomenclatureLabel(Nomenclature n) =>
+      n.labelFr ?? n.labelDefault ?? n.cdNomenclature;
+
+  /// Valeur d'une nomenclature sous le nom de colonne GeoNature (`filters`).
+  static Object? _nomenclatureProperty(Nomenclature n, String key) =>
+      switch (key) {
+        'id_nomenclature' => n.id,
+        'id_type' => n.idType,
+        'cd_nomenclature' => n.cdNomenclature,
+        'mnemonique' => n.mnemonique,
+        'label_default' => n.labelDefault,
+        'label_fr' => n.labelFr,
+        'label_en' => n.labelEn,
+        'label_es' => n.labelEs,
+        'label_de' => n.labelDe,
+        'label_it' => n.labelIt,
+        'id_broader' => n.idBroader,
+        'hierarchy' => n.hierarchy,
+        'statut' => n.statut,
+        'source' => n.source,
+        _ => null,
+      };
+
   /// Récupère le code de la nomenclature sélectionnée à partir de la configuration
   static String? getSelectedNomenclatureCode(Map<String, dynamic> fieldConfig) {
     final value = getNomenclatureValue(fieldConfig);
@@ -628,6 +710,10 @@ class FormConfigParser {
     }
     if (fieldConfig['max'] != null) {
       validations['max'] = fieldConfig['max'];
+    }
+    // Pas du widget number (PnX-SI/GeoNature#4478) : `step: 1` = entiers
+    if (fieldConfig['step'] is num && (fieldConfig['step'] as num) > 0) {
+      validations['step'] = fieldConfig['step'];
     }
 
     return validations;
@@ -882,6 +968,10 @@ class FormConfigParser {
           // Champ propre à des types de site (config des types, #215)
           if (fieldConfig['id_types_site'] != null)
             'id_types_site': fieldConfig['id_types_site'],
+          // Restriction de la liste proposée (voir restrictNomenclatures)
+          if (fieldConfig['filters'] != null) 'filters': fieldConfig['filters'],
+          if (fieldConfig['cd_nomenclatures'] != null)
+            'cd_nomenclatures': fieldConfig['cd_nomenclatures'],
         };
       }
     });
@@ -947,6 +1037,10 @@ class FormConfigParser {
               if (fieldConfig['change'] != null) 'change': fieldConfig['change'],
               if (fieldConfig['id_types_site'] != null)
                 'id_types_site': fieldConfig['id_types_site'],
+              if (fieldConfig['filters'] != null)
+                'filters': fieldConfig['filters'],
+              if (fieldConfig['cd_nomenclatures'] != null)
+                'cd_nomenclatures': fieldConfig['cd_nomenclatures'],
             };
           }
         }

@@ -6,17 +6,17 @@ import '../../mocks/mocks.dart';
 
 void main() {
   late DeleteSiteGroupUseCaseImpl useCase;
-  late MockSitesDatabase mockSitesDatabase;
+  late MockSitesRepository mockSitesRepository;
 
   setUp(() {
-    mockSitesDatabase = MockSitesDatabase();
-    useCase = DeleteSiteGroupUseCaseImpl(mockSitesDatabase);
+    mockSitesRepository = MockSitesRepository();
+    useCase = DeleteSiteGroupUseCaseImpl(mockSitesRepository);
   });
 
   group('DeleteSiteGroupUseCaseImpl', () {
     test('should return true when deletion succeeds', () async {
       // Arrange
-      when(() => mockSitesDatabase.deleteSiteGroup(any()))
+      when(() => mockSitesRepository.deleteSiteGroup(any()))
           .thenAnswer((_) async {});
 
       // Act
@@ -24,13 +24,13 @@ void main() {
 
       // Assert
       expect(result, true);
-      verify(() => mockSitesDatabase.deleteSiteGroup(42)).called(1);
+      verify(() => mockSitesRepository.deleteSiteGroup(42)).called(1);
     });
 
     test('should return false when deletion throws an exception', () async {
       // Arrange
-      when(() => mockSitesDatabase.deleteSiteGroup(any()))
-          .thenThrow(Exception('Database error'));
+      when(() => mockSitesRepository.deleteSiteGroup(any()))
+          .thenThrow(Exception('Repository error'));
 
       // Act
       final result = await useCase.execute(42);
@@ -39,18 +39,18 @@ void main() {
       expect(result, false);
     });
 
-    test('should pass the correct site group ID to database', () async {
+    test('should pass the correct site group ID to the repository', () async {
       // Arrange
-      when(() => mockSitesDatabase.deleteSiteGroup(any()))
+      when(() => mockSitesRepository.deleteSiteGroup(any()))
           .thenAnswer((_) async {});
 
       // Act
       await useCase.execute(777);
 
       // Assert
-      verify(() => mockSitesDatabase.deleteSiteGroup(777)).called(1);
+      verify(() => mockSitesRepository.deleteSiteGroup(777)).called(1);
       verifyNever(
-          () => mockSitesDatabase.deleteSiteGroup(any(that: isNot(777))));
+          () => mockSitesRepository.deleteSiteGroup(any(that: isNot(777))));
     });
   });
 }

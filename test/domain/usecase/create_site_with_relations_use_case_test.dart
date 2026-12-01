@@ -1,33 +1,36 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gn_mobile_monitoring/data/datasource/interface/database/sites_database.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
 import 'package:gn_mobile_monitoring/domain/model/site_complement.dart';
-import 'package:gn_mobile_monitoring/domain/model/site_module.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/create_site_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/create_site_with_relations_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/create_site_with_relations_use_case_impl.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
+import 'package:mocktail/mocktail.dart';
 
-import 'create_site_with_relations_use_case_test.mocks.dart';
+import '../../mocks/mocks.dart';
 
-@GenerateMocks([CreateSiteUseCase, SitesDatabase])
+class MockCreateSiteUseCase extends Mock implements CreateSiteUseCase {}
+
 void main() {
   late CreateSiteWithRelationsUseCase useCase;
   late MockCreateSiteUseCase mockCreateSiteUseCase;
-  late MockSitesDatabase mockSitesDatabase;
+  late MockSitesRepository mockSitesRepository;
+
+  setUpAll(() {
+    registerFallbackValue(const BaseSite(idBaseSite: 0));
+    registerFallbackValue(const SiteComplement(idBaseSite: 0));
+  });
 
   setUp(() {
     mockCreateSiteUseCase = MockCreateSiteUseCase();
-    mockSitesDatabase = MockSitesDatabase();
+    mockSitesRepository = MockSitesRepository();
     useCase = CreateSiteWithRelationsUseCaseImpl(
       mockCreateSiteUseCase,
-      mockSitesDatabase,
+      mockSitesRepository,
     );
   });
 
   group('CreateSiteWithRelationsUseCase', () {
-    final testSite = BaseSite(
+    const testSite = BaseSite(
       idBaseSite: 0,
       baseSiteName: 'Test Site',
       baseSiteCode: 'TS001',
@@ -38,12 +41,13 @@ void main() {
     const testModuleId = 5;
     const createdSiteId = 123;
 
-    test('should create site and site-module relation without complement', () async {
+    test('should create site and site-module relation without complement',
+        () async {
       // Arrange
-      when(mockCreateSiteUseCase.execute(testSite))
+      when(() => mockCreateSiteUseCase.execute(testSite))
           .thenAnswer((_) async => createdSiteId);
-      when(mockSitesDatabase.insertSiteModule(any))
-          .thenAnswer((_) async => {});
+      when(() => mockSitesRepository.linkSiteToModule(any(), any()))
+          .thenAnswer((_) async {});
 
       // Act
       final result = await useCase.execute(
@@ -53,28 +57,28 @@ void main() {
 
       // Assert
       expect(result, createdSiteId);
-      verify(mockCreateSiteUseCase.execute(testSite));
-      verify(mockSitesDatabase.insertSiteModule(argThat(
-        predicate<SiteModule>((sm) =>
-            sm.idSite == createdSiteId && sm.idModule == testModuleId),
-      )));
-      verifyNever(mockSitesDatabase.insertSiteComplements(any));
+      verify(() => mockCreateSiteUseCase.execute(testSite)).called(1);
+      verify(() =>
+              mockSitesRepository.linkSiteToModule(createdSiteId, testModuleId))
+          .called(1);
+      verifyNever(() => mockSitesRepository.saveSiteComplement(any()));
     });
 
-    test('should create site with complement when provided', () async {
+    test('should create site with complement bound to the new site ID',
+        () async {
       // Arrange
-      final testComplement = SiteComplement(
+      const testComplement = SiteComplement(
         idBaseSite: 0,
         idSitesGroup: 10,
         data: '{"field": "value"}',
       );
 
-      when(mockCreateSiteUseCase.execute(testSite))
+      when(() => mockCreateSiteUseCase.execute(testSite))
           .thenAnswer((_) async => createdSiteId);
-      when(mockSitesDatabase.insertSiteModule(any))
-          .thenAnswer((_) async => {});
-      when(mockSitesDatabase.insertSiteComplements(any))
-          .thenAnswer((_) async => {});
+      when(() => mockSitesRepository.linkSiteToModule(any(), any()))
+          .thenAnswer((_) async {});
+      when(() => mockSitesRepository.saveSiteComplement(any()))
+          .thenAnswer((_) async {});
 
       // Act
       final result = await useCase.execute(
@@ -85,64 +89,87 @@ void main() {
 
       // Assert
       expect(result, createdSiteId);
-      verify(mockCreateSiteUseCase.execute(testSite));
-      verify(mockSitesDatabase.insertSiteModule(any));
-      verify(mockSitesDatabase.insertSiteComplements(argThat(
-        predicate<List<SiteComplement>>((list) =>
-            list.length == 1 &&
-            list.first.idBaseSite == createdSiteId &&
-            list.first.idSitesGroup == 10),
-      )));
+      final saved = verify(
+              () => mockSitesRepository.saveSiteComplement(captureAny()))
+          .captured
+          .single as SiteComplement;
+      expect(saved.idBaseSite, createdSiteId);
+      expect(saved.idSitesGroup, 10);
+      expect(saved.data, '{"field": "value"}');
+    });
+
+    test('should link the module before saving the complement', () async {
+      // Arrange
+      const testComplement = SiteComplement(idBaseSite: 0, data: '{}');
+      when(() => mockCreateSiteUseCase.execute(testSite))
+          .thenAnswer((_) async => createdSiteId);
+      when(() => mockSitesRepository.linkSiteToModule(any(), any()))
+          .thenAnswer((_) async {});
+      when(() => mockSitesRepository.saveSiteComplement(any()))
+          .thenAnswer((_) async {});
+
+      // Act
+      await useCase.execute(
+        site: testSite,
+        moduleId: testModuleId,
+        complement: testComplement,
+      );
+
+      // Assert
+      verifyInOrder([
+        () => mockCreateSiteUseCase.execute(testSite),
+        () => mockSitesRepository.linkSiteToModule(createdSiteId, testModuleId),
+        () => mockSitesRepository.saveSiteComplement(any()),
+      ]);
     });
 
     test('should propagate exception from create site use case', () async {
       // Arrange
       final testException = Exception('Create site failed');
-      when(mockCreateSiteUseCase.execute(testSite))
+      when(() => mockCreateSiteUseCase.execute(testSite))
           .thenThrow(testException);
 
       // Act & Assert
-      expect(
+      await expectLater(
         () => useCase.execute(site: testSite, moduleId: testModuleId),
         throwsA(testException),
       );
-      verify(mockCreateSiteUseCase.execute(testSite));
-      verifyNever(mockSitesDatabase.insertSiteModule(any));
+      verifyNever(() => mockSitesRepository.linkSiteToModule(any(), any()));
     });
 
-    test('should propagate exception from insert site module', () async {
+    test('should propagate exception from linking the module', () async {
       // Arrange
       final testException = Exception('Insert site module failed');
-      when(mockCreateSiteUseCase.execute(testSite))
+      when(() => mockCreateSiteUseCase.execute(testSite))
           .thenAnswer((_) async => createdSiteId);
-      when(mockSitesDatabase.insertSiteModule(any))
+      when(() => mockSitesRepository.linkSiteToModule(any(), any()))
           .thenThrow(testException);
 
       // Act & Assert
-      expect(
+      await expectLater(
         () => useCase.execute(site: testSite, moduleId: testModuleId),
         throwsA(testException),
       );
     });
 
-    test('should propagate exception from insert site complements', () async {
+    test('should propagate exception from saving the complement', () async {
       // Arrange
-      final testComplement = SiteComplement(
+      const testComplement = SiteComplement(
         idBaseSite: 0,
         idSitesGroup: 10,
         data: '{"field": "value"}',
       );
       final testException = Exception('Insert complement failed');
 
-      when(mockCreateSiteUseCase.execute(testSite))
+      when(() => mockCreateSiteUseCase.execute(testSite))
           .thenAnswer((_) async => createdSiteId);
-      when(mockSitesDatabase.insertSiteModule(any))
-          .thenAnswer((_) async => {});
-      when(mockSitesDatabase.insertSiteComplements(any))
+      when(() => mockSitesRepository.linkSiteToModule(any(), any()))
+          .thenAnswer((_) async {});
+      when(() => mockSitesRepository.saveSiteComplement(any()))
           .thenThrow(testException);
 
       // Act & Assert
-      expect(
+      await expectLater(
         () => useCase.execute(
           site: testSite,
           moduleId: testModuleId,

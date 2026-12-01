@@ -3,13 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/core/helpers/value_formatter.dart';
 import 'package:gn_mobile_monitoring/core/theme/app_colors.dart';
-import 'package:gn_mobile_monitoring/data/data_module.dart';
-import 'package:gn_mobile_monitoring/data/datasource/interface/database/sites_database.dart';
-import 'package:gn_mobile_monitoring/data/service/map_geometry_service_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_sites_by_site_group_and_module_usecase.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_user_location_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
@@ -96,12 +94,16 @@ class _ModuleBreadcrumbWithDescriptionState
                 color: Theme.of(context).colorScheme.secondary,
               ),
               const SizedBox(width: 4),
-              Text(
-                _showDetails ? 'Masquer les détails' : 'Afficher les détails',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.secondary,
-                  fontWeight: FontWeight.w500,
+              Flexible(
+                child: Text(
+                  _showDetails
+                      ? 'Masquer les détails'
+                      : 'Afficher les détails',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.secondary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -335,7 +337,7 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
 
   // Variables pour les groupes de sites avec ExpansionTile
   int? _expandedGroupPanelIndex;
-  Position? _userPosition;
+  LatLng? _userPosition;
   bool _sortGroupsByDistance =
       true; // true = par distance, false = alphabétique
 
@@ -641,11 +643,12 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     if (ref == null) return;
     final moduleId = (_updatedModule ?? widget.moduleInfo.module).id;
     try {
-      final db = ref.read(visitDatabaseProvider);
       final results = await Future.wait([
-        db.getSiteIdsWithUnsyncedVisitsForModule(moduleId),
-        db.getVisitStatsForModule(moduleId),
-        db.getSiteGroupIdsWithUnsyncedVisitsForModule(moduleId),
+        ref.read(getSiteIdsWithUnsyncedVisitsUseCaseProvider).execute(moduleId),
+        ref.read(getVisitStatsForModuleUseCaseProvider).execute(moduleId),
+        ref
+            .read(getSiteGroupIdsWithUnsyncedVisitsUseCaseProvider)
+            .execute(moduleId),
       ]);
       if (!mounted) return;
       setState(() {
@@ -843,12 +846,19 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     // breadcrumb dépliable (« Afficher les détails ») ; on ne réserve donc
     // pas un Expanded au-dessus du tableau, qui restait vide en pratique et
     // mangeait ~40% de la hauteur (retour Camille v1.1.0).
+    // Les listes (groupes, sites) emportent le fil d'Ariane dans leur
+    // défilement : fixe, il ne laissait que la moitié d'un petit écran à la
+    // liste des sites (#245).
+    final hasList = !_isInitialLoading &&
+        !_isNotConfigured &&
+        (isMixedMode || hasSiteGroups || childContent != null);
+
     return Scaffold(
       appBar: buildAppBar(),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          buildBreadcrumb(),
+          if (!hasList) buildBreadcrumb(),
           // Pendant `loadCompleteModule` (récup module + sites depuis la DB),
           // _childrenTypes est vide → l'ancien build retombait sur
           // buildBaseContent (juste les propriétés) sans feedback visuel : sur
@@ -873,31 +883,40 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
             Expanded(child: _buildNotConfiguredCard())
           else if (isMixedMode)
             Expanded(
-              child: Column(
-                children: [
-                  buildTabBar(
-                    tabController: _tabController!,
-                    tabs: _childrenTypes
-                        .map((t) => _buildTabLabel(t))
-                        .toList(),
-                  ),
-                  Expanded(
-                    child: TabBarView(
-                      controller: _tabController!,
-                      children: _childrenTypes.map((t) {
-                        if (t == 'sites_group') return _buildGroupsTab();
-                        if (t == 'site') return _buildSitesTab();
-                        return const SizedBox.shrink();
-                      }).toList(),
+              // Les onglets restent fixes : on doit pouvoir en changer.
+              child: _withScrollingHeader(
+                body: Column(
+                  children: [
+                    buildTabBar(
+                      tabController: _tabController!,
+                      tabs: _childrenTypes
+                          .map((t) => _buildTabLabel(t))
+                          .toList(),
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: TabBarView(
+                        controller: _tabController!,
+                        children: _childrenTypes.map((t) {
+                          if (t == 'sites_group') return _buildGroupsTab();
+                          if (t == 'site') return _buildSitesTab();
+                          return const SizedBox.shrink();
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             )
           else if (hasSiteGroups)
-            Expanded(child: _buildGroupsTab())
+            Expanded(child: _withScrollingHeader(body: _buildGroupsTab()))
           else if (childContent != null)
-            Expanded(child: childContent)
+            Expanded(
+              // Un seul onglet (« Sites ») : il défile lui aussi.
+              child: _withScrollingHeader(
+                extraHeader: _buildSitesOnlyHeader(),
+                body: _buildSitesOnlyBody(),
+              ),
+            )
           else
             Expanded(child: buildBaseContent()),
         ],
@@ -909,6 +928,20 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
           : hasSiteGroups
               ? _buildGroupsMapButton()
               : (hasSite ? _buildSitesMapButton() : null),
+    );
+  }
+
+  /// Place le fil d'Ariane (et [extraHeader]) dans le même défilement que la
+  /// liste de [body] : il sort de l'écran quand on descend et revient dès
+  /// qu'on remonte.
+  Widget _withScrollingHeader({required Widget body, Widget? extraHeader}) {
+    return NestedScrollView(
+      floatHeaderSlivers: true,
+      headerSliverBuilder: (context, innerBoxIsScrolled) => [
+        SliverToBoxAdapter(child: buildBreadcrumb()),
+        if (extraHeader != null) SliverToBoxAdapter(child: extraHeader),
+      ],
+      body: body,
     );
   }
 
@@ -972,6 +1005,17 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
 
     return Column(
       children: [
+        _buildSitesOnlyHeader(),
+        Expanded(child: _buildSitesOnlyBody()),
+      ],
+    );
+  }
+
+  /// En-tête d'un module sans groupes : message de chargement et onglet.
+  Widget _buildSitesOnlyHeader() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         // Message d'information si le module est en cours de configuration
         if (_isInitialLoading ||
             (!_configurationLoaded &&
@@ -1014,16 +1058,15 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
             if (_childrenTypes.contains('site')) _buildTabLabel('site'),
           ],
         ),
+      ],
+    );
+  }
 
-        // Tab Views
-        Expanded(
-          child: TabBarView(
-            controller: _tabController!,
-            children: [
-              if (_childrenTypes.contains('site')) _buildSitesTab(),
-            ],
-          ),
-        ),
+  Widget _buildSitesOnlyBody() {
+    return TabBarView(
+      controller: _tabController!,
+      children: [
+        if (_childrenTypes.contains('site')) _buildSitesTab(),
       ],
     );
   }
@@ -1246,8 +1289,10 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     try {
       // Charger tous les groupes depuis la base de données (comme dans site_group_detail_page)
       debugPrint('Chargement des groupes depuis la base de données...');
-      final sitesDatabase = widget.ref!.read(siteDatabaseProvider);
-      final allDbGroups = await sitesDatabase.getAllSiteGroups();
+      final getSitesOfGroup =
+          widget.ref!.read(getSitesBySiteGroupAndModuleUseCaseProvider);
+      final allDbGroups =
+          await widget.ref!.read(getSiteGroupsUseCaseProvider).execute();
       debugPrint(
           '✓ ${allDbGroups.length} groupes chargés depuis la base de données');
 
@@ -1306,7 +1351,7 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
               final calculatedGeom = await _calculateGroupGeometryFromSites(
                   group.idSitesGroup,
                   widget.moduleInfo.module.id,
-                  sitesDatabase);
+                  getSitesOfGroup);
               if (calculatedGeom != null) {
                 debugPrint('  ✓ Géométrie calculée depuis les sites enfants');
                 // Retourner le groupe avec la géométrie calculée
@@ -1325,7 +1370,7 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
             final calculatedGeom = await _calculateGroupGeometryFromSites(
                 group.idSitesGroup,
                 widget.moduleInfo.module.id,
-                sitesDatabase);
+                getSitesOfGroup);
             if (calculatedGeom != null) {
               debugPrint('  ✓ Géométrie calculée depuis les sites enfants');
               // Retourner le groupe avec la géométrie calculée
@@ -1353,11 +1398,10 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
   /// Calcule la géométrie d'un groupe à partir de ses sites enfants
   /// Retourne un Polygon GeoJSON représentant l'enveloppe convexe (convex hull) des sites
   Future<String?> _calculateGroupGeometryFromSites(int siteGroupId,
-      int moduleId, SitesDatabase sitesDatabase) async {
+      int moduleId, GetSitesBySiteGroupAndModuleUseCase getSitesOfGroup) async {
     try {
       // Récupérer les sites du groupe liés au module courant
-      final sites = await sitesDatabase.getSitesBySiteGroupAndModule(
-          siteGroupId, moduleId);
+      final sites = await getSitesOfGroup.execute(siteGroupId, moduleId);
       debugPrint('  Nombre de sites dans le groupe: ${sites.length}');
 
       // Extraire les coordonnées de tous les sites qui ont une géométrie
@@ -1557,6 +1601,7 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     }
 
     return ListView.builder(
+      padding: _listPaddingUnderMapButton,
       itemCount: sortedGroups.length,
       itemBuilder: (context, index) {
         final group = sortedGroups[index];
@@ -1998,9 +2043,9 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
       return 0;
     }
     try {
-      final sitesDatabase = widget.ref!.read(siteDatabaseProvider);
-      final sites = await sitesDatabase.getSitesBySiteGroupAndModule(
-          siteGroupId, widget.moduleInfo.module.id);
+      final sites = await widget.ref!
+          .read(getSitesBySiteGroupAndModuleUseCaseProvider)
+          .execute(siteGroupId, widget.moduleInfo.module.id);
       return sites.length;
     } catch (e) {
       debugPrint(
@@ -2046,7 +2091,9 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
                 ),
               ),
               body: GeometriesMapWidget(
-                geojsonData: _convertSiteGroupsToGeoJSON(augmented),
+                geojsonData: widget.ref
+                    ?.read(geoJsonParserServiceProvider)
+                    .siteGroupsToGeoJson(augmented),
                 displayList: sitesGroupConfig?.displayList ??
                     sitesGroupConfig?.displayProperties,
                 siteConfig: null, // Pas de siteConfig pour les groupes
@@ -2068,12 +2115,13 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
   /// renvoie un clone du groupe avec un geom Point synthétique → il devient
   /// visible et cliquable sur la carte. Sinon (groupe sans sites positionnés
   /// non plus) on garde le groupe tel quel — il sera filtré dans
-  /// `_convertSiteGroupsToGeoJSON`, donc absent de la carte mais toujours
+  /// `GeoJsonParserService.siteGroupsToGeoJson`, donc absent de la carte mais toujours
   /// accessible via l'onglet Groupes.
   Future<List<SiteGroup>> _augmentGroupsWithFallbackCentroids(
       List<SiteGroup> groups) async {
     if (widget.ref == null) return groups;
-    final sitesDatabase = widget.ref!.read(siteDatabaseProvider);
+    final getSitesOfGroup =
+        widget.ref!.read(getSitesBySiteGroupAndModuleUseCaseProvider);
     final moduleId = (_updatedModule ?? widget.moduleInfo.module).id;
 
     final result = <SiteGroup>[];
@@ -2083,8 +2131,8 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
         continue;
       }
       try {
-        final sites = await sitesDatabase.getSitesBySiteGroupAndModule(
-            group.idSitesGroup, moduleId);
+        final sites =
+            await getSitesOfGroup.execute(group.idSitesGroup, moduleId);
         final centroid = _centroidFromSites(sites);
         if (centroid != null) {
           // Synthèse d'un geom Point en GeoJSON (lon, lat).
@@ -2242,77 +2290,6 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     return jsonEncode(geoJsonFeatures);
   }
 
-  /// Convertit une liste de SiteGroup en format GeoJSON pour GeometriesMapWidget
-  String? _convertSiteGroupsToGeoJSON(List<SiteGroup> groups) {
-    if (groups.isEmpty) return null;
-
-    final List<Map<String, dynamic>> geoJsonFeatures = [];
-
-    for (final group in groups) {
-      if (group.geom == null || group.geom!.isEmpty) continue;
-
-      try {
-        // Parser la géométrie JSON string
-        final Map<String, dynamic> geometry = jsonDecode(group.geom!);
-
-        // Créer une feature avec les informations du groupe
-        final feature = <String, dynamic>{
-          'id': group.idSitesGroup,
-          'name': group.sitesGroupName ?? 'Groupe ${group.idSitesGroup}',
-          'description': group.sitesGroupDescription ?? '',
-          'geom': geometry,
-        };
-
-        // Ajouter les champs de base pour le display_list
-        if (group.sitesGroupCode != null) {
-          feature['sites_group_code'] = group.sitesGroupCode;
-        }
-        if (group.sitesGroupName != null) {
-          feature['sites_group_name'] = group.sitesGroupName;
-        }
-        if (group.sitesGroupDescription != null) {
-          feature['sites_group_description'] = group.sitesGroupDescription;
-        }
-        if (group.altitudeMin != null) {
-          feature['altitude_min'] = group.altitudeMin;
-        }
-        if (group.altitudeMax != null) {
-          feature['altitude_max'] = group.altitudeMax;
-        }
-        if (group.comments != null) {
-          feature['comments'] = group.comments;
-        }
-
-        // Ajouter les données du champ data si disponible
-        if (group.data != null && group.data!.isNotEmpty) {
-          try {
-            Map<String, dynamic> dataMap = {};
-            if (group.data is String) {
-              dataMap =
-                  Map<String, dynamic>.from(jsonDecode(group.data as String));
-            } else {
-              dataMap = Map<String, dynamic>.from(group.data as Map);
-            }
-            feature.addAll(dataMap);
-          } catch (e) {
-            debugPrint(
-                'Erreur lors du décodage des données du groupe ${group.idSitesGroup}: $e');
-          }
-        }
-
-        geoJsonFeatures.add(feature);
-      } catch (e) {
-        debugPrint(
-            'Erreur parsing geometry pour groupe ${group.idSitesGroup}: $e');
-        // Skip this group if geometry parsing fails
-      }
-    }
-
-    if (geoJsonFeatures.isEmpty) return null;
-
-    return jsonEncode(geoJsonFeatures);
-  }
-
   /// Récupère la valeur d'une propriété d'un groupe pour le tri
   String _getGroupPropertyValue(
     SiteGroup group,
@@ -2421,53 +2398,21 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     return true;
   }
 
-  /// Charge la position GPS de l'utilisateur
+  /// Charge la position GPS de l'utilisateur. Précision moyenne : suffit
+  /// pour trier les groupes par distance et répond plus vite.
   Future<void> _loadUserLocation() async {
-    try {
-      debugPrint('Début du chargement de la position GPS');
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        debugPrint('⚠️ Service de localisation désactivé');
-        return;
-      }
-      debugPrint('✓ Service de localisation activé');
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      debugPrint('Permission actuelle: $permission');
-
-      if (permission == LocationPermission.denied) {
-        debugPrint('Demande de permission...');
-        permission = await Geolocator.requestPermission();
-        debugPrint('Permission après demande: $permission');
-        if (permission == LocationPermission.denied) {
-          debugPrint('⚠️ Permission de localisation refusée');
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        debugPrint('⚠️ Permission de localisation refusée définitivement');
-        return;
-      }
-
-      debugPrint('Récupération de la position...');
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-        ),
-      );
-      debugPrint(
-          '✓ Position récupérée: lat=${position.latitude}, lon=${position.longitude}');
-
-      if (mounted) {
-        setState(() {
-          _userPosition = position;
-        });
-        debugPrint('✓ Position enregistrée dans l\'état');
-      }
-    } catch (e, stackTrace) {
-      debugPrint('❌ Erreur lors de la récupération de la position: $e');
-      debugPrint('Stack trace: $stackTrace');
+    final ref = widget.ref;
+    if (ref == null) return;
+    final location = await ref
+        .read(getUserLocationUseCaseProvider)
+        .execute(precision: LocationPrecision.medium);
+    if (location == null) {
+      debugPrint('⚠️ Position GPS indisponible (GPS désactivé, permission '
+          'refusée ou capteur en échec)');
+      return;
+    }
+    if (mounted) {
+      setState(() => _userPosition = location.position);
     }
   }
 
@@ -2481,12 +2426,9 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     }
 
     try {
-      final service = widget.ref?.read(mapGeometryServiceProvider) ??
-          const MapGeometryServiceImpl();
-      return service.distanceToGeoJson(
-        group.geom!,
-        LatLng(_userPosition!.latitude, _userPosition!.longitude),
-      );
+      final service = widget.ref?.read(mapGeometryServiceProvider);
+      if (service == null) return null;
+      return service.distanceToGeoJson(group.geom!, _userPosition!);
     } catch (e) {
       debugPrint(
           'Erreur lors du calcul de la distance pour le groupe ${group.idSitesGroup}: $e');
@@ -2643,6 +2585,10 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
   /// thread, parfois jusqu'à l'ANR quand un second rebuild de la table
   /// arrivait (stats de visites). `ListView.builder` ne construit que les
   /// items visibles, l'ouverture est quasi-instantanée même à 5000+ sites.
+  /// Marge sous les listes : le dernier élément passe au-dessus du bouton
+  /// carte flottant au lieu d'être recouvert (#245).
+  static const _listPaddingUnderMapButton = EdgeInsets.only(bottom: 88);
+
   Widget _buildSitesTab() {
     final module = _updatedModule ?? widget.moduleInfo.module;
     final siteConfig = module.complement?.configuration?.site;
@@ -2727,6 +2673,9 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
                   ),
                 )
               : ListView.builder(
+                  padding: _listPaddingUnderMapButton,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   itemCount: _displayedSites.length,
                   itemBuilder: (context, index) {
                     final site = _displayedSites[index] as BaseSite;

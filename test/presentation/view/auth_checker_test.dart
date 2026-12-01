@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
-import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_is_logged_in_from_local_storage_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_last_sync_date_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_token_from_local_storage_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/incremental_sync_all_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/sync_complete_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_site_groups_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_sites_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_visits_to_server_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/update_last_sync_date_usecase.dart';
 import 'package:gn_mobile_monitoring/presentation/view/auth_checker.dart';
 import 'package:gn_mobile_monitoring/presentation/view/error_screen.dart';
@@ -30,8 +32,10 @@ class StubSyncService extends SyncService {
     _MockIncrementalSyncAllUseCase(),
     _MockGetLastSyncDateUseCase(),
     _MockUpdateLastSyncDateUseCase(),
-    _MockSyncRepository(),
     _MockSyncCompleteUseCase(),
+    syncSiteGroupsToServerUseCase: _MockSyncSiteGroupsToServerUseCase(),
+    syncSitesToServerUseCase: _MockSyncSitesToServerUseCase(),
+    syncVisitsToServerUseCase: _MockSyncVisitsToServerUseCase(),
   );
 
   @override
@@ -45,7 +49,9 @@ class _MockGetTokenUseCase with Mock implements GetTokenFromLocalStorageUseCase 
 class _MockIncrementalSyncAllUseCase with Mock implements IncrementalSyncAllUseCase {}
 class _MockGetLastSyncDateUseCase with Mock implements GetLastSyncDateUseCase {}
 class _MockUpdateLastSyncDateUseCase with Mock implements UpdateLastSyncDateUseCase {}
-class _MockSyncRepository with Mock implements SyncRepository {}
+class _MockSyncSiteGroupsToServerUseCase with Mock implements SyncSiteGroupsToServerUseCase {}
+class _MockSyncSitesToServerUseCase with Mock implements SyncSitesToServerUseCase {}
+class _MockSyncVisitsToServerUseCase with Mock implements SyncVisitsToServerUseCase {}
 class _MockSyncCompleteUseCase with Mock implements SyncCompleteUseCase {}
 
 void main() {

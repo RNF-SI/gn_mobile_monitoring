@@ -3,9 +3,8 @@ import 'package:gn_mobile_monitoring/data/datasource/interface/database/visites_
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/sites_database.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/modules_database.dart';
 import 'package:gn_mobile_monitoring/data/db/database.dart';
-import 'package:gn_mobile_monitoring/data/entity/base_visit_entity.dart';
-import 'package:gn_mobile_monitoring/data/entity/cor_visit_observer_entity.dart';
 import 'package:gn_mobile_monitoring/data/repository/visit_repository_impl.dart';
+import 'package:gn_mobile_monitoring/domain/model/base_visit.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 
@@ -42,7 +41,7 @@ void main() {
       metaUpdateDate: '2024-03-20',
     );
 
-    final testVisitEntity = BaseVisitEntity(
+    const testDomainVisit = BaseVisit(
       idBaseVisit: 1,
       idBaseSite: 1,
       idDataset: 1,
@@ -72,18 +71,6 @@ void main() {
       uniqueIdCoreVisitObserver: 'uuid2',
     );
 
-    final testObserverEntity1 = CorVisitObserverEntity(
-      idBaseVisit: 1,
-      idRole: 1,
-      uniqueIdCoreVisitObserver: 'uuid1',
-    );
-
-    final testObserverEntity2 = CorVisitObserverEntity(
-      idBaseVisit: 1,
-      idRole: 2,
-      uniqueIdCoreVisitObserver: 'uuid2',
-    );
-
     final testVisitWithComplement = TBaseVisit(
       idBaseVisit: 1,
       idBaseSite: 1,
@@ -101,7 +88,7 @@ void main() {
       data: '{"count_stade_l1": 3, "time_start": "08:30"}',
     );
 
-    test('getVisitObservers should return list of observers', () async {
+    test('getVisitObservers should return the observer role IDs', () async {
       // Arrange
       when(mockVisitesDatabase.getVisitObservers(1))
           .thenAnswer((_) async => [testObserver1, testObserver2]);
@@ -110,10 +97,7 @@ void main() {
       final result = await repository.getVisitObservers(1);
 
       // Assert
-      expect(result.length, 2);
-      expect(result[0].idBaseVisit, 1);
-      expect(result[0].idRole, 1);
-      expect(result[1].idRole, 2);
+      expect(result, [1, 2]);
       verify(mockVisitesDatabase.getVisitObservers(1)).called(1);
     });
 
@@ -150,11 +134,15 @@ void main() {
           .thenAnswer((_) async {});
 
       // Act
-      await repository
-          .saveVisitObservers(1, [testObserverEntity1, testObserverEntity2]);
+      await repository.saveVisitObservers(1, [1, 2]);
 
       // Assert
-      verify(mockVisitesDatabase.replaceVisitObservers(1, any)).called(1);
+      final companions = verify(
+              mockVisitesDatabase.replaceVisitObservers(1, captureAny))
+          .captured
+          .single as List<CorVisitObserverCompanion>;
+      expect(companions.map((c) => c.idRole.value), [1, 2]);
+      expect(companions.map((c) => c.idBaseVisit.value), [1, 1]);
     });
 
     test('saveVisitObservers should work with empty list', () async {
@@ -250,7 +238,7 @@ void main() {
           .thenAnswer((_) async => 1);
 
       // Act
-      final result = await repository.createVisit(testVisitEntity);
+      final result = await repository.createVisit(testDomainVisit);
 
       // Assert
       expect(result, 5);
@@ -273,7 +261,7 @@ void main() {
           .thenAnswer((_) async => 1);
 
       // Act
-      final result = await repository.updateVisit(testVisitEntity);
+      final result = await repository.updateVisit(testDomainVisit);
 
       // Assert
       expect(result, true);
@@ -284,8 +272,6 @@ void main() {
       verify(mockVisitesDatabase.insertVisitComplement(any)).called(1);
     });
 
-    // Commenting out this test as the method doesn't exist in the repository
-    /*
     test(
         'getVisitWithFullDetails should fetch visit with observers and complement data',
         () async {
@@ -313,7 +299,6 @@ void main() {
       verify(mockVisitesDatabase.getVisitObservers(1)).called(1);
       verify(mockVisitesDatabase.getVisitComplementById(1)).called(1);
     });
-    */
 
     test('deleteVisit should also delete observers', () async {
       // Arrange

@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gn_mobile_monitoring/data/data_module.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
@@ -444,9 +443,9 @@ class _SiteFormWrapperState extends ConsumerState<SiteFormWrapper> {
 
     // Charger les données complémentaires depuis la base
     try {
-      final sitesDatabase = ref.read(siteDatabaseProvider);
-      final complement = await sitesDatabase.getSiteComplementBySiteId(
-          widget.site!.idBaseSite);
+      final complement = await ref
+          .read(getSiteComplementsUseCaseProvider)
+          .executeForSite(widget.site!.idBaseSite);
 
       if (complement?.data != null) {
         Map<String, dynamic> complementData = {};

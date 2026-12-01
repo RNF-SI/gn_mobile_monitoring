@@ -11,6 +11,20 @@ WHERE l.code_liste = 'E2E_HERPETO'
   AND t.classe IN ('Amphibia', 'Reptilia')
 ON CONFLICT DO NOTHING;
 
+-- Sous-espèces et synonymes de ces taxons, comme dans les listes réelles :
+-- leurs noms vernaculaires sont identiques, la recherche de taxon doit les
+-- distinguer (nom valide, rang, code), ex. Ichthyosaura alpestris apuana.
+INSERT INTO taxonomie.cor_nom_liste (id_liste, cd_nom)
+SELECT l.id_liste, t.cd_nom
+FROM taxonomie.taxref t
+JOIN taxonomie.taxref v ON v.cd_nom = t.cd_ref
+CROSS JOIN taxonomie.bib_listes l
+WHERE l.code_liste = 'E2E_HERPETO'
+  AND v.cd_nom = v.cd_ref AND v.id_rang IN ('ES', 'SSES')
+  AND v.classe IN ('Amphibia', 'Reptilia')
+ON CONFLICT DO NOTHING;
+REFRESH MATERIALIZED VIEW taxonomie.vm_taxref_list_forautocomplete;
+
 -- Protocoles : liste taxonomique, observateurs (liste UsersHub 1), synthèse.
 UPDATE gn_monitoring.t_module_complements mc
 SET id_list_taxonomy = (SELECT id_liste FROM taxonomie.bib_listes WHERE code_liste = 'E2E_HERPETO'),

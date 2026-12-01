@@ -2,7 +2,7 @@
 
 Ce document liste les versions de l'app mobile publiées officiellement, avec les informations nécessaires au déploiement côté serveur GeoNature.
 
-> 💡 **Tu cherches juste la valeur à saisir dans le champ « Code de version » de l'admin GeoNature ?** Elle est publiée pour chaque release dans la section [Versions](#versions) ci-dessous (colonne **Code de version**). Pour la dernière release `v1.2.0`, c'est `4`.
+> 💡 **Tu cherches juste la valeur à saisir dans le champ « Code de version » de l'admin GeoNature ?** Elle est publiée pour chaque release dans la section [Versions](#versions) ci-dessous (colonne **Code de version**). Pour la dernière release `v1.3.0`, c'est `5`.
 
 ## Comment utiliser ce document
 
@@ -15,6 +15,18 @@ Chaque entrée décrit une release :
 - **Module `gn_module_monitoring`** : version minimale du module serveur. Vérifiée automatiquement par l'app avant chaque téléchargement de module.
 
 ## Versions
+
+### v1.3.0
+
+- **Date** : 2026-12-01
+- **Code de version** : `5`
+- **GeoNature core** : 2.17.x et refonte du module monitoring (GeoNature 2.18)
+- **Module `gn_module_monitoring`** : ≥ 1.2.6
+- **Tag Git** : [`v1.3.0-geonature-2.17-2.18`](https://github.com/RNF-SI/gn_mobile_monitoring/releases/tag/v1.3.0-geonature-2.17-2.18)
+- **APK** : `monitoring-v1.3.0-geonature-2.17-2.18.apk`
+- **Nom du paquet** : `org.reserves_naturelles.monitoring` (inchangé)
+
+Mise à jour de la v1.2.0 (même paquet, même signature). Saisie : listes de nomenclatures restreintes comme sur le web, recherche de taxons au format web (synonymes discernables), confirmation avant de quitter un formulaire modifié, défilement jusqu'au champ en erreur, décimaux et négatifs acceptés. Synchronisation : message précis quand le serveur est injoignable. Liste des sites lisible sur petit écran. Code réorganisé en Clean Architecture. Voir les [notes de release complètes](https://github.com/RNF-SI/gn_mobile_monitoring/releases/tag/v1.3.0-geonature-2.17-2.18).
 
 ### v1.2.0
 
@@ -85,3 +97,4 @@ Tag figeant l'état du code avant la bascule `develop` vers la compat GeoNature 
    - Nom de l'asset APK : `monitoring-v<X.Y.Z>-geonature-<M.m>.apk`
    - Rappel du code de version dans la description.
 4. Communiquer aux admins GeoNature le nouveau code de version à saisir côté admin.
+5. Vérifier à la main, sur téléphone, avec l'APK de la release : en mode avion, « Mettre à jour les données » doit échouer avec « Aucun réseau : le téléphone n'est connecté ni au Wi-Fi ni aux données mobiles. » ; mode avion coupé, la même mise à jour doit réussir. La détection du réseau du téléphone est le seul maillon de la vérification de connexion que les tests automatiques simulent (le reste est couvert par `global_api_connectivity_real_network_test.dart`).

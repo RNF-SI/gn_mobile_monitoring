@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/incremental_sync_all_usecase.dart';
@@ -17,7 +18,7 @@ void main() {
     mockSyncRepository = MockSyncRepository();
     useCase = IncrementalSyncAllUseCaseImpl(mockSyncRepository);
     // Set up default behavior for checkConnectivity
-    when(() => mockSyncRepository.checkConnectivity()).thenAnswer((_) async => true);
+    when(() => mockSyncRepository.checkConnectivity()).thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
   });
 
   group('IncrementalSyncAllUseCase', () {
@@ -86,7 +87,7 @@ void main() {
 
     test('should handle global connectivity failure', () async {
       // Arrange
-      when(() => mockSyncRepository.checkConnectivity()).thenAnswer((_) async => false);
+      when(() => mockSyncRepository.checkConnectivity()).thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
       
       // Act
       final results = await useCase.execute(testToken);
@@ -101,7 +102,8 @@ void main() {
       expect(results['siteGroups']!.success, isFalse);
       
       // All should have the same error message
-      expect(results['configuration']!.errorMessage, 'Pas de connexion Internet');
+      expect(results['configuration']!.errorMessage,
+          const ServerPingResult(ServerPingStatus.noNetwork).unreachableMessage);
       
       // Verify no sync methods were called
       verifyNever(() => mockSyncRepository.syncConfiguration(any()));

@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gn_mobile_monitoring/data/entity/base_visit_entity.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_visit.dart';
 import 'package:gn_mobile_monitoring/domain/repository/visit_repository.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_visit_with_details_use_case.dart';
@@ -19,7 +18,7 @@ void main() {
   });
 
   group('GetVisitWithDetailsUseCase', () {
-    final testVisitEntity = BaseVisitEntity(
+    const testVisit = BaseVisit(
       idBaseVisit: 1,
       idBaseSite: 1,
       idDataset: 1,
@@ -34,14 +33,14 @@ void main() {
         () async {
       // Arrange
       when(() => mockVisitRepository.getVisitWithFullDetails(1))
-          .thenAnswer((_) async => testVisitEntity);
+          .thenAnswer((_) async => testVisit);
 
       // Act
       final result = await useCase.execute(1);
 
       // Assert
       verify(() => mockVisitRepository.getVisitWithFullDetails(1)).called(1);
-      expect(result, isA<BaseVisit>());
+      expect(result, testVisit);
       expect(result.idBaseVisit, 1);
       expect(result.data, isNotNull);
       expect(result.data!['field1'], 'value1');

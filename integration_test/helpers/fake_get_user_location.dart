@@ -21,7 +21,9 @@ class FakeGetUserLocation implements GetUserLocationUseCase {
   });
 
   @override
-  Future<UserLocationResult?> execute() async {
+  Future<UserLocationResult?> execute({
+    LocationPrecision precision = LocationPrecision.best,
+  }) async {
     return UserLocationResult(position: position, accuracy: accuracy);
   }
 

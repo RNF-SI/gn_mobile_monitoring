@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gn_mobile_monitoring/domain/model/taxon.dart';
+import 'package:gn_mobile_monitoring/domain/model/taxon_search_result.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/taxon_service.dart';
 import 'package:gn_mobile_monitoring/presentation/widgets/taxon_selector_widget.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/taxref_alpestris.dart';
 
 // Mocks pour TaxonService
 class MockTaxonService extends Mock implements TaxonService {}
@@ -45,19 +48,8 @@ void main() {
     int? idListTaxonomy,
     Map<String, dynamic>? fieldConfig,
     bool isRequired = false,
+    ValueChanged<int?>? onChanged,
   }) async {
-    when(() => mockTaxonService.formatTaxonDisplay(any(), any()))
-        .thenAnswer((invocation) {
-          final taxon = invocation.positionalArguments[0] as Taxon;
-          final format = invocation.positionalArguments[1] as String;
-
-          if (format == 'nom_vern,lb_nom' && taxon.nomVern != null) {
-            return '${taxon.nomVern} (${taxon.lbNom})';
-          } else {
-            return taxon.lbNom ?? taxon.nomComplet;
-          }
-        });
-
     if (value != null) {
       when(() => mockTaxonService.getTaxonByCdNom(value))
           .thenAnswer((_) async => testTaxons.firstWhere((t) => t.cdNom == value));
@@ -77,7 +69,7 @@ void main() {
           home: Scaffold(
             body: TaxonSelectorWidget(
               moduleId: 123,
-              onChanged: (_) {},
+              onChanged: onChanged ?? (_) {},
               label: 'Taxon de test',
               value: value,
               isRequired: isRequired,
@@ -112,8 +104,8 @@ void main() {
       // Arrange & Act
       await pumpTaxonSelectorWidget(tester, value: 1);
 
-      // Assert
-      expect(find.text('Nom vernaculaire 1 (Taxon1)'), findsOneWidget);
+      // Assert : nom valide (ici nom complet), comme le champ web
+      expect(find.text('Taxon de test 1'), findsOneWidget);
       expect(find.byIcon(Icons.clear), findsOneWidget);
       expect(find.byIcon(Icons.search), findsNothing);
     });
@@ -129,8 +121,10 @@ void main() {
       // Assert
       expect(find.text('Suggestions:'), findsOneWidget);
       expect(find.byType(ChoiceChip), findsNWidgets(2));
-      expect(find.text('Nom vernaculaire 1 (Taxon1)'), findsOneWidget);
-      expect(find.text('Nom vernaculaire 2 (Taxon2)'), findsOneWidget);
+      expect(find.text('Taxon1 = Taxon de test 1 - [1]', findRichText: true),
+          findsOneWidget);
+      expect(find.text('Taxon2 = Taxon de test 2 - [2]', findRichText: true),
+          findsOneWidget);
     });
     
     testWidgets('should clear selection when clear button is tapped',
@@ -139,7 +133,7 @@ void main() {
       await pumpTaxonSelectorWidget(tester, value: 1);
       
       // Vérifier que la valeur est initialement affichée
-      expect(find.text('Nom vernaculaire 1 (Taxon1)'), findsOneWidget);
+      expect(find.text('Taxon de test 1'), findsOneWidget);
       expect(find.byIcon(Icons.clear), findsOneWidget);
       
       // Act
@@ -188,26 +182,22 @@ void main() {
       expect(find.text('Taxon de test *'), findsOneWidget);
     });
     
-    testWidgets('should use custom display format from field config',
+    testWidgets(
+        'taxonomy_display_field_name n\'est plus lu : nom valide après sélection',
         (WidgetTester tester) async {
-      // Arrange
-      final fieldConfig = {
-        'taxonomy_display_field_name': 'lb_nom',
-        'type_util': 'taxonomy',
-      };
-      
-      when(() => mockTaxonService.formatTaxonDisplay(testTaxon1, 'lb_nom'))
-          .thenReturn('Taxon1');
-      
-      // Act
+      // Le web ne s'en sert pas pour l'autocomplétion : le champ affiche le
+      // nom valide (avec auteur) du taxon choisi.
       await pumpTaxonSelectorWidget(
-        tester, 
-        fieldConfig: fieldConfig,
+        tester,
+        fieldConfig: {
+          'taxonomy_display_field_name': 'lb_nom',
+          'type_util': 'taxonomy',
+        },
         value: 1,
       );
-      
-      // Assert
-      verify(() => mockTaxonService.formatTaxonDisplay(testTaxon1, 'lb_nom')).called(1);
+
+      expect(find.text('Taxon de test 1'), findsOneWidget);
+      expect(find.text('Taxon1'), findsNothing);
     });
   });
 
@@ -219,7 +209,8 @@ void main() {
       
       // Mock pour la recherche de taxons
       when(() => mockTaxonService.searchTaxons('tax', idListe: null))
-          .thenAnswer((_) async => testTaxons);
+          .thenAnswer((_) async =>
+              testTaxons.expand(TaxonSearchResult.entriesFor).toList());
       
       // Act
       await tester.enterText(find.byType(TextFormField), 'tax');
@@ -236,21 +227,59 @@ void main() {
       
       // Mock pour la recherche de taxons
       when(() => mockTaxonService.searchTaxons('tax', idListe: null))
-          .thenAnswer((_) async => testTaxons);
+          .thenAnswer((_) async =>
+              testTaxons.expand(TaxonSearchResult.entriesFor).toList());
       
       // Act
       await tester.enterText(find.byType(TextFormField), 'tax');
       await tester.pumpAndSettle();
       
       // Trouver et taper sur le premier résultat de recherche
-      await tester.tap(find.text('Nom vernaculaire 1 (Taxon1)').first);
+      await tester.tap(
+          find.text('Taxon1 = Taxon de test 1 - [1]', findRichText: true));
       await tester.pumpAndSettle();
       
       // Assert
-      expect(find.text('Nom vernaculaire 1 (Taxon1)'), findsOneWidget);
+      expect(find.text('Taxon de test 1'), findsOneWidget);
       expect(find.byIcon(Icons.clear), findsOneWidget);
     });
     
+    testWidgets(
+        'exemple terrain : synonymes discernables, nom valide affiché, '
+        'cd_nom du synonyme enregistré', (WidgetTester tester) async {
+      int? saved;
+      await pumpTaxonSelectorWidget(tester, onChanged: (v) => saved = v);
+      // Le nom valide et son synonyme le plus proche (« apuana » / « apuanus »)
+      final apuan = taxrefAlpestris
+          .where((t) => t.cdNom == 699558 || t.cdNom == 1017213)
+          .expand(TaxonSearchResult.entriesFor)
+          .toList();
+      when(() => mockTaxonService.searchTaxons('apuan', idListe: null))
+          .thenAnswer((_) async => apuan);
+
+      await tester.enterText(find.byType(TextFormField), 'apuan');
+      await tester.pumpAndSettle();
+
+      // Plus deux lignes « Triton des Alpes apuanes (Le) (…) » semblables :
+      // chaque ligne donne le nom valide, le rang et le code.
+      const synonym = 'Ichthyosaura alpestris apuanus = '
+          'Ichthyosaura alpestris apuana (Bonaparte, 1839) - [SSES - 1017213]';
+      expect(find.text(synonym, findRichText: true), findsOneWidget);
+      expect(
+          find.text(
+              'Ichthyosaura alpestris apuana = '
+              'Ichthyosaura alpestris apuana (Bonaparte, 1839) - [SSES - 699558]',
+              findRichText: true),
+          findsOneWidget);
+
+      await tester.tap(find.text(synonym, findRichText: true));
+      await tester.pumpAndSettle();
+
+      expect(saved, 1017213);
+      expect(find.text('Ichthyosaura alpestris apuana (Bonaparte, 1839)'),
+          findsOneWidget);
+    });
+
     // Ce test a été temporairement désactivé car il nécessite un refactoring
     /*
     testWidgets('should validate taxon belongs to list when idListTaxonomy is provided',

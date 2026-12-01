@@ -9,12 +9,12 @@ import 'package:gn_mobile_monitoring/domain/usecase/delete_site_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_site_by_id_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_user_id_from_local_storage_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_user_location_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/save_site_complement_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/update_site_use_case.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/form_data_processor.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/nomenclature_service.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/site_form_viewmodel.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/taxon_service.dart';
-import 'package:gn_mobile_monitoring/data/datasource/interface/database/sites_database.dart';
 import 'package:mocktail/mocktail.dart';
 
 // Mocks
@@ -35,7 +35,8 @@ class MockGetUserLocationUseCase extends Mock
 
 class MockFormDataProcessor extends Mock implements FormDataProcessor {}
 
-class MockSitesDatabase extends Mock implements SitesDatabase {}
+class MockSaveSiteComplementUseCase extends Mock
+    implements SaveSiteComplementUseCase {}
 
 class MockNomenclatureService extends Mock implements NomenclatureService {}
 
@@ -52,7 +53,7 @@ void main() {
   late MockGetSiteByIdUseCase mockGetSiteByIdUseCase;
   late MockGetUserLocationUseCase mockGetUserLocationUseCase;
   late MockFormDataProcessor mockFormDataProcessor;
-  late MockSitesDatabase mockSitesDatabase;
+  late MockSaveSiteComplementUseCase mockSaveSiteComplementUseCase;
 
   const testModuleId = 1;
   const testSiteGroupId = 0; // 0 = pas de chargement auto au constructeur
@@ -71,7 +72,7 @@ void main() {
     mockGetSiteByIdUseCase = MockGetSiteByIdUseCase();
     mockGetUserLocationUseCase = MockGetUserLocationUseCase();
     mockFormDataProcessor = MockFormDataProcessor();
-    mockSitesDatabase = MockSitesDatabase();
+    mockSaveSiteComplementUseCase = MockSaveSiteComplementUseCase();
 
     viewModel = SiteFormViewModel(
       mockCreateSiteWithRelationsUseCase,
@@ -81,7 +82,7 @@ void main() {
       mockGetSiteByIdUseCase,
       mockGetUserLocationUseCase,
       mockFormDataProcessor,
-      mockSitesDatabase,
+      mockSaveSiteComplementUseCase,
       testModuleId,
       testSiteGroupId,
     );
@@ -160,7 +161,7 @@ void main() {
         mockGetSiteByIdUseCase,
         mockGetUserLocationUseCase,
         mockFormDataProcessor,
-        mockSitesDatabase,
+        mockSaveSiteComplementUseCase,
         testModuleId,
         5, // siteGroupId > 0
       );
@@ -262,7 +263,7 @@ void main() {
       when(() => mockGetUserIdUseCase.execute()).thenAnswer((_) async => 1);
       when(() => mockUpdateSiteUseCase.execute(any()))
           .thenAnswer((_) async => true);
-      when(() => mockSitesDatabase.insertSiteComplements(any()))
+      when(() => mockSaveSiteComplementUseCase.execute(any()))
           .thenAnswer((_) async {});
 
       // Act
@@ -295,14 +296,19 @@ void main() {
       when(() => mockGetUserIdUseCase.execute()).thenAnswer((_) async => 1);
       when(() => mockUpdateSiteUseCase.execute(any()))
           .thenAnswer((_) async => true);
-      when(() => mockSitesDatabase.insertSiteComplements(any()))
+      when(() => mockSaveSiteComplementUseCase.execute(any()))
           .thenAnswer((_) async {});
 
       // Act
       await viewModel.updateSiteFromFormData(formData, existingSite);
 
       // Assert
-      verify(() => mockSitesDatabase.insertSiteComplements(any())).called(1);
+      final saved = verify(
+              () => mockSaveSiteComplementUseCase.execute(captureAny()))
+          .captured
+          .single as SiteComplement;
+      expect(saved.idBaseSite, 10);
+      expect(jsonDecode(saved.data!), containsPair('custom_nomenclature', 42));
     });
 
     test('retourne false quand le update échoue', () async {
@@ -326,7 +332,7 @@ void main() {
 
       // Assert
       expect(result, false);
-      verifyNever(() => mockSitesDatabase.insertSiteComplements(any()));
+      verifyNever(() => mockSaveSiteComplementUseCase.execute(any()));
     });
 
     test('utilise geomOverride quand fourni', () async {
@@ -342,7 +348,7 @@ void main() {
       when(() => mockGetUserIdUseCase.execute()).thenAnswer((_) async => 1);
       when(() => mockUpdateSiteUseCase.execute(any()))
           .thenAnswer((_) async => true);
-      when(() => mockSitesDatabase.insertSiteComplements(any()))
+      when(() => mockSaveSiteComplementUseCase.execute(any()))
           .thenAnswer((_) async {});
 
       // Act
@@ -440,7 +446,7 @@ void main() {
         mockGetSiteByIdUseCase,
         mockGetUserLocationUseCase,
         mockFormDataProcessor,
-        mockSitesDatabase,
+        mockSaveSiteComplementUseCase,
         testModuleId,
         0, // pas de groupe de navigation
       );

@@ -1,0 +1,34 @@
+# Termes de recherche du corpus de parité (generate_taxon_search_corpus.py).
+# Exemple remonté par le terrain : synonymes et sous-espèces d'Ichthyosaura alpestris
+apuan
+alpestr
+Triton alpestre
+Ichthyosaura apuana
+Ichthyosaura alpestris apuana
+# Noms vernaculaires (avec et sans accents, plusieurs noms séparés par des virgules)
+Triton crêté
+triton crete
+Lézard des murailles
+lezard vert
+Vipère aspic
+couleuvre
+crapaud
+grenouille
+rainette
+salamandre
+tortue
+Cistude
+# Noms scientifiques, genres, abréviations
+Podarcis
+Vipera aspis
+Natrix
+Bufo bufo
+Pelophylax
+rana temp
+Hyla
+Emys orbicularis
+Lacerta bilineata
+# Codes et rangs
+444430
+SSES
+Laurenti

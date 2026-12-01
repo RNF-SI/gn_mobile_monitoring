@@ -19,6 +19,7 @@ _BaseVisit _$BaseVisitFromJson(Map<String, dynamic> json) => _BaseVisit(
   idNomenclatureGrpTyp: (json['idNomenclatureGrpTyp'] as num?)?.toInt(),
   comments: json['comments'] as String?,
   uuidBaseVisit: json['uuidBaseVisit'] as String?,
+  serverVisitId: (json['serverVisitId'] as num?)?.toInt(),
   metaCreateDate: json['metaCreateDate'] as String?,
   metaUpdateDate: json['metaUpdateDate'] as String?,
   observers: (json['observers'] as List<dynamic>?)
@@ -41,6 +42,7 @@ Map<String, dynamic> _$BaseVisitToJson(_BaseVisit instance) =>
       'idNomenclatureGrpTyp': instance.idNomenclatureGrpTyp,
       'comments': instance.comments,
       'uuidBaseVisit': instance.uuidBaseVisit,
+      'serverVisitId': instance.serverVisitId,
       'metaCreateDate': instance.metaCreateDate,
       'metaUpdateDate': instance.metaUpdateDate,
       'observers': instance.observers,

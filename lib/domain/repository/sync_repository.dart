@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/domain/repository/downstream_sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/upstream_sync_repository.dart';
 
@@ -7,7 +8,7 @@ import 'package:gn_mobile_monitoring/domain/repository/upstream_sync_repository.
 abstract class SyncRepository implements DownstreamSyncRepository, UpstreamSyncRepository {
   /// Vérifie la connectivité avec le serveur
   @override
-  Future<bool> checkConnectivity();
+  Future<ServerPingResult> checkConnectivity();
 
   /// Récupère la date de dernière synchronisation
   @override

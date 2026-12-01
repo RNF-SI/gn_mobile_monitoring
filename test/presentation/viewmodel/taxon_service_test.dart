@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/taxon.dart';
+import 'package:gn_mobile_monitoring/domain/model/taxon_search_result.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_module_taxons_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_suggestion_taxons_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_taxon_by_cd_nom_use_case.dart';
@@ -179,14 +180,15 @@ void main() {
     test('should search taxons globally when no list ID is provided', () async {
       // Arrange
       const String searchTerm = "Pinus";
+      final lines = testTaxons.expand(TaxonSearchResult.entriesFor).toList();
       when(() => mockSearchTaxonsUseCase.execute(searchTerm, idListe: null))
-          .thenAnswer((_) async => testTaxons);
+          .thenAnswer((_) async => lines);
 
       // Act
       final result = await taxonService.searchTaxons(searchTerm);
 
       // Assert
-      expect(result, equals(testTaxons));
+      expect(result, equals(lines));
       verify(() => mockSearchTaxonsUseCase.execute(searchTerm, idListe: null)).called(1);
     });
 
@@ -194,14 +196,15 @@ void main() {
       // Arrange
       const String searchTerm = "Pinus";
       const int listId = 42;
+      final lines = TaxonSearchResult.entriesFor(testTaxon);
       when(() => mockSearchTaxonsUseCase.execute(searchTerm, idListe: listId))
-          .thenAnswer((_) async => [testTaxon]);
+          .thenAnswer((_) async => lines);
 
       // Act
       final result = await taxonService.searchTaxons(searchTerm, idListe: listId);
 
       // Assert
-      expect(result, equals([testTaxon]));
+      expect(result, equals(lines));
       verify(() => mockSearchTaxonsUseCase.execute(searchTerm, idListe: listId)).called(1);
     });
 

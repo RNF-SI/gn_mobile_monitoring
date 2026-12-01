@@ -47,13 +47,10 @@ class TaxonDao extends DatabaseAccessor<AppDatabase> with _$TaxonDaoMixin {
     return results.map((row) => row.readTable(tTaxrefs).toDomain()).toList();
   }
 
+  /// Candidats d'une recherche (préfiltre large, sans limite) : le filtre
+  /// exact et le tri, alignés sur le web, sont faits par `SearchTaxonsUseCase`.
   Future<List<Taxon>> searchTaxons(String searchTerm) async {
-    final query = select(tTaxrefs)
-      ..where((t) =>
-          t.nomComplet.like('%$searchTerm%') |
-          t.lbNom.like('%$searchTerm%') |
-          t.nomVern.like('%$searchTerm%'))
-      ..limit(50); // Limit results to improve performance
+    final query = select(tTaxrefs)..where((_) => _matchesWords(searchTerm));
 
     final results = await query.get();
     return results.map((t) => t.toDomain()).toList();
@@ -67,14 +64,39 @@ class TaxonDao extends DatabaseAccessor<AppDatabase> with _$TaxonDaoMixin {
           corTaxonListeTable.cdNom.equalsExp(tTaxrefs.cdNom)),
     ])
       ..where(corTaxonListeTable.idListe.equals(idListe) &
-          (tTaxrefs.nomComplet.like('%$searchTerm%') |
-              tTaxrefs.lbNom.like('%$searchTerm%') |
-              tTaxrefs.nomVern.like('%$searchTerm%')))
-      ..limit(50); // Limit results to improve performance
+          _matchesWords(searchTerm));
 
     final results = await query.get();
     return results.map((row) => row.readTable(tTaxrefs).toDomain()).toList();
   }
+
+  /// Chaque mot de la recherche apparaît dans un nom (scientifique, valide,
+  /// vernaculaire), le rang ou un code du taxon. La ligne web
+  /// (`nom = nom valide - [rang - code]`) n'est faite que de ces valeurs : tout
+  /// taxon qu'elle trouve passe donc ce filtre.
+  Expression<bool> _matchesWords(String searchTerm) {
+    Expression<bool> all = const Constant(true);
+    for (final word in searchTerm.split(RegExp(r'\s+'))) {
+      // « = », « - », « [ » d'un libellé recopié : rien à chercher.
+      if (!RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(word)) continue;
+      final p = '%${_accentTolerant(word)}%';
+      all = all &
+          (tTaxrefs.lbNom.like(p) |
+              tTaxrefs.nomValide.like(p) |
+              tTaxrefs.nomComplet.like(p) |
+              tTaxrefs.nomVern.like(p) |
+              tTaxrefs.idRang.like(p) |
+              tTaxrefs.cdNom.cast<String>().like(p) |
+              tTaxrefs.cdRef.cast<String>().like(p));
+    }
+    return all;
+  }
+
+  /// SQLite ne sait pas ignorer les accents : toute lettre qui peut en porter
+  /// devient « _ » (un caractère quelconque) dans le motif LIKE.
+  static String _accentTolerant(String word) => word.replaceAllMapped(
+      RegExp(r'[aceinouyàâäáãåçèéêëìíîïñòóôõöùúûüýÿ]', caseSensitive: false),
+      (_) => '_');
 
   /// Vérifie si un taxon appartient à une liste taxonomique (requête légère, pas de chargement complet)
   Future<bool> isTaxonInList(int cdNom, int idListe) async {

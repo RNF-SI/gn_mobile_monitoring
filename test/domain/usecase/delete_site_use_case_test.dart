@@ -6,17 +6,17 @@ import '../../mocks/mocks.dart';
 
 void main() {
   late DeleteSiteUseCaseImpl useCase;
-  late MockSitesDatabase mockSitesDatabase;
+  late MockSitesRepository mockSitesRepository;
 
   setUp(() {
-    mockSitesDatabase = MockSitesDatabase();
-    useCase = DeleteSiteUseCaseImpl(mockSitesDatabase);
+    mockSitesRepository = MockSitesRepository();
+    useCase = DeleteSiteUseCaseImpl(mockSitesRepository);
   });
 
   group('DeleteSiteUseCaseImpl', () {
     test('should return true when deletion succeeds', () async {
       // Arrange
-      when(() => mockSitesDatabase.deleteSite(any()))
+      when(() => mockSitesRepository.deleteSite(any()))
           .thenAnswer((_) async {});
 
       // Act
@@ -24,13 +24,13 @@ void main() {
 
       // Assert
       expect(result, true);
-      verify(() => mockSitesDatabase.deleteSite(42)).called(1);
+      verify(() => mockSitesRepository.deleteSite(42)).called(1);
     });
 
     test('should return false when deletion throws an exception', () async {
       // Arrange
-      when(() => mockSitesDatabase.deleteSite(any()))
-          .thenThrow(Exception('Database error'));
+      when(() => mockSitesRepository.deleteSite(any()))
+          .thenThrow(Exception('Repository error'));
 
       // Act
       final result = await useCase.execute(42);
@@ -39,17 +39,17 @@ void main() {
       expect(result, false);
     });
 
-    test('should pass the correct site ID to database', () async {
+    test('should pass the correct site ID to the repository', () async {
       // Arrange
-      when(() => mockSitesDatabase.deleteSite(any()))
+      when(() => mockSitesRepository.deleteSite(any()))
           .thenAnswer((_) async {});
 
       // Act
       await useCase.execute(999);
 
       // Assert
-      verify(() => mockSitesDatabase.deleteSite(999)).called(1);
-      verifyNever(() => mockSitesDatabase.deleteSite(any(that: isNot(999))));
+      verify(() => mockSitesRepository.deleteSite(999)).called(1);
+      verifyNever(() => mockSitesRepository.deleteSite(any(that: isNot(999))));
     });
   });
 }

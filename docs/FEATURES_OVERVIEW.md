@@ -4,9 +4,13 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 
 > 💡 Pour la documentation technique détaillée des expressions JavaScript (`hidden`, `required`, règles `change`), voir [JAVASCRIPT_EXPRESSIONS.md](JAVASCRIPT_EXPRESSIONS.md)
 
-## 🆕 Dernières Améliorations (Septembre 2026 — `v1.1.1+3`)
+## 🆕 Dernières Améliorations (Décembre 2026 — `v1.3.0+5`)
 
-### Depuis `v1.1.1` (non encore publié dans une release)
+### `v1.3.0`
+- ✅ **Recherche de taxons affichée comme sur le web** : chaque résultat donne le nom valide, le rang et le code (`Triturus alpestris = Ichthyosaura alpestris (Laurenti, 1768) - [ES - 121]`), les synonymes ne sont plus indiscernables.
+- ✅ **Listes de nomenclatures restreintes comme sur le web** : `filters` (datalist) et `cd_nomenclatures` (widget nomenclature) sont appliqués. Exemple : le stade de vie de POPAmphibien ne propose plus que les 6 stades du protocole au lieu de toute la nomenclature STADE_VIE.
+
+### Depuis `v1.1.1`
 - ✅ **Correctifs des formulaires (audit septembre 2026)**, vérifiés contre le module web 1.3.0 et les configurations réelles de [protocoles_suivi](https://github.com/PnX-SI/protocoles_suivi) (voir [Bugs corrigés](#bugs-corrigés-audit-septembre-2026)) :
   - nouvel **interpréteur JavaScript** pour `hidden`, `required` et les règles `change` : parenthèses, `!( … )`, `'2' == 2`, comparaisons avec un champ vide, `includes()`, arithmétique… donnent le même résultat que sur le web ;
   - enregistrement des visites avec une nomenclature simple (erreur « `_Map` is not a subtype of `num?` », module blaireautière) ;
@@ -114,7 +118,8 @@ L'application supporte les **validations conditionnelles dynamiques** avec éval
 ```
 
 - ✅ `min` / `max` : nombre, chaîne numérique (`"5"`) ou référence à un autre champ (`"({value}) => value.count_min"`). Toute autre expression est ignorée (la borne est désactivée).
-- ⚠️ **Entiers uniquement** : la saisie est validée par `int.tryParse` — une valeur décimale (`12.5`) est refusée (« Veuillez entrer un nombre valide »).
+- ✅ **Décimaux et négatifs** acceptés, comme sur le web : `12.5`, `12,5` (virgule) et `-3.5`. Une valeur entière est enregistrée en entier, une valeur décimale en décimal. Clavier numérique avec signe moins et séparateur décimal.
+- ✅ `step` (PnX-SI/GeoNature#4478) : la valeur doit vérifier `(valeur - min) % step == 0` (base 0 sans `min`). `step: 1` impose des entiers et retire le séparateur décimal du clavier.
 
 ### 🎯 Champs de Sélection
 
@@ -236,6 +241,13 @@ Valeur stockée au format `HH:MM`.
 ```
 - ✅ Recherche hors-ligne dans les taxons téléchargés (à partir de 3 caractères), filtrée par la liste du champ (`id_list` ou `api: "taxref/allnamebylist/<id>"`) sinon par `__MODULE.ID_LIST_TAXONOMY`
 - ✅ Suggestions (chips) issues de la liste taxonomique quand le champ est vide
+- ✅ **Résultats affichés comme sur le web** (autocomplétion TaxHub) : `nom trouvé = nom valide - [rang - code]`, nom valide (avec auteur) en italique. Un synonyme se distingue ainsi du nom valide, même quand ils partagent le nom vernaculaire (ex. `Ichthyosaura alpestris apuanus = Ichthyosaura alpestris apuana (Bonaparte, 1839) - [SSES - 1017213]`) :
+  - une ligne par nom scientifique (synonymes compris, code `cd_nom`) et une ligne vernaculaire pour le seul taxon valide (code `cd_ref`) ;
+  - recherche sans accents ni casse sur toute la ligne (un synonyme se trouve aussi par son nom valide ou par son code), tri par pertinence (trigrammes, comme `similarity()` de PostgreSQL) puis noms valides d'abord, 20 lignes au plus ;
+  - une fois le taxon choisi, le champ affiche son nom valide avec auteur ; le code enregistré reste le `cd_nom` de la ligne choisie ;
+  - `taxonomy_display_field_name` ne s'applique plus à la recherche (le web ne l'y utilise pas) ;
+  - le rang n'est stocké qu'à partir de cette version : avant une nouvelle synchronisation des taxons, la ligne affiche `[code]` sans le rang ;
+  - lignes, pertinence et ordre identiques au web sur 29 recherches : voir [`scripts/protocoles_audit`](../scripts/protocoles_audit/README.md).
 - ✅ Valeur stockée : `cd_nom` (entier)
 - ❌ `multiple: true` non supporté (sélection d'un seul taxon)
 - ⚠️ En page de détail, seul le champ nommé `cd_nom` est résolu en nom de taxon ; un autre champ taxonomique affiche le `cd_nom` brut
@@ -276,7 +288,12 @@ ou avec API :
 - ✅ Type de nomenclature déduit de `code_nomenclature_type`, sinon de l'`api` (`nomenclatures/nomenclature/<TYPE>`)
 - ✅ Libellé affiché : `label_fr` → `label_default` → `cd_nomenclature` (`keyLabel` / `keyValue` / `data_path` sont ignorés)
 - ✅ Valeur envoyée au serveur : `id_nomenclature` (entier)
-- ❌ `filters` (ex. `{"cd_nomenclature": ["Co", "Es"]}`) **non appliqué** : toutes les valeurs du type sont proposées
+- ✅ Liste restreinte comme sur le web (GeoNature 2.17) :
+  - widget `datalist` + `filters` (ex. `{"cd_nomenclature": ["Co", "Es"]}`, ou sur `label_fr`, `label_default`, `mnemonique`…) : seules les valeurs listées sont proposées, **dans l'ordre du filtre** ;
+  - widget `nomenclature` + `cd_nomenclatures` (ex. `["0", "1", "2", "3"]`) : seuls ces codes sont proposés ; `filters` n'y est pas lu, pas plus que sur le web ;
+  - une valeur déjà enregistrée qui sort de la liste reste proposée en fin de liste, pour ne pas l'effacer en modifiant une donnée ancienne ;
+  - écarts avec le web : un code répété dans `filters` n'apparaît qu'une fois ; avec `cd_nomenclatures`, le web trie par `label_default`, le mobile garde l'ordre de la liste téléchargée ;
+  - libellés affichés identiques au web sur 50 des 51 champs restreints de protocoles_suivi (le 51ᵉ, RHOMEOFlore, utilise un type de nomenclature propre au protocole, absent du serveur de test) : voir [`scripts/protocoles_audit`](../scripts/protocoles_audit/README.md).
 
 **Sélection multiple** (checkboxes) :
 ```json
@@ -368,7 +385,7 @@ Comportement réel (tout champ nommé `observers`, quel que soit son `type_widge
 |-------------------|----------------|----------------|
 | `"type_widget": "text"` | TextField | Validation `required` |
 | `"type_widget": "textarea"` | TextField_multiline | 3 lignes |
-| `"type_widget": "number"` | NumberField | Entiers uniquement, `min`/`max` (valeur ou référence à un champ) |
+| `"type_widget": "number"` | NumberField | Décimaux et négatifs, `min`/`max` (valeur ou référence à un champ), `step` |
 | `"type_widget": "date"` ou `"type_util": "date"` | DatePicker | Stockage ISO `YYYY-MM-DD`, affichage `jj/MM/aaaa` |
 | `"type_widget": "time"` | TimePicker | Format `HH:MM` |
 | `"type_widget": "select"` | DropdownButton | `values` chaînes ou `{value, label}` |
@@ -376,8 +393,8 @@ Comportement réel (tout champ nommé `observers`, quel que soit son `type_widge
 | `"type_widget": "multiselect"` (+ `values`) | DatalistField multiple | Cases à cocher, valeur : liste des `value` cochées |
 | `"type_widget": "radio"` | RadioButton | Choix unique, valeurs scalaires |
 | `"type_widget": "bool_checkbox"` / `"checkbox"` | Checkbox | Valeur booléenne, `false` par défaut |
-| `"type_widget": "nomenclature"` (ou `type_util`/`api` nomenclature) | NomenclatureSelector | Simple (dropdown) ou `multiple` / `multi_select` (cases à cocher) ; `filters` ignoré |
-| `"type_widget": "taxonomy"` (ou `type_util: "taxonomy"`) | TaxonSelector | Recherche hors-ligne, sélection simple |
+| `"type_widget": "nomenclature"` (ou `type_util`/`api` nomenclature) | NomenclatureSelector | Simple (dropdown) ou `multiple` / `multi_select` (cases à cocher) ; liste restreinte par `filters` (datalist) ou `cd_nomenclatures` (nomenclature) |
+| `"type_widget": "taxonomy"` (ou `type_util: "taxonomy"`) | TaxonSelector | Recherche hors-ligne, résultats au format web (`nom = nom valide - [rang - code]`), sélection simple |
 | `"type_widget": "observers"` (ou champ nommé `observers`) | ObserverField | Auto-rempli avec l'utilisateur connecté, non éditable (chips retirables en édition) |
 | `"type_widget": "datalist"` + `"type_util": "user"` (`multiple: false`) | CurrentUserField | Auto-rempli avec l'utilisateur connecté (chrome partagé avec ObserverField) |
 | `"type_widget": "dataset"` ou `"type_util": "dataset"` | DatasetSelector | Auto-sélection si un seul jeu de données |
@@ -512,16 +529,15 @@ Les 289 expressions `hidden`/`required` (28 modules) de [PnX-SI/protocoles_suivi
 
 ### Configuration GeoNature partiellement lue
 - ⚠️ **Champs `generic`** : `required` y est converti en booléen (une expression devient `false`) et `value`, `min`, `max`, `description`, `code_nomenclature_type`, `filters` n'y sont pas repris dans le schéma du formulaire — seuls les champs `specific` les exploitent (exception : `id_list` et `value` des champs taxonomiques).
-- ❌ **Attributs ignorés** : `default` (volontairement, comme sur le web), `definition` (pas d'infobulle), `filters`, `keyValue` / `keyLabel` / `data_path` / `application`, `designStyle`, `nullDefault`.
+- ❌ **Attributs ignorés** : `default` (volontairement, comme sur le web), `definition` (pas d'infobulle), `filters` hors nomenclatures (listes de valeurs fixes, habitats), `keyValue` / `keyLabel` / `data_path` / `application`, `designStyle`, `nullDefault`.
 - ℹ️ **Type de site** (`id_nomenclature_type_site` masqué avec `value`, présent dans presque tous les modules) : géré par le champ `types_site` du formulaire de site (premier type du module par défaut), et non par la valeur fixe.
 - ⚠️ **`meta` dans les expressions** : `meta.nomenclatures` et `meta.bChainInput` sont fournis ; `meta.parents` est partiel, `meta.dataset` et `meta.id_role` sont absents.
 - ⚠️ **`__MODULE.CD_NOM`**, `__MODULE.TYPES_SITE` et `__MODULE.IDS_TYPE_SITE` ne sont pas substitués (les autres variables `__MODULE.*` le sont).
 
 ### Types de Widgets Manquants
 - ❌ **Champs de fichiers/médias** : `medias` rendu en champ texte, pas d'upload d'images ou documents
-- ❌ **Datalist alimentées par API** (hors nomenclatures et utilisateur unique) : liste vide
+- ❌ **Datalist alimentées par API** (hors nomenclatures et utilisateur unique) : liste vide ; bloquant quand le champ est obligatoire (« Déterminateurs » de la visite dans micromam_analyse_pelotes_rejection_gmb)
 - ❌ **Sélection multiple de taxons** et **sélection libre d'observateurs**
-- ❌ **Nombres décimaux** dans `NumberField`
 - ❌ **Champs avancés** : Couleurs, sliders, ranges
 - ❌ **Composants complexes** : Tables dynamiques, formulaires imbriqués
 
@@ -628,7 +644,7 @@ ViewModels (visite / observation / site) → base locale Drift → synchronisati
 1. **Analyse des fichiers de configuration**
    - `module.json`, `site.json`, `visit.json`, `observation.json`
    - Vérification des expressions JavaScript et des règles `change`
-   - Repérage des types non supportés (`medias`, datalist sur `api`, taxons multiples, nombres décimaux…)
+   - Repérage des champs non gérés (`medias`, datalist sur `api`, taxons multiples…) avec `scripts/protocoles_audit/analyse_configs.py`
 
 2. **Test des composants**
    - Types de champs utilisés

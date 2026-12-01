@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/data/datasource/implementation/api/global_api_impl.dart';
 import 'package:gn_mobile_monitoring/data/datasource/implementation/api/monitoring_routes.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/api/visits_api.dart';
@@ -259,74 +262,118 @@ void main() {
     });
 
     group('checkConnectivity', () {
-      test('should return false when no internet connection', () async {
+      void stubWifi() => when(() => mockConnectivity.checkConnectivity())
+          .thenAnswer((_) async => [ConnectivityResult.wifi]);
+
+      void stubStatus(int status) {
+        final mockResponse = MockResponse<dynamic>();
+        when(() => mockResponse.statusCode).thenReturn(status);
+        when(() => mockDio.get(
+              '/monitorings/sites/types',
+              options: any(named: 'options'),
+            )).thenAnswer((_) async => mockResponse);
+      }
+
+      void stubDioError(DioExceptionType type, {Object? error}) {
+        when(() => mockDio.get(
+              '/monitorings/sites/types',
+              options: any(named: 'options'),
+            )).thenThrow(DioException(
+          requestOptions: RequestOptions(
+            path: '/monitorings/sites/types',
+            baseUrl: 'https://geonature.example.org/api',
+            receiveTimeout: const Duration(seconds: 5),
+          ),
+          error: error,
+          type: type,
+        ));
+      }
+
+      test('sans réseau sur le téléphone → noNetwork, sans appel HTTP',
+          () async {
         when(() => mockConnectivity.checkConnectivity())
             .thenAnswer((_) async => [ConnectivityResult.none]);
 
         final result = await globalApi.checkConnectivity();
 
-        expect(result, false);
+        expect(result.status, ServerPingStatus.noNetwork);
+        expect(result.unreachableMessage, contains('Aucun réseau'));
+        verifyNever(() => mockDio.get(any(), options: any(named: 'options')));
       });
 
-      test('should return true when server is accessible', () async {
-        when(() => mockConnectivity.checkConnectivity())
-            .thenAnswer((_) async => [ConnectivityResult.wifi]);
-
-        final mockResponse = MockResponse<dynamic>();
-        when(() => mockResponse.statusCode).thenReturn(200);
-
-        when(() => mockDio.get(
-              '/monitorings/sites/types',
-              options: any(named: 'options'),
-            )).thenAnswer((_) async => mockResponse);
+      test('200 → serveur joignable', () async {
+        stubWifi();
+        stubStatus(200);
 
         final result = await globalApi.checkConnectivity();
 
-        expect(result, true);
+        expect(result.reachable, true);
+        expect(result.statusCode, 200);
       });
 
       test('401 (routes authentifiées, #209) → serveur joignable', () async {
-        when(() => mockConnectivity.checkConnectivity())
-            .thenAnswer((_) async => [ConnectivityResult.wifi]);
-        final mockResponse = MockResponse<dynamic>();
-        when(() => mockResponse.statusCode).thenReturn(401);
-        when(() => mockDio.get(
-              '/monitorings/sites/types',
-              options: any(named: 'options'),
-            )).thenAnswer((_) async => mockResponse);
+        stubWifi();
+        stubStatus(401);
 
-        expect(await globalApi.checkConnectivity(), true);
+        expect((await globalApi.checkConnectivity()).reachable, true);
       });
 
-      test('500 → serveur non joignable', () async {
-        when(() => mockConnectivity.checkConnectivity())
-            .thenAnswer((_) async => [ConnectivityResult.wifi]);
-        final mockResponse = MockResponse<dynamic>();
-        when(() => mockResponse.statusCode).thenReturn(500);
-        when(() => mockDio.get(
-              '/monitorings/sites/types',
-              options: any(named: 'options'),
-            )).thenAnswer((_) async => mockResponse);
-
-        expect(await globalApi.checkConnectivity(), false);
-      });
-
-      test('should return false when server is not accessible', () async {
-        when(() => mockConnectivity.checkConnectivity())
-            .thenAnswer((_) async => [ConnectivityResult.wifi]);
-
-        when(() => mockDio.get(
-              '/monitorings/sites/types',
-              options: any(named: 'options'),
-            )).thenThrow(DioException(
-              requestOptions: RequestOptions(path: '/monitorings/sites/types'),
-              error: 'Network error',
-              type: DioExceptionType.connectionError,
-            ));
+      test(
+          '500 → serveur joignable : la requête de synchro remontera '
+          'le vrai code au lieu de « pas de connexion »', () async {
+        stubWifi();
+        stubStatus(500);
 
         final result = await globalApi.checkConnectivity();
 
-        expect(result, false);
+        expect(result.reachable, true);
+        expect(result.statusCode, 500);
+      });
+
+      test('délai dépassé → timeout, avec l\'hôte et la durée', () async {
+        stubWifi();
+        stubDioError(DioExceptionType.receiveTimeout);
+
+        final result = await globalApi.checkConnectivity();
+
+        expect(result.status, ServerPingStatus.timeout);
+        expect(result.unreachableMessage, contains('délai'));
+        expect(result.unreachableMessage, contains('geonature.example.org'));
+        expect(result.unreachableMessage, contains('5 s'));
+      });
+
+      test('connexion impossible → cause technique dans le message', () async {
+        stubWifi();
+        stubDioError(DioExceptionType.connectionError,
+            error: 'SocketException: Failed host lookup');
+
+        final result = await globalApi.checkConnectivity();
+
+        expect(result.status, ServerPingStatus.connectionError);
+        expect(result.unreachableMessage, contains('Failed host lookup'));
+      });
+
+      test('certificat refusé → badCertificate', () async {
+        stubWifi();
+        stubDioError(DioExceptionType.badCertificate);
+
+        final result = await globalApi.checkConnectivity();
+
+        expect(result.status, ServerPingStatus.badCertificate);
+        expect(result.unreachableMessage, contains('certificat'));
+      });
+
+      test('poignée TLS refusée (certificat auto-signé) → badCertificate',
+          () async {
+        stubWifi();
+        stubDioError(DioExceptionType.unknown,
+            error: const HandshakeException(
+                'CERTIFICATE_VERIFY_FAILED: self signed certificate'));
+
+        final result = await globalApi.checkConnectivity();
+
+        expect(result.status, ServerPingStatus.badCertificate);
+        expect(result.unreachableMessage, contains('self signed certificate'));
       });
     });
 

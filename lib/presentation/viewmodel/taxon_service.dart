@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/taxon.dart';
+import 'package:gn_mobile_monitoring/domain/model/taxon_search_result.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_module_taxons_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_suggestion_taxons_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_taxon_by_cd_nom_use_case.dart';
@@ -145,9 +146,11 @@ class TaxonService
     }
   }
 
-  /// Recherche des taxons par terme de recherche
+  /// Recherche des taxons par terme de recherche, avec des lignes au format
+  /// du web (`nom = nom valide - [rang - code]`).
   /// Si idListe est fourni, la recherche se fait uniquement dans cette liste taxonomique
-  Future<List<Taxon>> searchTaxons(String searchTerm, {int? idListe}) async {
+  Future<List<TaxonSearchResult>> searchTaxons(String searchTerm,
+      {int? idListe}) async {
     try {
       return await _searchTaxonsUseCase.execute(searchTerm, idListe: idListe);
     } catch (e) {

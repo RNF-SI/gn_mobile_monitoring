@@ -7,15 +7,15 @@ import '../../mocks/mocks.dart';
 
 void main() {
   late CreateSiteUseCaseImpl useCase;
-  late MockSitesDatabase mockSitesDatabase;
+  late MockSitesRepository mockSitesRepository;
 
   setUpAll(() {
     registerFallbackValue(const BaseSite(idBaseSite: 0));
   });
 
   setUp(() {
-    mockSitesDatabase = MockSitesDatabase();
-    useCase = CreateSiteUseCaseImpl(mockSitesDatabase);
+    mockSitesRepository = MockSitesRepository();
+    useCase = CreateSiteUseCaseImpl(mockSitesRepository);
   });
 
   group('CreateSiteUseCaseImpl', () {
@@ -26,7 +26,7 @@ void main() {
         baseSiteName: 'Test Site',
         baseSiteCode: 'TS001',
       );
-      when(() => mockSitesDatabase.insertSite(any()))
+      when(() => mockSitesRepository.createSite(any()))
           .thenAnswer((_) async => 42);
 
       // Act
@@ -35,7 +35,7 @@ void main() {
       // Assert
       expect(result, 42);
       final captured =
-          verify(() => mockSitesDatabase.insertSite(captureAny())).captured;
+          verify(() => mockSitesRepository.createSite(captureAny())).captured;
       final insertedSite = captured.first as BaseSite;
       expect(insertedSite.uuidBaseSite, isNotNull);
       expect(insertedSite.uuidBaseSite!.length, greaterThan(0));
@@ -51,7 +51,7 @@ void main() {
         baseSiteName: 'Test Site',
         uuidBaseSite: existingUuid,
       );
-      when(() => mockSitesDatabase.insertSite(any()))
+      when(() => mockSitesRepository.createSite(any()))
           .thenAnswer((_) async => 7);
 
       // Act
@@ -60,15 +60,15 @@ void main() {
       // Assert
       expect(result, 7);
       final captured =
-          verify(() => mockSitesDatabase.insertSite(captureAny())).captured;
+          verify(() => mockSitesRepository.createSite(captureAny())).captured;
       final insertedSite = captured.first as BaseSite;
       expect(insertedSite.uuidBaseSite, existingUuid);
     });
 
-    test('should return the ID from database insertion', () async {
+    test('should return the ID returned by the repository', () async {
       // Arrange
       const site = BaseSite(idBaseSite: 0);
-      when(() => mockSitesDatabase.insertSite(any()))
+      when(() => mockSitesRepository.createSite(any()))
           .thenAnswer((_) async => 123);
 
       // Act
@@ -78,11 +78,11 @@ void main() {
       expect(result, 123);
     });
 
-    test('should propagate exceptions from database', () async {
+    test('should propagate exceptions from the repository', () async {
       // Arrange
       const site = BaseSite(idBaseSite: 0);
-      when(() => mockSitesDatabase.insertSite(any()))
-          .thenThrow(Exception('Database error'));
+      when(() => mockSitesRepository.createSite(any()))
+          .thenThrow(Exception('Repository error'));
 
       // Act & Assert
       expect(
@@ -93,7 +93,7 @@ void main() {
       // Arrange
       const site1 = BaseSite(idBaseSite: 0, baseSiteName: 'Site 1');
       const site2 = BaseSite(idBaseSite: 0, baseSiteName: 'Site 2');
-      when(() => mockSitesDatabase.insertSite(any()))
+      when(() => mockSitesRepository.createSite(any()))
           .thenAnswer((_) async => 1);
 
       // Act
@@ -102,7 +102,7 @@ void main() {
 
       // Assert
       final captured =
-          verify(() => mockSitesDatabase.insertSite(captureAny())).captured;
+          verify(() => mockSitesRepository.createSite(captureAny())).captured;
       final uuid1 = (captured[0] as BaseSite).uuidBaseSite;
       final uuid2 = (captured[1] as BaseSite).uuidBaseSite;
       expect(uuid1, isNot(equals(uuid2)));

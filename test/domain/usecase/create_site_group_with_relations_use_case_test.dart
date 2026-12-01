@@ -1,32 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gn_mobile_monitoring/data/datasource/interface/database/sites_database.dart';
 import 'package:gn_mobile_monitoring/domain/model/site_group.dart';
-import 'package:gn_mobile_monitoring/domain/model/sites_group_module.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/create_site_group_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/create_site_group_with_relations_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/create_site_group_with_relations_use_case_impl.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
+import 'package:mocktail/mocktail.dart';
 
-import 'create_site_group_with_relations_use_case_test.mocks.dart';
+import '../../mocks/mocks.dart';
 
-@GenerateMocks([CreateSiteGroupUseCase, SitesDatabase])
+class MockCreateSiteGroupUseCase extends Mock
+    implements CreateSiteGroupUseCase {}
+
 void main() {
   late CreateSiteGroupWithRelationsUseCase useCase;
   late MockCreateSiteGroupUseCase mockCreateSiteGroupUseCase;
-  late MockSitesDatabase mockSitesDatabase;
+  late MockSitesRepository mockSitesRepository;
 
   setUp(() {
     mockCreateSiteGroupUseCase = MockCreateSiteGroupUseCase();
-    mockSitesDatabase = MockSitesDatabase();
+    mockSitesRepository = MockSitesRepository();
     useCase = CreateSiteGroupWithRelationsUseCaseImpl(
       mockCreateSiteGroupUseCase,
-      mockSitesDatabase,
+      mockSitesRepository,
     );
   });
 
   group('CreateSiteGroupWithRelationsUseCase', () {
-    final testSiteGroup = SiteGroup(
+    const testSiteGroup = SiteGroup(
       idSitesGroup: 0,
       sitesGroupName: 'Test Group',
       sitesGroupCode: 'TG001',
@@ -38,10 +37,10 @@ void main() {
 
     test('should create site group and site-group-module relation', () async {
       // Arrange
-      when(mockCreateSiteGroupUseCase.execute(testSiteGroup))
+      when(() => mockCreateSiteGroupUseCase.execute(testSiteGroup))
           .thenAnswer((_) async => createdSiteGroupId);
-      when(mockSitesDatabase.insertSiteGroupModule(any))
-          .thenAnswer((_) async => {});
+      when(() => mockSitesRepository.linkSiteGroupToModule(any(), any()))
+          .thenAnswer((_) async {});
 
       // Act
       final result = await useCase.execute(
@@ -51,39 +50,42 @@ void main() {
 
       // Assert
       expect(result, createdSiteGroupId);
-      verify(mockCreateSiteGroupUseCase.execute(testSiteGroup));
-      verify(mockSitesDatabase.insertSiteGroupModule(argThat(
-        predicate<SitesGroupModule>((sgm) =>
-            sgm.idSitesGroup == createdSiteGroupId && sgm.idModule == testModuleId),
-      )));
+      verifyInOrder([
+        () => mockCreateSiteGroupUseCase.execute(testSiteGroup),
+        () => mockSitesRepository.linkSiteGroupToModule(
+            createdSiteGroupId, testModuleId),
+      ]);
     });
 
-    test('should propagate exception from create site group use case', () async {
+    test('should propagate exception from create site group use case',
+        () async {
       // Arrange
       final testException = Exception('Create site group failed');
-      when(mockCreateSiteGroupUseCase.execute(testSiteGroup))
+      when(() => mockCreateSiteGroupUseCase.execute(testSiteGroup))
           .thenThrow(testException);
 
       // Act & Assert
-      expect(
-        () => useCase.execute(siteGroup: testSiteGroup, moduleId: testModuleId),
+      await expectLater(
+        () =>
+            useCase.execute(siteGroup: testSiteGroup, moduleId: testModuleId),
         throwsA(testException),
       );
-      verify(mockCreateSiteGroupUseCase.execute(testSiteGroup));
-      verifyNever(mockSitesDatabase.insertSiteGroupModule(any));
+      verifyNever(
+          () => mockSitesRepository.linkSiteGroupToModule(any(), any()));
     });
 
-    test('should propagate exception from insert site group module', () async {
+    test('should propagate exception from linking the module', () async {
       // Arrange
       final testException = Exception('Insert site group module failed');
-      when(mockCreateSiteGroupUseCase.execute(testSiteGroup))
+      when(() => mockCreateSiteGroupUseCase.execute(testSiteGroup))
           .thenAnswer((_) async => createdSiteGroupId);
-      when(mockSitesDatabase.insertSiteGroupModule(any))
+      when(() => mockSitesRepository.linkSiteGroupToModule(any(), any()))
           .thenThrow(testException);
 
       // Act & Assert
-      expect(
-        () => useCase.execute(siteGroup: testSiteGroup, moduleId: testModuleId),
+      await expectLater(
+        () =>
+            useCase.execute(siteGroup: testSiteGroup, moduleId: testModuleId),
         throwsA(testException),
       );
     });
@@ -103,10 +105,10 @@ void main() {
         metaUpdateDate: DateTime(2024, 6, 1),
       );
 
-      when(mockCreateSiteGroupUseCase.execute(fullSiteGroup))
+      when(() => mockCreateSiteGroupUseCase.execute(fullSiteGroup))
           .thenAnswer((_) async => createdSiteGroupId);
-      when(mockSitesDatabase.insertSiteGroupModule(any))
-          .thenAnswer((_) async => {});
+      when(() => mockSitesRepository.linkSiteGroupToModule(any(), any()))
+          .thenAnswer((_) async {});
 
       // Act
       final result = await useCase.execute(
@@ -116,8 +118,9 @@ void main() {
 
       // Assert
       expect(result, createdSiteGroupId);
-      verify(mockCreateSiteGroupUseCase.execute(fullSiteGroup));
-      verify(mockSitesDatabase.insertSiteGroupModule(any));
+      verify(() => mockCreateSiteGroupUseCase.execute(fullSiteGroup)).called(1);
+      verify(() => mockSitesRepository.linkSiteGroupToModule(
+          createdSiteGroupId, testModuleId)).called(1);
     });
   });
 }

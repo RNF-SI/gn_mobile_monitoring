@@ -96,4 +96,29 @@ void main() {
       expect(result, isNull);
     });
   });
+
+  group('installApk', () {
+    test('ouvre le fichier téléchargé avec l\'installeur du système',
+        () async {
+      final opened = <String>[];
+      final repo = AppUpdateRepositoryImpl(
+        mockApi,
+        openFile: (path) async => opened.add(path),
+      );
+
+      await repo.installApk('/tmp/monitoring_update.apk');
+
+      expect(opened, ['/tmp/monitoring_update.apk']);
+    });
+
+    test('une erreur de l\'installeur remonte à l\'appelant', () async {
+      final repo = AppUpdateRepositoryImpl(
+        mockApi,
+        openFile: (_) async => throw Exception('no activity'),
+      );
+
+      await expectLater(
+          () => repo.installApk('/tmp/x.apk'), throwsA(isA<Exception>()));
+    });
+  });
 }

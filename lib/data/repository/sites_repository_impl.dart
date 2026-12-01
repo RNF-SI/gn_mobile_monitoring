@@ -1084,4 +1084,46 @@ class SitesRepositoryImpl implements SitesRepository {
       throw Exception('Failed to get site complement by site id');
     }
   }
+
+  // Écritures locales (saisie sur l'appareil). Les erreurs de la base
+  // remontent telles quelles : ce sont les use cases qui décident de les
+  // propager ou de les convertir en échec.
+
+  @override
+  Future<int> createSite(BaseSite site) => database.insertSite(site);
+
+  @override
+  Future<void> updateSite(BaseSite site) => database.updateSite(site);
+
+  @override
+  Future<void> deleteSite(int siteId) => database.deleteSite(siteId);
+
+  @override
+  Future<void> linkSiteToModule(int siteId, int moduleId) =>
+      database.insertSiteModule(SiteModule(idSite: siteId, idModule: moduleId));
+
+  @override
+  Future<void> saveSiteComplement(SiteComplement complement) =>
+      database.insertSiteComplements([complement]);
+
+  @override
+  Future<int> createSiteGroup(SiteGroup siteGroup) =>
+      database.insertSiteGroup(siteGroup);
+
+  @override
+  Future<void> updateSiteGroup(SiteGroup siteGroup) =>
+      database.updateSiteGroup(siteGroup);
+
+  @override
+  Future<void> deleteSiteGroup(int siteGroupId) =>
+      database.deleteSiteGroup(siteGroupId);
+
+  @override
+  Future<void> linkSiteGroupToModule(int siteGroupId, int moduleId) =>
+      database.insertSiteGroupModule(
+          SitesGroupModule(idSitesGroup: siteGroupId, idModule: moduleId));
+
+  @override
+  Future<Set<int>> getModuleIdsWithUnsyncedSitesOrGroups() =>
+      database.getModuleIdsWithUnsyncedSitesOrGroups();
 }

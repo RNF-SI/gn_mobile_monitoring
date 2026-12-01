@@ -6,7 +6,6 @@ import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:gn_mobile_monitoring/core/helpers/format_datetime.dart';
-import 'package:gn_mobile_monitoring/data/data_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_visit.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
@@ -199,10 +198,11 @@ class SiteDetailPageBaseState extends DetailPageState<SiteDetailPageBase>
     final moduleId = widget.moduleInfo?.module.id;
     if (moduleId == null) return;
     try {
-      final db = widget.ref.read(visitDatabaseProvider);
       final results = await Future.wait([
-        db.getVisitStatsForModule(moduleId),
-        db.getObservationCountByVisitForModule(moduleId),
+        widget.ref.read(getVisitStatsForModuleUseCaseProvider).execute(moduleId),
+        widget.ref
+            .read(getObservationCountByVisitUseCaseProvider)
+            .execute(moduleId),
       ]);
       if (!mounted) return;
       setState(() {
@@ -217,11 +217,9 @@ class SiteDetailPageBaseState extends DetailPageState<SiteDetailPageBase>
   /// Charge le complément du site depuis la base de données
   Future<void> _loadSiteComplement() async {
     try {
-      final sitesDatabase = widget.ref.read(siteDatabaseProvider);
-      final allComplements = await sitesDatabase.getAllSiteComplements();
-      final complement = allComplements
-          .where((c) => c.idBaseSite == _site.idBaseSite)
-          .firstOrNull;
+      final complement = await widget.ref
+          .read(getSiteComplementsUseCaseProvider)
+          .executeForSite(_site.idBaseSite);
 
       if (mounted) {
         setState(() {
@@ -238,8 +236,9 @@ class SiteDetailPageBaseState extends DetailPageState<SiteDetailPageBase>
   /// ne rende une version périmée de `widget.site`.
   Future<void> _refreshSiteFromDb() async {
     try {
-      final sitesDatabase = widget.ref.read(siteDatabaseProvider);
-      final updated = await sitesDatabase.getSiteById(_site.idBaseSite);
+      final updated = await widget.ref
+          .read(getSiteByIdUseCaseProvider)
+          .execute(_site.idBaseSite);
       if (!mounted || updated == null) return;
       setState(() => _site = updated);
       await _loadSiteComplement();

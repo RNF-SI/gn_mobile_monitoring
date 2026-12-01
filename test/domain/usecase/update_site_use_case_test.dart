@@ -7,15 +7,15 @@ import '../../mocks/mocks.dart';
 
 void main() {
   late UpdateSiteUseCaseImpl useCase;
-  late MockSitesDatabase mockSitesDatabase;
+  late MockSitesRepository mockSitesRepository;
 
   setUpAll(() {
     registerFallbackValue(const BaseSite(idBaseSite: 0));
   });
 
   setUp(() {
-    mockSitesDatabase = MockSitesDatabase();
-    useCase = UpdateSiteUseCaseImpl(mockSitesDatabase);
+    mockSitesRepository = MockSitesRepository();
+    useCase = UpdateSiteUseCaseImpl(mockSitesRepository);
   });
 
   group('UpdateSiteUseCaseImpl', () {
@@ -26,7 +26,7 @@ void main() {
         baseSiteName: 'Updated Site',
         baseSiteCode: 'US001',
       );
-      when(() => mockSitesDatabase.updateSite(any()))
+      when(() => mockSitesRepository.updateSite(any()))
           .thenAnswer((_) async {});
 
       // Act
@@ -34,14 +34,14 @@ void main() {
 
       // Assert
       expect(result, true);
-      verify(() => mockSitesDatabase.updateSite(site)).called(1);
+      verify(() => mockSitesRepository.updateSite(site)).called(1);
     });
 
     test('should return false when update throws an exception', () async {
       // Arrange
       const site = BaseSite(idBaseSite: 1);
-      when(() => mockSitesDatabase.updateSite(any()))
-          .thenThrow(Exception('Database error'));
+      when(() => mockSitesRepository.updateSite(any()))
+          .thenThrow(Exception('Repository error'));
 
       // Act
       final result = await useCase.execute(site);
@@ -50,7 +50,7 @@ void main() {
       expect(result, false);
     });
 
-    test('should pass the exact site object to database', () async {
+    test('should pass the exact site object to the repository', () async {
       // Arrange
       const site = BaseSite(
         idBaseSite: 5,
@@ -60,7 +60,7 @@ void main() {
         isLocal: true,
         geom: '{"type":"Point","coordinates":[2.35,48.85]}',
       );
-      when(() => mockSitesDatabase.updateSite(any()))
+      when(() => mockSitesRepository.updateSite(any()))
           .thenAnswer((_) async {});
 
       // Act
@@ -68,7 +68,7 @@ void main() {
 
       // Assert
       final captured =
-          verify(() => mockSitesDatabase.updateSite(captureAny())).captured;
+          verify(() => mockSitesRepository.updateSite(captureAny())).captured;
       final updatedSite = captured.first as BaseSite;
       expect(updatedSite.idBaseSite, 5);
       expect(updatedSite.baseSiteName, 'Specific Site');

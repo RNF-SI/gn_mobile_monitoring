@@ -19,7 +19,8 @@ docker compose -p gne2e -f .github/geonature-e2e/docker-compose.yml down -v   # 
   protocoles demandés (défaut : POPAmphibien et POPReptile) ;
 - donne tous les droits au groupe `Grp_admin`, ouvre le jeu de données
   exemple aux protocoles, leur associe une liste « Herpéto test » (amphibiens
-  et reptiles de TAXREF) et leurs types de site, et crée un groupe et un site
+  et reptiles de TAXREF, avec sous-espèces et synonymes comme dans une liste
+  réelle) et leurs types de site, et crée un groupe et un site
   par protocole.
 
 Il se relance sans risque : les protocoles déjà installés sont gardés.

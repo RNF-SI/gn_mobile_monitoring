@@ -3,6 +3,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gn_mobile_monitoring/data/db/database.dart';
 import 'package:gn_mobile_monitoring/domain/model/taxon.dart';
+import 'package:gn_mobile_monitoring/domain/model/taxon_search_result.dart';
+
+import '../../../helpers/taxref_alpestris.dart';
 
 void main() {
   late AppDatabase db;
@@ -75,6 +78,54 @@ void main() {
       expect(await db.taxonDao.isTaxonInList(100, 20), isFalse);
       expect(await db.taxonDao.isTaxonInList(200, 10), isFalse);
       expect(await db.taxonDao.isTaxonInList(200, 20), isTrue);
+    });
+  });
+
+  group('TaxonDao - searchTaxonsByListId (préfiltre de la recherche)', () {
+    setUp(() async {
+      await db.taxonDao.insertTaxons([...taxrefAlpestris, taxon1, taxon2]);
+      await db.taxonDao.linkTaxonsToList(
+          10, [for (final t in taxrefAlpestris) t.cdNom]);
+      await db.taxonDao.linkTaxonsToList(20, [100, 200]);
+    });
+
+    Future<Set<int>> search(String term, [int liste = 10]) async =>
+        {for (final t in await db.taxonDao.searchTaxonsByListId(term, liste)) t.cdNom};
+
+    test('garde tout taxon dont une ligne web correspond (aucune perte)',
+        () async {
+      for (final term in [
+        'apuan',
+        'Triton alpestre',
+        'ichthyosaura apuana',
+        'Bonaparte',
+        'SSES',
+        '1017213',
+        'Ichthyosaura alpestris apuanus = Ichthyosaura',
+      ]) {
+        final expected = {
+          for (final t in taxrefAlpestris)
+            if (TaxonSearchResult.entriesFor(t).any((e) => e.matches(term)))
+              t.cdNom,
+        };
+        expect(await search(term), containsAll(expected), reason: term);
+      }
+    });
+
+    test('un synonyme se trouve par le nom valide', () async {
+      expect(await search('Ichthyosaura alpestris apuana'),
+          containsAll([129, 852322, 699556, 1017213]));
+    });
+
+    test('accents ignorés dans les deux sens', () async {
+      final stored = await search('crête', 20); // aucun résultat attendu
+      expect(stored, isEmpty);
+      expect(await search('Mesange bleue', 20), contains(200));
+      expect(await search('Mésange', 20), containsAll([100, 200]));
+    });
+
+    test('reste limité à la liste demandée', () async {
+      expect(await search('Mésange', 10), isEmpty);
     });
   });
 

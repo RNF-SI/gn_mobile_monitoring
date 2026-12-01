@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_modules_usecase.dart';
@@ -20,7 +19,7 @@ class SyncCompleteUseCaseImpl implements SyncCompleteUseCase {
   @override
   Future<SyncResult> execute(String token) async {
     try {
-      debugPrint('[SYNC_COMPLETE] Début de la synchronisation complète');
+      print('[SYNC_COMPLETE] Début de la synchronisation complète');
       
       // Variables pour consolider les résultats
       int totalItemsProcessed = 0;
@@ -35,22 +34,22 @@ class SyncCompleteUseCaseImpl implements SyncCompleteUseCase {
       final modules = await _getModulesUseCase.execute();
       
       if (modules.isEmpty) {
-        debugPrint('[SYNC_COMPLETE] Aucun module trouvé');
+        print('[SYNC_COMPLETE] Aucun module trouvé');
         return SyncResult.failure(
           errorMessage: 'Aucun module disponible pour la synchronisation',
         );
       }
 
-      debugPrint('[SYNC_COMPLETE] ${modules.length} module(s) trouvé(s)');
+      print('[SYNC_COMPLETE] ${modules.length} module(s) trouvé(s)');
 
       // 2. Synchroniser les sites locaux pour chaque module
       for (final module in modules) {
         if (module.moduleCode == null) {
-          debugPrint('[SYNC_COMPLETE] Module sans code ignoré pour sites: ${module.moduleLabel}');
+          print('[SYNC_COMPLETE] Module sans code ignoré pour sites: ${module.moduleLabel}');
           continue;
         }
 
-        debugPrint('[SYNC_COMPLETE] Synchronisation des sites du module: ${module.moduleCode}');
+        print('[SYNC_COMPLETE] Synchronisation des sites du module: ${module.moduleCode}');
 
         try {
           final sitesResult = await _syncSitesToServerUseCase.execute(
@@ -68,27 +67,27 @@ class SyncCompleteUseCaseImpl implements SyncCompleteUseCase {
           if (sitesResult.success) {
             hasAnySuccess = true;
             if (sitesResult.itemsProcessed > 0) {
-              debugPrint('[SYNC_COMPLETE] Sites du module ${module.moduleCode} synchronisés avec succès');
+              print('[SYNC_COMPLETE] Sites du module ${module.moduleCode} synchronisés avec succès');
             }
           } else {
             allErrors.add('Sites ${module.moduleCode}: ${sitesResult.errorMessage}');
-            debugPrint('[SYNC_COMPLETE] Erreur sites module ${module.moduleCode}: ${sitesResult.errorMessage}');
+            print('[SYNC_COMPLETE] Erreur sites module ${module.moduleCode}: ${sitesResult.errorMessage}');
           }
         } catch (e) {
           final errorMsg = 'Erreur lors de la synchronisation des sites du module ${module.moduleCode}: $e';
           allErrors.add(errorMsg);
-          debugPrint('[SYNC_COMPLETE] $errorMsg');
+          print('[SYNC_COMPLETE] $errorMsg');
         }
       }
 
       // 3. Synchroniser les visites pour chaque module
       for (final module in modules) {
         if (module.moduleCode == null) {
-          debugPrint('[SYNC_COMPLETE] Module sans code ignoré: ${module.moduleLabel}');
+          print('[SYNC_COMPLETE] Module sans code ignoré: ${module.moduleLabel}');
           continue;
         }
 
-        debugPrint('[SYNC_COMPLETE] Synchronisation des visites du module: ${module.moduleCode}');
+        print('[SYNC_COMPLETE] Synchronisation des visites du module: ${module.moduleCode}');
 
         try {
           final result = await _syncRepository.syncVisitsToServer(
@@ -105,10 +104,10 @@ class SyncCompleteUseCaseImpl implements SyncCompleteUseCase {
 
           if (result.success) {
             hasAnySuccess = true;
-            debugPrint('[SYNC_COMPLETE] Module ${module.moduleCode} synchronisé avec succès');
+            print('[SYNC_COMPLETE] Module ${module.moduleCode} synchronisé avec succès');
           } else {
             allErrors.add('Module ${module.moduleCode}: ${result.errorMessage}');
-            debugPrint('[SYNC_COMPLETE] Erreur module ${module.moduleCode}: ${result.errorMessage}');
+            print('[SYNC_COMPLETE] Erreur module ${module.moduleCode}: ${result.errorMessage}');
           }
 
           // Ajouter les informations sur les échecs
@@ -118,7 +117,7 @@ class SyncCompleteUseCaseImpl implements SyncCompleteUseCase {
         } catch (e) {
           final errorMsg = 'Erreur lors de la synchronisation du module ${module.moduleCode}: $e';
           allErrors.add(errorMsg);
-          debugPrint('[SYNC_COMPLETE] $errorMsg');
+          print('[SYNC_COMPLETE] $errorMsg');
         }
       }
 
@@ -126,7 +125,7 @@ class SyncCompleteUseCaseImpl implements SyncCompleteUseCase {
       final hasErrors = allErrors.isNotEmpty;
       final success = hasAnySuccess && !hasErrors;
 
-      debugPrint('[SYNC_COMPLETE] Synchronisation terminée - Succès: $success, Erreurs: ${allErrors.length}');
+      print('[SYNC_COMPLETE] Synchronisation terminée - Succès: $success, Erreurs: ${allErrors.length}');
 
       if (success) {
         return SyncResult.success(
@@ -149,7 +148,7 @@ class SyncCompleteUseCaseImpl implements SyncCompleteUseCase {
         );
       }
     } catch (e) {
-      debugPrint('[SYNC_COMPLETE] Erreur fatale: $e');
+      print('[SYNC_COMPLETE] Erreur fatale: $e');
       return SyncResult.failure(
         errorMessage: 'Erreur fatale lors de la synchronisation complète: $e',
       );

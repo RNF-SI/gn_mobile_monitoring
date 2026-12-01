@@ -25,14 +25,14 @@ void main() {
     test('should get visit complement from the repository', () async {
       // Arrange
       const visitId = 1;
-      when(() => mockVisitRepository.getVisitComplementDomain(visitId))
+      when(() => mockVisitRepository.getVisitComplement(visitId))
           .thenAnswer((_) async => testVisitComplement);
 
       // Act
       final result = await useCase.execute(visitId);
 
       // Assert
-      verify(() => mockVisitRepository.getVisitComplementDomain(visitId)).called(1);
+      verify(() => mockVisitRepository.getVisitComplement(visitId)).called(1);
       expect(result, isA<VisitComplement>());
       expect(result?.idBaseVisit, 1);
       expect(result?.data, '{"key1": "value1", "key2": 42}');
@@ -41,21 +41,21 @@ void main() {
     test('should return null when no complement exists', () async {
       // Arrange
       const visitId = 99;
-      when(() => mockVisitRepository.getVisitComplementDomain(visitId))
+      when(() => mockVisitRepository.getVisitComplement(visitId))
           .thenAnswer((_) async => null);
 
       // Act
       final result = await useCase.execute(visitId);
 
       // Assert
-      verify(() => mockVisitRepository.getVisitComplementDomain(visitId)).called(1);
+      verify(() => mockVisitRepository.getVisitComplement(visitId)).called(1);
       expect(result, isNull);
     });
 
     test('should throw an exception when repository throws an exception', () async {
       // Arrange
       const visitId = 1;
-      when(() => mockVisitRepository.getVisitComplementDomain(visitId))
+      when(() => mockVisitRepository.getVisitComplement(visitId))
           .thenThrow(Exception('Test error'));
 
       // Act & Assert
@@ -63,7 +63,7 @@ void main() {
         () => useCase.execute(visitId),
         throwsA(isA<Exception>()),
       );
-      verify(() => mockVisitRepository.getVisitComplementDomain(visitId)).called(1);
+      verify(() => mockVisitRepository.getVisitComplement(visitId)).called(1);
     });
   });
 }

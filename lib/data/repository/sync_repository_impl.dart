@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/api/global_api.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/api/taxon_api.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/datasets_database.dart';
@@ -66,7 +67,7 @@ class SyncRepositoryImpl implements SyncRepository {
   // ===== Méthodes communes =====
 
   @override
-  Future<bool> checkConnectivity() => _compositeSync.checkConnectivity();
+  Future<ServerPingResult> checkConnectivity() => _compositeSync.checkConnectivity();
 
   @override
   Future<DateTime?> getLastSyncDate(String entityType) =>

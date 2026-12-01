@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/data/entity/nomenclature_entity.dart';
 import 'package:gn_mobile_monitoring/data/entity/dataset_entity.dart';
 import 'package:gn_mobile_monitoring/data/repository/downstream_sync_repository_impl.dart';
@@ -65,11 +66,11 @@ void main() {
   group('checkConnectivity', () {
     test('returns true when API is reachable', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
 
       final result = await repository.checkConnectivity();
 
-      expect(result, true);
+      expect(result.reachable, true);
       verify(() => mockGlobalApi.checkConnectivity()).called(1);
     });
 
@@ -80,7 +81,7 @@ void main() {
       final result =
           await suppressOutput(() => repository.checkConnectivity());
 
-      expect(result, false);
+      expect(result.reachable, false);
     });
   });
 
@@ -135,18 +136,18 @@ void main() {
   group('syncConfiguration', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result =
           await suppressOutput(() => repository.syncConfiguration('token'));
 
       expect(result.success, false);
-      expect(result.errorMessage, contains('Pas de connexion Internet'));
+      expect(result.errorMessage, contains('Aucun réseau'));
     });
 
     test('returns success with 0 items when no downloaded modules', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockModulesRepository.getModulesFromLocal())
           .thenAnswer((_) async => []);
 
@@ -160,7 +161,7 @@ void main() {
     test('returns success with 0 items when modules exist but none downloaded',
         () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockModulesRepository.getModulesFromLocal())
           .thenAnswer((_) async => [
                 const Module(
@@ -179,7 +180,7 @@ void main() {
 
     test('delegates to API when downloaded modules exist', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockModulesRepository.getModulesFromLocal())
           .thenAnswer((_) async => [
                 const Module(
@@ -212,7 +213,7 @@ void main() {
     test('returns failure with network error message on failed host lookup',
         () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockModulesRepository.getModulesFromLocal())
           .thenAnswer((_) async => [
                 const Module(
@@ -235,18 +236,18 @@ void main() {
   group('syncModules', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result =
           await suppressOutput(() => repository.syncModules('token'));
 
       expect(result.success, false);
-      expect(result.errorMessage, contains('Pas de connexion Internet'));
+      expect(result.errorMessage, contains('Aucun réseau'));
     });
 
     test('delegates to modulesRepository and returns success', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockModulesRepository.getModulesFromLocal())
           .thenAnswer((_) async => [
                 const Module(
@@ -270,7 +271,7 @@ void main() {
 
     test('returns failure when sync throws', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockModulesRepository.getModulesFromLocal())
           .thenAnswer((_) async => []);
       when(() => mockModulesRepository.incrementalSyncModulesFromApi('token'))
@@ -287,7 +288,7 @@ void main() {
   group('syncSites', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result =
           await suppressOutput(() => repository.syncSites('token'));
@@ -297,7 +298,7 @@ void main() {
 
     test('delegates to sitesRepository', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       final expectedResult = SyncResult.success(
         itemsProcessed: 10,
         itemsAdded: 5,
@@ -323,7 +324,7 @@ void main() {
   group('syncSiteGroups', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result =
           await suppressOutput(() => repository.syncSiteGroups('token'));
@@ -333,7 +334,7 @@ void main() {
 
     test('delegates to sitesRepository', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       final expectedResult = SyncResult.success(
         itemsProcessed: 3,
         itemsAdded: 1,
@@ -359,7 +360,7 @@ void main() {
   group('syncObservers', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result =
           await suppressOutput(() => repository.syncObservers('token'));
@@ -369,7 +370,7 @@ void main() {
 
     test('returns success (stub implementation)', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockGlobalDatabase.getLastSyncDate('observers'))
           .thenAnswer((_) async => null);
       when(() => mockGlobalDatabase.updateLastSyncDate('observers', any()))
@@ -387,31 +388,31 @@ void main() {
     test('delegates to syncNomenclaturesAndDatasets', () async {
       // syncNomenclatures simply calls syncNomenclaturesAndDatasets
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result =
           await suppressOutput(() => repository.syncNomenclatures('token'));
 
       expect(result.success, false);
-      expect(result.errorMessage, contains('Pas de connexion Internet'));
+      expect(result.errorMessage, contains('Aucun réseau'));
     });
   });
 
   group('syncTaxons', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result =
           await suppressOutput(() => repository.syncTaxons('token'));
 
       expect(result.success, false);
-      expect(result.errorMessage, contains('Pas de connexion Internet'));
+      expect(result.errorMessage, contains('Aucun réseau'));
     });
 
     test('returns success with 0 items when no downloaded modules', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockModulesRepository.getModulesFromLocal())
           .thenAnswer((_) async => []);
 

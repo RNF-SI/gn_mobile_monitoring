@@ -1,13 +1,29 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/data/data_module.dart';
-import 'package:gn_mobile_monitoring/data/repository/composite_sync_repository_impl.dart';
-import 'package:gn_mobile_monitoring/data/repository/downstream_sync_repository_impl.dart';
-import 'package:gn_mobile_monitoring/data/repository/upstream_sync_repository_impl.dart';
-import 'package:gn_mobile_monitoring/domain/repository/downstream_sync_repository.dart';
-import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
-import 'package:gn_mobile_monitoring/domain/repository/upstream_sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/check_app_update_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/check_app_update_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_app_version_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_app_version_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/install_app_update_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/install_app_update_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/ping_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/ping_server_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_site_groups_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_site_groups_to_server_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_visits_to_server_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/sync_visits_to_server_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_unsynced_module_ids_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_unsynced_module_ids_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_site_ids_with_unsynced_visits_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_site_ids_with_unsynced_visits_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_site_group_ids_with_unsynced_visits_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_site_group_ids_with_unsynced_visits_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_visit_stats_for_module_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_visit_stats_for_module_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_observation_count_by_visit_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_observation_count_by_visit_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/save_site_complement_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/save_site_complement_use_case_impl.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/clear_api_url_from_local_storage_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/clear_token_from_local_storage_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/clear_token_from_local_storage_use_case_impl.dart';
@@ -170,6 +186,9 @@ final deleteLocalMonitoringDatabaseUseCaseProvider =
 final loginUseCaseProvider = Provider<LoginUseCase>(
     (ref) => LoginUseCaseImpl(ref.watch(authenticationRepositoryProvider)));
 
+final pingServerUseCaseProvider = Provider<PingServerUseCase>((ref) =>
+    PingServerUseCaseImpl(ref.watch(serverReachabilityRepositoryProvider)));
+
 final getIsLoggedInFromLocalStorageUseCaseProvider =
     Provider<GetIsLoggedInFromLocalStorageUseCase>((ref) =>
         GetIsLoggedInFromLocalStorageUseCaseImpl(
@@ -237,11 +256,21 @@ final clearApiUrlFromLocalStorageUseCaseProvider =
             ref.watch(localStorageProvider)));
 
 final checkAppUpdateUseCaseProvider = Provider<CheckAppUpdateUseCase>(
-    (ref) => CheckAppUpdateUseCaseImpl(ref.watch(appUpdateRepositoryProvider)));
+    (ref) => CheckAppUpdateUseCaseImpl(
+          ref.watch(appUpdateRepositoryProvider),
+          ref.watch(appInfoServiceProvider),
+        ));
+
+final getAppVersionUseCaseProvider = Provider<GetAppVersionUseCase>(
+    (ref) => GetAppVersionUseCaseImpl(ref.watch(appInfoServiceProvider)));
 
 final downloadAppUpdateUseCaseProvider = Provider<DownloadAppUpdateUseCase>(
     (ref) =>
         DownloadAppUpdateUseCaseImpl(ref.watch(appUpdateRepositoryProvider)));
+
+final installAppUpdateUseCaseProvider = Provider<InstallAppUpdateUseCase>(
+    (ref) =>
+        InstallAppUpdateUseCaseImpl(ref.watch(appUpdateRepositoryProvider)));
 
 final getDismissedAppVersionUseCaseProvider =
     Provider<GetDismissedAppVersionUseCase>((ref) =>
@@ -291,44 +320,6 @@ final incrementalSyncSiteGroupsUseCaseProvider =
     Provider<IncrementalSyncSiteGroupsUseCase>(
   (ref) => IncrementalSyncSiteGroupsUseCaseImpl(
     ref.watch(sitesRepositoryProvider),
-  ),
-);
-
-// Fournisseur pour le repository de synchronisation descendante (serveur vers appareil)
-final downstreamSyncRepositoryProvider = Provider<DownstreamSyncRepository>(
-  (ref) => DownstreamSyncRepositoryImpl(
-    ref.watch(globalApiProvider),
-    ref.watch(taxonApiProvider),
-    ref.watch(globalDatabaseProvider),
-    ref.watch(nomenclatureDatabaseProvider),
-    ref.watch(datasetsDatabaseProvider),
-    ref.watch(taxonDatabaseProvider),
-    modulesRepository: ref.watch(modulesRepositoryProvider),
-    sitesRepository: ref.watch(sitesRepositoryProvider),
-    visitesDatabase: ref.watch(visitDatabaseProvider),
-    observationsDatabase: ref.watch(observationsDatabaseProvider),
-  ),
-);
-
-// Fournisseur pour le repository de synchronisation ascendante (appareil vers serveur)
-final upstreamSyncRepositoryProvider = Provider<UpstreamSyncRepository>(
-  (ref) => UpstreamSyncRepositoryImpl(
-    ref.watch(globalApiProvider),
-    ref.watch(globalDatabaseProvider),
-    ref.watch(moduleDatabaseProvider),
-    visitRepository: ref.watch(visitRepositoryProvider),
-    observationsRepository: ref.watch(observationsRepositoryProvider),
-    observationDetailsRepository:
-        ref.watch(observationDetailsRepositoryImplProvider),
-    sitesRepository: ref.watch(sitesRepositoryProvider),
-  ),
-);
-
-// Fournisseur pour le repository de synchronisation composite (façade)
-final syncRepositoryProvider = Provider<SyncRepository>(
-  (ref) => CompositeSyncRepositoryImpl(
-    downstreamRepo: ref.watch(downstreamSyncRepositoryProvider),
-    upstreamRepo: ref.watch(upstreamSyncRepositoryProvider),
   ),
 );
 
@@ -398,28 +389,28 @@ final deleteObservationUseCaseProvider = Provider<DeleteObservationUseCase>(
 
 // Sites use cases
 final createSiteUseCaseProvider = Provider<CreateSiteUseCase>(
-  (ref) => CreateSiteUseCaseImpl(ref.watch(siteDatabaseProvider)),
+  (ref) => CreateSiteUseCaseImpl(ref.watch(sitesRepositoryProvider)),
 );
 
 final updateSiteUseCaseProvider = Provider<UpdateSiteUseCase>(
-  (ref) => UpdateSiteUseCaseImpl(ref.watch(siteDatabaseProvider)),
+  (ref) => UpdateSiteUseCaseImpl(ref.watch(sitesRepositoryProvider)),
 );
 
 final deleteSiteUseCaseProvider = Provider<DeleteSiteUseCase>(
-  (ref) => DeleteSiteUseCaseImpl(ref.watch(siteDatabaseProvider)),
+  (ref) => DeleteSiteUseCaseImpl(ref.watch(sitesRepositoryProvider)),
 );
 
 // Sites Group use cases
 final createSiteGroupUseCaseProvider = Provider<CreateSiteGroupUseCase>(
-  (ref) => CreateSiteGroupUseCaseImpl(ref.watch(siteDatabaseProvider)),
+  (ref) => CreateSiteGroupUseCaseImpl(ref.watch(sitesRepositoryProvider)),
 );
 
 final updateSiteGroupUseCaseProvider = Provider<UpdateSiteGroupUseCase>(
-  (ref) => UpdateSiteGroupUseCaseImpl(ref.watch(siteDatabaseProvider)),
+  (ref) => UpdateSiteGroupUseCaseImpl(ref.watch(sitesRepositoryProvider)),
 );
 
 final deleteSiteGroupUseCaseProvider = Provider<DeleteSiteGroupUseCase>(
-  (ref) => DeleteSiteGroupUseCaseImpl(ref.watch(siteDatabaseProvider)),
+  (ref) => DeleteSiteGroupUseCaseImpl(ref.watch(sitesRepositoryProvider)),
 );
 
 
@@ -557,9 +548,23 @@ final getDatasetsForModuleUseCaseProvider =
   ),
 );
 
-// Provider pour la synchronisation complète
+// Téléversement (appareil vers serveur), dans l'ordre : groupes de sites,
+// sites, puis visites avec leurs observations
+final syncSiteGroupsToServerUseCaseProvider =
+    Provider<SyncSiteGroupsToServerUseCase>(
+  (ref) => SyncSiteGroupsToServerUseCaseImpl(
+    ref.watch(upstreamSyncRepositoryProvider),
+  ),
+);
+
 final syncSitesToServerUseCaseProvider = Provider<SyncSitesToServerUseCase>(
   (ref) => SyncSitesToServerUseCaseImpl(
+    ref.watch(upstreamSyncRepositoryProvider),
+  ),
+);
+
+final syncVisitsToServerUseCaseProvider = Provider<SyncVisitsToServerUseCase>(
+  (ref) => SyncVisitsToServerUseCaseImpl(
     ref.watch(upstreamSyncRepositoryProvider),
   ),
 );
@@ -596,7 +601,7 @@ final getSiteGroupByIdUseCaseProvider = Provider<GetSiteGroupsByIdUseCase>(
 final createSiteWithRelationsUseCaseProvider = Provider<CreateSiteWithRelationsUseCase>(
   (ref) => CreateSiteWithRelationsUseCaseImpl(
     ref.watch(createSiteUseCaseProvider),
-    ref.watch(siteDatabaseProvider),
+    ref.watch(sitesRepositoryProvider),
   ),
 );
 
@@ -604,7 +609,7 @@ final createSiteWithRelationsUseCaseProvider = Provider<CreateSiteWithRelationsU
 final createSiteGroupWithRelationsUseCaseProvider = Provider<CreateSiteGroupWithRelationsUseCase>(
   (ref) => CreateSiteGroupWithRelationsUseCaseImpl(
     ref.watch(createSiteGroupUseCaseProvider),
-    ref.watch(siteDatabaseProvider),
+    ref.watch(sitesRepositoryProvider),
   ),
 );
 
@@ -624,15 +629,56 @@ final loadMapFeaturesUseCaseProvider = Provider<LoadMapFeaturesUseCase>(
 
 // Provider pour charger les couches de tuiles
 final loadMapTileLayersUseCaseProvider = Provider<LoadMapTileLayersUseCase>(
-  (ref) => const LoadMapTileLayersUseCaseImpl(),
+  (ref) => LoadMapTileLayersUseCaseImpl(ref.watch(mapLayersRepositoryProvider)),
 );
 
 // Provider pour récupérer la position utilisateur
 final getUserLocationUseCaseProvider = Provider<GetUserLocationUseCase>(
-  (ref) => const GetUserLocationUseCaseImpl(),
+  (ref) => GetUserLocationUseCaseImpl(ref.watch(locationServiceProvider)),
 );
 
 // Provider pour trouver une feature à un point donné
 final findFeatureAtPointUseCaseProvider = Provider<FindFeatureAtPointUseCase>(
   (ref) => FindFeatureAtPointUseCaseImpl(ref.watch(mapGeometryServiceProvider)),
+);
+
+// ============================================================================
+// Saisies non téléversées et statistiques locales (badges, colonnes des listes)
+// ============================================================================
+
+final getUnsyncedModuleIdsUseCaseProvider =
+    Provider<GetUnsyncedModuleIdsUseCase>(
+  (ref) => GetUnsyncedModuleIdsUseCaseImpl(
+    ref.watch(visitRepositoryProvider),
+    ref.watch(sitesRepositoryProvider),
+  ),
+);
+
+final getSiteIdsWithUnsyncedVisitsUseCaseProvider =
+    Provider<GetSiteIdsWithUnsyncedVisitsUseCase>(
+  (ref) =>
+      GetSiteIdsWithUnsyncedVisitsUseCaseImpl(ref.watch(visitRepositoryProvider)),
+);
+
+final getSiteGroupIdsWithUnsyncedVisitsUseCaseProvider =
+    Provider<GetSiteGroupIdsWithUnsyncedVisitsUseCase>(
+  (ref) => GetSiteGroupIdsWithUnsyncedVisitsUseCaseImpl(
+      ref.watch(visitRepositoryProvider)),
+);
+
+final getVisitStatsForModuleUseCaseProvider =
+    Provider<GetVisitStatsForModuleUseCase>(
+  (ref) =>
+      GetVisitStatsForModuleUseCaseImpl(ref.watch(visitRepositoryProvider)),
+);
+
+final getObservationCountByVisitUseCaseProvider =
+    Provider<GetObservationCountByVisitUseCase>(
+  (ref) =>
+      GetObservationCountByVisitUseCaseImpl(ref.watch(visitRepositoryProvider)),
+);
+
+// Complément d'un site (champs propres au protocole)
+final saveSiteComplementUseCaseProvider = Provider<SaveSiteComplementUseCase>(
+  (ref) => SaveSiteComplementUseCaseImpl(ref.watch(sitesRepositoryProvider)),
 );

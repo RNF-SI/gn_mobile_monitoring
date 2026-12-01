@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gn_mobile_monitoring/core/errors/app_logger.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
@@ -54,12 +55,12 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
 
   /// Vérifie la connectivité
   @override
-  Future<bool> checkConnectivity() async {
+  Future<ServerPingResult> checkConnectivity() async {
     try {
       return await _globalApi.checkConnectivity();
     } catch (e) {
       debugPrint('Erreur lors de la vérification de la connectivité: $e');
-      return false;
+      return ServerPingResult(ServerPingStatus.unexpectedError, detail: '$e');
     }
   }
 
@@ -91,10 +92,10 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
   Future<SyncResult> syncConfiguration(String token) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 
@@ -150,10 +151,10 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
       {DateTime? lastSync}) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 
@@ -399,10 +400,10 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
   Future<SyncResult> syncObservers(String token, {DateTime? lastSync}) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 
@@ -437,10 +438,10 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
           'syncTaxons - Début de la synchronisation des taxons (page-par-page)');
 
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 
@@ -698,10 +699,10 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
   Future<SyncResult> syncModules(String token, {DateTime? lastSync}) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 
@@ -751,10 +752,10 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
   Future<SyncResult> syncSites(String token, {DateTime? lastSync}) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 
@@ -788,10 +789,10 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
   Future<SyncResult> syncSiteGroups(String token, {DateTime? lastSync}) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 

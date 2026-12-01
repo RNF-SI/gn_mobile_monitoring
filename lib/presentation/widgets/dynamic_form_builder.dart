@@ -92,6 +92,10 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
   /// Utilisé pour résoudre objForm.controls.xxx.dirty dans les règles de changement
   final Set<String> _dirtyFields = <String>{};
 
+  /// Valeurs à l'ouverture (ou après `resetForm`), présélections comprises :
+  /// sert à savoir si l'utilisateur a modifié le formulaire.
+  Map<String, dynamic> _baselineValues = {};
+
   /// Returns the onSubmit callback from the widget
   Function(Map<String, dynamic>)? get onSubmit => widget.onSubmit;
 
@@ -133,6 +137,7 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
     _criticalFields = _getAllCriticalFields();
 
     _initControllers();
+    _baselineValues = _copyValues(_formValues);
 
     // Précharger les nomenclatures nécessaires pour ce formulaire
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -162,6 +167,7 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
       final current = _formValues[fieldName];
       if (current == null || current == 0) {
         _formValues[fieldName] = userId;
+        _baselineValues[fieldName] = userId;
         changed = true;
       }
     }
@@ -468,14 +474,77 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
     }
   }
 
+  /// Vrai si une valeur diffère de celles de l'ouverture : la page demande
+  /// alors confirmation avant de quitter sans enregistrer.
+  bool get hasUnsavedChanges {
+    final keys = {..._formValues.keys, ..._baselineValues.keys};
+    return keys.any(
+        (key) => !_sameValue(_formValues[key], _baselineValues[key]));
+  }
+
+  static Map<String, dynamic> _copyValues(Map<String, dynamic> values) =>
+      values.map((key, value) => MapEntry(key, _copyValue(value)));
+
+  static dynamic _copyValue(dynamic value) {
+    if (value is Map) {
+      return value.map((k, v) => MapEntry(k, _copyValue(v)));
+    }
+    if (value is List) return value.map(_copyValue).toList();
+    return value;
+  }
+
+  /// Égalité de valeurs de formulaire : vide, `null` et liste vide se valent.
+  static bool _sameValue(dynamic a, dynamic b) {
+    bool isEmpty(dynamic v) =>
+        v == null || (v is String && v.isEmpty) || (v is Iterable && v.isEmpty);
+    if (isEmpty(a) || isEmpty(b)) return isEmpty(a) && isEmpty(b);
+    if (a is Map && b is Map) {
+      final keys = {...a.keys, ...b.keys};
+      return keys.every((k) => _sameValue(a[k], b[k]));
+    }
+    if (a is List && b is List) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (!_sameValue(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    return a.toString() == b.toString();
+  }
+
+  /// Prépare la saisie suivante en mode enchaînement, comme `resetObjForm`
+  /// du module web : seuls les champs `keep` de la config sont repris, puis
+  /// les présélections de l'ouverture sont reposées (valeurs fixes des champs
+  /// cachés, `value`, utilisateur connecté, jeu de données unique).
   void resetForm() {
+    final kept = <String, dynamic>{
+      for (final name in widget.objectConfig.keep ?? const <String>[])
+        if (_formValues[name] != null) name: _formValues[name],
+    };
+
     _formKey.currentState?.reset();
-    _formValues.clear();
-    _committedKeyValues.clear();
-    _textControllers.forEach((key, controller) {
-      controller.clear();
-    });
+    _formValues
+      ..clear()
+      ..addAll(kept);
+    _userClearedFields.clear();
+    _dirtyFields.clear();
+    _fieldsSetByChangeRules.clear();
+    _initializeFixedHiddenValues();
+
+    // Les anciens contrôleurs sont encore attachés aux champs affichés :
+    // ils ne sont libérés qu'après la reconstruction.
+    final oldControllers = _textControllers.values.toList();
+    _textControllers = {};
+    _initControllers();
+    _committedKeyValues = Map<String, dynamic>.from(_formValues);
+    _baselineValues = _copyValues(_formValues);
     setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final controller in oldControllers) {
+        controller.dispose();
+      }
+    });
+    _initializeCurrentUserFields();
 
     // Remonter en haut du formulaire après réinitialisation
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -529,6 +598,42 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
 
   bool validate() {
     return _formKey.currentState?.validate() ?? false;
+  }
+
+  /// Après un échec de [validate] : fait défiler jusqu'au premier champ en
+  /// erreur et rend les libellés des champs en erreur, dans l'ordre affiché.
+  List<String> revealInvalidFields() {
+    final labels = <String>[];
+    Element? first;
+    void visit(Element element) {
+      if (element is StatefulElement) {
+        final state = element.state;
+        if (state is FormFieldState && state.hasError) {
+          first ??= element;
+          final fieldName = element
+              .findAncestorWidgetOfExactType<_FieldAnchor>()
+              ?.fieldName;
+          if (fieldName != null) {
+            final label =
+                (_unifiedSchema[fieldName]?['attribut_label'] ?? fieldName)
+                    .toString();
+            if (!labels.contains(label)) labels.add(label);
+          }
+        }
+      }
+      element.visitChildren(visit);
+    }
+
+    (context as Element).visitChildren(visit);
+    if (first != null) {
+      Scrollable.ensureVisible(
+        first!,
+        alignment: 0.2,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+    return labels;
   }
 
   Map<String, dynamic> getFormValues() {
@@ -989,8 +1094,10 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ...allFields
-                    .map((field) => _buildField(field.key, field.value)),
+                ...allFields.map((field) => _FieldAnchor(
+                      fieldName: field.key,
+                      child: _buildField(field.key, field.value),
+                    )),
                 // Note: Pour utiliser la version asynchrone, il faudrait utiliser un FutureBuilder par champ,
                 // ce qui complexifierait le code. Nous gardons la version synchrone pour le moment.
                 // À terme, on pourrait envisager de retravailler cette partie pour utiliser la version asynchrone.
@@ -1371,6 +1478,24 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
   /// Retourne `null` si la borne ne peut être résolue, ce qui désactive la
   /// contrainte côté validator au lieu de lever une exception runtime
   /// (problème observé : le bouton "Valider" ne réagissait plus).
+  /// Lit la saisie d'un champ nombre (#225) : virgule acceptée, entier
+  /// gardé en `int`, décimal en `double` ; `null` si illisible.
+  @visibleForTesting
+  static num? parseNumberInput(String raw) {
+    final number = num.tryParse(raw.trim().replaceAll(',', '.'));
+    if (number == null || !number.isFinite) return null;
+    if (number is int || number.abs() >= 1e15) return number;
+    return number == number.truncateToDouble() ? number.toInt() : number;
+  }
+
+  /// Règle `step` du web (PnX-SI/GeoNature#4478) : `(valeur - min) % step`
+  /// nul à une tolérance près, base 0 sans `min`.
+  @visibleForTesting
+  static bool isMultipleOfStep(num value, num step, num? min) {
+    final remainder = ((value - (min ?? 0)) % step).abs();
+    return remainder < 1e-9 || step - remainder < 1e-9;
+  }
+
   num? _resolveNumericBound(dynamic raw) {
     if (raw == null) return null;
     if (raw is num) return raw;
@@ -1396,6 +1521,7 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
   Widget _buildNumberField(String fieldName, String label, bool required,
       Map<String, dynamic> validations,
       {String? description}) {
+    final num? step = validations['step'] as num?;
     _textControllers[fieldName] ??= TextEditingController(
       text: _formValues[fieldName]?.toString() ??
           (validations['default'] != null
@@ -1436,7 +1562,12 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
             decoration: const InputDecoration(
               border: OutlineInputBorder(),
             ),
-            keyboardType: TextInputType.number,
+            // Signe moins pour les températures ; séparateur décimal sauf
+            // si `step` impose des entiers.
+            keyboardType: TextInputType.numberWithOptions(
+              decimal: step == null || step is! int,
+              signed: true,
+            ),
             validator: (value) {
               // Ne pas valider les champs cachés
               if (_isFieldCurrentlyHidden(fieldName)) {
@@ -1446,9 +1577,16 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
                 return 'Ce champ est requis';
               }
               if (value != null && value.isNotEmpty) {
-                final number = int.tryParse(value);
+                final number = parseNumberInput(value);
                 if (number == null) {
                   return 'Veuillez entrer un nombre valide';
+                }
+                if (step != null &&
+                    !isMultipleOfStep(number, step,
+                        _resolveNumericBound(validations['min']))) {
+                  return step == 1
+                      ? 'Veuillez entrer un nombre entier'
+                      : 'La valeur doit être un multiple de $step';
                 }
                 final minVal = _resolveNumericBound(validations['min']);
                 if (minVal != null && number < minVal) {
@@ -1462,7 +1600,7 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
               return null;
             },
             onChanged: (value) {
-              final parsedValue = int.tryParse(value);
+              final parsedValue = parseNumberInput(value);
               updateFormValue(fieldName, parsedValue ?? (value.isEmpty ? null : value));
             },
             onEditingComplete: () => _commitTextFieldKey(fieldName),
@@ -2556,6 +2694,7 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
                   if (mounted) {
                     setState(() {
                       _formValues[fieldName] = datasets.first.id;
+                      _baselineValues[fieldName] = datasets.first.id;
                     });
                   }
                 });
@@ -2751,4 +2890,16 @@ class _AutocompleteFieldState extends State<_AutocompleteField> {
       onSelected: widget.onSelected,
     );
   }
+}
+
+/// Repère le nom du champ autour de son widget, pour retrouver le libellé
+/// d'un champ en erreur ([DynamicFormBuilderState.revealInvalidFields]).
+class _FieldAnchor extends StatelessWidget {
+  final String fieldName;
+  final Widget child;
+
+  const _FieldAnchor({required this.fieldName, required this.child});
+
+  @override
+  Widget build(BuildContext context) => child;
 }
