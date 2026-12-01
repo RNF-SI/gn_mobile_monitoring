@@ -4,9 +4,9 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 
 > 💡 Pour la documentation technique détaillée des expressions JavaScript (`hidden`, `required`, règles `change`), voir [JAVASCRIPT_EXPRESSIONS.md](JAVASCRIPT_EXPRESSIONS.md)
 
-## 🆕 Dernières Améliorations (Septembre 2026 — `v1.1.1+3`)
+## 🆕 Dernières Améliorations (Décembre 2026 — `v1.3.0+5`)
 
-### Depuis `v1.2.0` (non encore publié dans une release)
+### `v1.3.0`
 - ✅ **Recherche de taxons affichée comme sur le web** : chaque résultat donne le nom valide, le rang et le code (`Triturus alpestris = Ichthyosaura alpestris (Laurenti, 1768) - [ES - 121]`), les synonymes ne sont plus indiscernables.
 - ✅ **Listes de nomenclatures restreintes comme sur le web** : `filters` (datalist) et `cd_nomenclatures` (widget nomenclature) sont appliqués. Exemple : le stade de vie de POPAmphibien ne propose plus que les 6 stades du protocole au lieu de toute la nomenclature STADE_VIE.
 
