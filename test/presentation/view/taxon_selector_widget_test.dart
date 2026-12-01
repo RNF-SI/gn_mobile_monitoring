@@ -121,9 +121,9 @@ void main() {
       // Assert
       expect(find.text('Suggestions:'), findsOneWidget);
       expect(find.byType(ChoiceChip), findsNWidgets(2));
-      expect(find.text('Taxon1 = Taxon de test 1 - [1]', findRichText: true),
+      expect(find.textContaining('Taxon1 = Taxon de test 1 - [1]', findRichText: true),
           findsOneWidget);
-      expect(find.text('Taxon2 = Taxon de test 2 - [2]', findRichText: true),
+      expect(find.textContaining('Taxon2 = Taxon de test 2 - [2]', findRichText: true),
           findsOneWidget);
     });
     
@@ -236,7 +236,7 @@ void main() {
       
       // Trouver et taper sur le premier résultat de recherche
       await tester.tap(
-          find.text('Taxon1 = Taxon de test 1 - [1]', findRichText: true));
+          find.textContaining('Taxon1 = Taxon de test 1 - [1]', findRichText: true));
       await tester.pumpAndSettle();
       
       // Assert
@@ -264,15 +264,23 @@ void main() {
       // chaque ligne donne le nom valide, le rang et le code.
       const synonym = 'Ichthyosaura alpestris apuanus = '
           'Ichthyosaura alpestris apuana (Bonaparte, 1839) - [SSES - 1017213]';
-      expect(find.text(synonym, findRichText: true), findsOneWidget);
-      expect(
-          find.text(
-              'Ichthyosaura alpestris apuana = '
-              'Ichthyosaura alpestris apuana (Bonaparte, 1839) - [SSES - 699558]',
-              findRichText: true),
-          findsOneWidget);
+      expect(find.textContaining(synonym, findRichText: true), findsOneWidget);
+      const valid = 'Ichthyosaura alpestris apuana = '
+          'Ichthyosaura alpestris apuana (Bonaparte, 1839) - [SSES - 699558]';
+      expect(find.textContaining(valid, findRichText: true), findsOneWidget);
 
-      await tester.tap(find.text(synonym, findRichText: true));
+      // Pastille de statut : « synonyme » (orange) ou « valide » (verte)
+      Finder badgeOf(String line, String status) => find.descendant(
+          of: find.ancestor(
+              of: find.textContaining(line, findRichText: true),
+              matching: find.byType(ListTile)),
+          matching: find.byKey(Key('taxon-badge-$status')));
+      expect(badgeOf(synonym, 'synonyme'), findsOneWidget);
+      expect(badgeOf(synonym, 'valide'), findsNothing);
+      expect(badgeOf(valid, 'valide'), findsOneWidget);
+      expect(badgeOf(valid, 'synonyme'), findsNothing);
+
+      await tester.tap(find.textContaining(synonym, findRichText: true));
       await tester.pumpAndSettle();
 
       expect(saved, 1017213);
