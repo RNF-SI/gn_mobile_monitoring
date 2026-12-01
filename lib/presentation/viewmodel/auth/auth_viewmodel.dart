@@ -179,6 +179,8 @@ class AuthenticationViewModel extends StateNotifier<loadingState.State<User>> {
     switch (result.status) {
       case ServerPingStatus.reachable:
         return 'Serveur joignable (HTTP ${result.statusCode}).';
+      case ServerPingStatus.noNetwork:
+        return 'Aucun réseau sur le téléphone.';
       case ServerPingStatus.timeout:
         return 'Délai dépassé : le serveur ne répond pas.';
       case ServerPingStatus.connectionError:

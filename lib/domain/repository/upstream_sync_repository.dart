@@ -1,9 +1,10 @@
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 
 /// Repository pour la synchronisation des données de l'appareil vers le serveur (envoi)
 abstract class UpstreamSyncRepository {
   /// Vérifie la connectivité avec le serveur
-  Future<bool> checkConnectivity();
+  Future<ServerPingResult> checkConnectivity();
 
   /// Récupère la date de dernière synchronisation
   Future<DateTime?> getLastSyncDate(String entityType);

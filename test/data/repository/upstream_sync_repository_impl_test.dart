@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/data/repository/upstream_sync_repository_impl.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_visit.dart';
@@ -77,11 +78,11 @@ void main() {
   group('checkConnectivity', () {
     test('returns true when API is reachable', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
 
       final result = await repository.checkConnectivity();
 
-      expect(result, true);
+      expect(result.reachable, true);
     });
 
     test('returns false when API throws', () async {
@@ -91,7 +92,7 @@ void main() {
       final result =
           await suppressOutput(() => repository.checkConnectivity());
 
-      expect(result, false);
+      expect(result.reachable, false);
     });
   });
 
@@ -146,18 +147,18 @@ void main() {
   group('syncVisitsToServer', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result = await suppressOutput(
           () => repository.syncVisitsToServer('token', 'MOD_TEST'));
 
       expect(result.success, false);
-      expect(result.errorMessage, contains('Pas de connexion Internet'));
+      expect(result.errorMessage, contains('Aucun réseau'));
     });
 
     test('returns success with 0 items when no visits', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockVisitRepository.getVisitsByModuleCode('MOD_TEST'))
           .thenAnswer((_) async => []);
       when(() => mockGlobalDatabase.updateLastSyncDate(
@@ -174,7 +175,7 @@ void main() {
 
     test('creates new visit via POST when serverVisitId is null', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
 
       const visitEntity = BaseVisit(
         idBaseVisit: 1,
@@ -221,7 +222,7 @@ void main() {
 
     test('skips visit with missing idDataset', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
 
       const visitEntity = BaseVisit(
         idBaseVisit: 1,
@@ -251,7 +252,7 @@ void main() {
         'met à jour via PATCH une visite déjà envoyée (serverVisitId connu), '
         'avec l\'ID serveur de son site local', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
 
       const visit = BaseVisit(
         idBaseVisit: 2,
@@ -305,7 +306,7 @@ void main() {
     test('n\'envoie pas une visite rattachée à un site local non téléversé',
         () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
 
       const visit = BaseVisit(
         idBaseVisit: 3,
@@ -342,19 +343,19 @@ void main() {
   group('syncObservationsToServer', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result = await suppressOutput(() =>
           repository.syncObservationsToServer('token', 'MOD_TEST', 1,
               serverVisitId: 100));
 
       expect(result.success, false);
-      expect(result.errorMessage, contains('Pas de connexion Internet'));
+      expect(result.errorMessage, contains('Aucun réseau'));
     });
 
     test('returns success with 0 items when no observations', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockObservationsRepository.getObservationsByVisitId(1))
           .thenAnswer((_) async => []);
 
@@ -368,7 +369,7 @@ void main() {
 
     test('creates new observation via POST', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
 
       final observation = const Observation(
         idObservation: 1,
@@ -405,7 +406,7 @@ void main() {
   group('syncObservationDetailsToServer', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result = await suppressOutput(() =>
           repository.syncObservationDetailsToServer('token', 'MOD_TEST', 1,
@@ -416,7 +417,7 @@ void main() {
 
     test('returns success with 0 items when no details', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockObservationDetailsRepository
               .getObservationDetailsByObservationId(1))
           .thenAnswer((_) async => []);
@@ -431,7 +432,7 @@ void main() {
 
     test('sends detail to server', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
 
       final detail = const ObservationDetail(
         idObservationDetail: 1,
@@ -462,18 +463,18 @@ void main() {
   group('syncSitesToServer', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result = await suppressOutput(
           () => repository.syncSitesToServer('token', 'MOD_TEST'));
 
       expect(result.success, false);
-      expect(result.errorMessage, contains('Pas de connexion Internet'));
+      expect(result.errorMessage, contains('Aucun réseau'));
     });
 
     test('returns success when no local sites', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockModulesDatabase.getModuleByCode('MOD_TEST'))
           .thenAnswer((_) async => const Module(
               id: 1, moduleLabel: 'Test', moduleCode: 'MOD_TEST'));
@@ -493,7 +494,7 @@ void main() {
 
   test('syncSitesToServer : un site déjà envoyé n\'est jamais renvoyé (#211)',
       () async {
-    when(() => mockGlobalApi.checkConnectivity()).thenAnswer((_) async => true);
+    when(() => mockGlobalApi.checkConnectivity()).thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
     when(() => mockModulesDatabase.getModuleByCode('MOD_TEST')).thenAnswer(
         (_) async =>
             const Module(id: 1, moduleLabel: 'Test', moduleCode: 'MOD_TEST'));
@@ -520,7 +521,7 @@ void main() {
   test(
       'syncSitesToServer : un site sans type n\'hérite pas de tous les types '
       'd\'un module qui en a plusieurs (#215)', () async {
-    when(() => mockGlobalApi.checkConnectivity()).thenAnswer((_) async => true);
+    when(() => mockGlobalApi.checkConnectivity()).thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
     when(() => mockModulesDatabase.getModuleByCode('MOD_TEST')).thenAnswer(
         (_) async =>
             const Module(id: 1, moduleLabel: 'Test', moduleCode: 'MOD_TEST'));
@@ -556,18 +557,18 @@ void main() {
   group('syncSiteGroupsToServer', () {
     test('returns failure when not connected', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => false);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
 
       final result = await suppressOutput(
           () => repository.syncSiteGroupsToServer('token', 'MOD_TEST'));
 
       expect(result.success, false);
-      expect(result.errorMessage, contains('Pas de connexion Internet'));
+      expect(result.errorMessage, contains('Aucun réseau'));
     });
 
     test('returns success when no local site groups', () async {
       when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockModulesDatabase.getModuleByCode('MOD_TEST'))
           .thenAnswer((_) async => const Module(
               id: 1, moduleLabel: 'Test', moduleCode: 'MOD_TEST'));

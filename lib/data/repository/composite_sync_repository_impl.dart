@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 import 'package:gn_mobile_monitoring/domain/repository/downstream_sync_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/sync_repository.dart';
@@ -18,7 +19,7 @@ class CompositeSyncRepositoryImpl implements SyncRepository {
   // ===== Méthodes communes =====
   
   @override
-  Future<bool> checkConnectivity() {
+  Future<ServerPingResult> checkConnectivity() {
     // On utilise l'implémentation downstream par défaut
     return _downstreamRepo.checkConnectivity();
   }

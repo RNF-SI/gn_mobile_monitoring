@@ -9,6 +9,7 @@ import 'package:gn_mobile_monitoring/data/datasource/implementation/api/base_api
 import 'package:gn_mobile_monitoring/data/datasource/implementation/api/monitoring_routes.dart';
 import 'package:gn_mobile_monitoring/data/datasource/implementation/api/observation_details_api_impl.dart';
 import 'package:gn_mobile_monitoring/data/datasource/implementation/api/observations_api_impl.dart';
+import 'package:gn_mobile_monitoring/data/datasource/implementation/api/server_ping_mapper.dart';
 import 'package:gn_mobile_monitoring/data/datasource/implementation/api/sites_api_impl.dart';
 import 'package:gn_mobile_monitoring/data/datasource/implementation/api/visits_api_impl.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/api/global_api.dart';
@@ -23,6 +24,7 @@ import 'package:gn_mobile_monitoring/domain/model/base_visit.dart';
 import 'package:gn_mobile_monitoring/domain/model/observation.dart';
 import 'package:gn_mobile_monitoring/domain/model/observation_detail.dart';
 import 'package:gn_mobile_monitoring/domain/model/site_group.dart';
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 
 class GlobalApiImpl extends BaseApi implements GlobalApi {
@@ -451,35 +453,50 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
   }
 
   @override
-  Future<bool> checkConnectivity() async {
+  Future<ServerPingResult> checkConnectivity() async {
     try {
       // Vérifier la connectivité réseau
       final connectivityResults = await _connectivity.checkConnectivity();
       if (connectivityResults.contains(ConnectivityResult.none) ||
           connectivityResults.isEmpty) {
-        return false;
+        return const ServerPingResult(ServerPingStatus.noNetwork);
       }
 
-      // Utiliser l'endpoint des types de sites pour vérifier si le serveur est accessible
-      final response = await dio.get(
+      // Utiliser l'endpoint des types de sites pour vérifier si le serveur est
+      // accessible. Délais courts, connexion comprise (60 s par défaut).
+      const timeout = Duration(seconds: 5);
+      final response = await createDio(
+        connectTimeout: timeout,
+        sendTimeout: timeout,
+        receiveTimeout: timeout,
+      ).get(
         '/monitorings/sites/types',
         options: Options(
           // Sans cet en-tête, une route `login_required` redirige (302) vers
           // la page de connexion du frontend au lieu de répondre 401.
           headers: {'Accept': 'application/json'},
           validateStatus: (status) => true,
-          sendTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 5),
+          sendTimeout: timeout,
+          receiveTimeout: timeout,
         ),
       );
 
-      // 401/403 : serveur joignable, la route exige une session
-      // (refonte de monitoring, gn_module_monitoring#748).
-      final status = response.statusCode;
-      return status == 200 || status == 401 || status == 403;
+      // Toute réponse HTTP prouve que le serveur répond. Un code d'erreur
+      // (401/403 de la refonte de monitoring, gn_module_monitoring#748, 500,
+      // redirection d'une passerelle d'authentification…) n'est pas un
+      // problème de réseau : la requête de synchronisation qui suit le
+      // remontera avec son vrai code au lieu d'un « pas de connexion ».
+      return ServerPingResult(ServerPingStatus.reachable,
+          statusCode: response.statusCode);
+    } on DioException catch (e) {
+      final result = serverPingResultFromDioException(e);
+      AppLogger().w('Test de connectivité : ${result.unreachableMessage}',
+          tag: 'sync');
+      return result;
     } catch (e) {
-      // En cas d'erreur, on considère que le serveur n'est pas accessible
-      return false;
+      AppLogger().w('Test de connectivité en échec : $e', tag: 'sync');
+      return ServerPingResult(ServerPingStatus.unexpectedError,
+          detail: '$e');
     }
   }
 
@@ -491,7 +508,7 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
   }) async {
     try {
       // Vérifier la connectivité
-      if (!await checkConnectivity()) {
+      if (!(await checkConnectivity()).reachable) {
         throw NetworkException('Aucune connexion réseau disponible');
       }
 
@@ -605,7 +622,7 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
       String token, List<String> moduleCodes) async {
     try {
       // Vérifier la connectivité
-      if (!await checkConnectivity()) {
+      if (!(await checkConnectivity()).reachable) {
         throw NetworkException('Aucune connexion réseau disponible');
       }
 
