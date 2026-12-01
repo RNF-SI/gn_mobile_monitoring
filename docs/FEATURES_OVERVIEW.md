@@ -4,7 +4,10 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 
 > 💡 Pour la documentation technique détaillée des expressions JavaScript (`hidden`, `required`, règles `change`), voir [JAVASCRIPT_EXPRESSIONS.md](JAVASCRIPT_EXPRESSIONS.md)
 
-## 🆕 Dernières Améliorations (Décembre 2026 — `v1.3.0+5`)
+## 🆕 Dernières Améliorations (Décembre 2026 — `v1.3.1+6`)
+
+### `v1.3.1`
+- ✅ **Recherche de taxons** : pastille « valide » (verte, nom en gras) ou « synonyme » (orange, nom en gris) devant chaque résultat ; liste des résultats plus haute.
 
 ### `v1.3.0`
 - ✅ **Recherche de taxons affichée comme sur le web** : chaque résultat donne le nom valide, le rang et le code (`Triturus alpestris = Ichthyosaura alpestris (Laurenti, 1768) - [ES - 121]`), les synonymes ne sont plus indiscernables.

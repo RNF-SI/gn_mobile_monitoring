@@ -2,7 +2,7 @@
 
 Ce document liste les versions de l'app mobile publiées officiellement, avec les informations nécessaires au déploiement côté serveur GeoNature.
 
-> 💡 **Tu cherches juste la valeur à saisir dans le champ « Code de version » de l'admin GeoNature ?** Elle est publiée pour chaque release dans la section [Versions](#versions) ci-dessous (colonne **Code de version**). Pour la dernière release `v1.3.0`, c'est `5`.
+> 💡 **Tu cherches juste la valeur à saisir dans le champ « Code de version » de l'admin GeoNature ?** Elle est publiée pour chaque release dans la section [Versions](#versions) ci-dessous (colonne **Code de version**). Pour la dernière release `v1.3.1`, c'est `6`.
 
 ## Comment utiliser ce document
 
@@ -15,6 +15,18 @@ Chaque entrée décrit une release :
 - **Module `gn_module_monitoring`** : version minimale du module serveur. Vérifiée automatiquement par l'app avant chaque téléchargement de module.
 
 ## Versions
+
+### v1.3.1
+
+- **Date** : 2026-12-01
+- **Code de version** : `6`
+- **GeoNature core** : 2.17.x et refonte du module monitoring (GeoNature 2.18)
+- **Module `gn_module_monitoring`** : ≥ 1.2.6
+- **Tag Git** : [`v1.3.1-geonature-2.17-2.18`](https://github.com/RNF-SI/gn_mobile_monitoring/releases/tag/v1.3.1-geonature-2.17-2.18)
+- **APK** : `monitoring-v1.3.1-geonature-2.17-2.18.apk`
+- **Nom du paquet** : `org.reserves_naturelles.monitoring` (inchangé)
+
+Mise à jour de la v1.3.0 (même paquet, même signature). Recherche de taxons : pastille « valide » (verte) ou « synonyme » (orange) devant chaque résultat, liste des résultats plus haute. Voir les [notes de release](https://github.com/RNF-SI/gn_mobile_monitoring/releases/tag/v1.3.1-geonature-2.17-2.18).
 
 ### v1.3.0
 
