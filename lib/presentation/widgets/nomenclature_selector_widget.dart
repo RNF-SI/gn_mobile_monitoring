@@ -109,10 +109,18 @@ class NomenclatureSelectorWidget extends ConsumerWidget {
           }
         }
 
-        for (final nomenclature in nomenclatures) {
-          final label = nomenclature.labelFr ??
-              nomenclature.labelDefault ??
-              nomenclature.cdNomenclature;
+        // Liste restreinte par la config du champ (`filters`,
+        // `cd_nomenclatures`), en gardant la valeur déjà saisie.
+        final selectedCd = cdNomenclature;
+        final proposed = FormConfigParser.restrictNomenclatures(
+          fieldConfig,
+          nomenclatures,
+          keep: (n) =>
+              n.cdNomenclature == selectedCd || n.id == nomenclatureId,
+        );
+
+        for (final nomenclature in proposed) {
+          final label = FormConfigParser.nomenclatureLabel(nomenclature);
 
           items.add(DropdownMenuItem<String>(
             value: nomenclature.cdNomenclature,
@@ -132,8 +140,9 @@ class NomenclatureSelectorWidget extends ConsumerWidget {
           // Un code absent des nomenclatures téléchargées (valeur par défaut
           // de la config, donnée ancienne) ferait échouer le DropdownButton :
           // on laisse alors le champ vide.
-          initialValue:
-              nomenclatureMap.containsKey(cdNomenclature) ? cdNomenclature : null,
+          initialValue: proposed.any((n) => n.cdNomenclature == cdNomenclature)
+              ? cdNomenclature
+              : null,
           items: items,
           onChanged: (value) {
             if (value == null) {

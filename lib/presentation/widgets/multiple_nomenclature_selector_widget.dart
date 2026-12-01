@@ -76,7 +76,14 @@ class _MultipleNomenclatureSelectorWidgetState
     final nomenclaturesAsync = ref.watch(nomenclaturesByTypeProvider(typeCode));
 
     return nomenclaturesAsync.when(
-      data: (nomenclatures) {
+      data: (allNomenclatures) {
+        // Liste restreinte par la config du champ (`filters`,
+        // `cd_nomenclatures`), en gardant les valeurs déjà cochées.
+        final nomenclatures = FormConfigParser.restrictNomenclatures(
+          widget.fieldConfig,
+          allNomenclatures,
+          keep: (n) => _selectedIds.contains(n.id),
+        );
         if (nomenclatures.isEmpty) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 13.0),
@@ -183,9 +190,8 @@ class _MultipleNomenclatureSelectorWidgetState
                     // de descendre dans la page une fois ce champ saisi.
                     Column(
                       children: nomenclatures.map((nomenclature) {
-                        final label = nomenclature.labelFr ??
-                            nomenclature.labelDefault ??
-                            nomenclature.cdNomenclature;
+                        final label =
+                            FormConfigParser.nomenclatureLabel(nomenclature);
                         final isSelected =
                             _selectedIds.contains(nomenclature.id);
 
