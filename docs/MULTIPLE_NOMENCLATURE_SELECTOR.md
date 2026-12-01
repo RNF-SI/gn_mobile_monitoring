@@ -442,7 +442,7 @@ Protocoles utilisant une nomenclature multiple sur un champ `id_nomenclature_*` 
 
 1. **« Requis » non bloquant** : le widget n'est pas un `FormField`. `DynamicFormBuilder.validate()` (qui appelle `_formKey.currentState.validate()`, l.423) ne vérifie donc pas qu'une sélection a été faite. Un formulaire dont le champ multiple est requis mais vide peut être enregistré, et seul le bandeau rouge avertit l'utilisateur.
 
-2. **Filtres de nomenclatures ignorés** : ni ce widget ni le widget simple n'appliquent de filtre de config (`cd_nomenclatures`, `filters`…). Toutes les nomenclatures du type sont proposées.
+2. **Filtres de nomenclatures** : ce widget et le widget simple restreignent la liste comme le web, avec `filters` (widget datalist, dans l'ordre du filtre) ou `cd_nomenclatures` (widget nomenclature), via `FormConfigParser.restrictNomenclatures`. Une valeur déjà cochée hors de la liste reste proposée.
 
 3. **Valeurs initiales** : une `Map` sans `id` est ignorée, et une liste en valeur par défaut (`value` dans la config) aussi.
 
@@ -463,12 +463,11 @@ Protocoles utilisant une nomenclature multiple sur un champ `id_nomenclature_*` 
 ## Améliorations futures
 
 1. **Validation bloquante** : envelopper le widget dans un `FormField<List<int>>` pour que `validate()` refuse une liste vide quand le champ est requis
-2. **Filtres** : prendre en charge `cd_nomenclatures` / `filters` de la config
-3. **Recherche/filtrage** : champ de recherche pour les longues listes
-4. **Sélection groupée** : bouton « Tout sélectionner »
-5. **Compteur plus détaillé** : « 2/10 sélectionnés »
-6. **Mode compact** : afficher les sélections sous forme de chips
-7. **Nettoyage** : mutualiser `nomenclaturesByTypeProvider`, puis utiliser ou supprimer `MultipleNomenclatureDisplayWidget`
+2. **Recherche/filtrage** : champ de recherche pour les longues listes
+3. **Sélection groupée** : bouton « Tout sélectionner »
+4. **Compteur plus détaillé** : « 2/10 sélectionnés »
+5. **Mode compact** : afficher les sélections sous forme de chips
+6. **Nettoyage** : mutualiser `nomenclaturesByTypeProvider`, puis utiliser ou supprimer `MultipleNomenclatureDisplayWidget`
 
 ## Références
 

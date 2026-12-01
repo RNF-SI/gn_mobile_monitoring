@@ -6,7 +6,10 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 
 ## 🆕 Dernières Améliorations (Septembre 2026 — `v1.1.1+3`)
 
-### Depuis `v1.1.1` (non encore publié dans une release)
+### Depuis `v1.2.0` (non encore publié dans une release)
+- ✅ **Listes de nomenclatures restreintes comme sur le web** : `filters` (datalist) et `cd_nomenclatures` (widget nomenclature) sont appliqués. Exemple : le stade de vie de POPAmphibien ne propose plus que les 6 stades du protocole au lieu de toute la nomenclature STADE_VIE.
+
+### Depuis `v1.1.1`
 - ✅ **Correctifs des formulaires (audit septembre 2026)**, vérifiés contre le module web 1.3.0 et les configurations réelles de [protocoles_suivi](https://github.com/PnX-SI/protocoles_suivi) (voir [Bugs corrigés](#bugs-corrigés-audit-septembre-2026)) :
   - nouvel **interpréteur JavaScript** pour `hidden`, `required` et les règles `change` : parenthèses, `!( … )`, `'2' == 2`, comparaisons avec un champ vide, `includes()`, arithmétique… donnent le même résultat que sur le web ;
   - enregistrement des visites avec une nomenclature simple (erreur « `_Map` is not a subtype of `num?` », module blaireautière) ;
@@ -277,7 +280,12 @@ ou avec API :
 - ✅ Type de nomenclature déduit de `code_nomenclature_type`, sinon de l'`api` (`nomenclatures/nomenclature/<TYPE>`)
 - ✅ Libellé affiché : `label_fr` → `label_default` → `cd_nomenclature` (`keyLabel` / `keyValue` / `data_path` sont ignorés)
 - ✅ Valeur envoyée au serveur : `id_nomenclature` (entier)
-- ❌ `filters` (ex. `{"cd_nomenclature": ["Co", "Es"]}`) **non appliqué** : toutes les valeurs du type sont proposées
+- ✅ Liste restreinte comme sur le web (GeoNature 2.17) :
+  - widget `datalist` + `filters` (ex. `{"cd_nomenclature": ["Co", "Es"]}`, ou sur `label_fr`, `label_default`, `mnemonique`…) : seules les valeurs listées sont proposées, **dans l'ordre du filtre** ;
+  - widget `nomenclature` + `cd_nomenclatures` (ex. `["0", "1", "2", "3"]`) : seuls ces codes sont proposés ; `filters` n'y est pas lu, pas plus que sur le web ;
+  - une valeur déjà enregistrée qui sort de la liste reste proposée en fin de liste, pour ne pas l'effacer en modifiant une donnée ancienne ;
+  - écarts avec le web : un code répété dans `filters` n'apparaît qu'une fois ; avec `cd_nomenclatures`, le web trie par `label_default`, le mobile garde l'ordre de la liste téléchargée ;
+  - libellés affichés identiques au web sur 50 des 51 champs restreints de protocoles_suivi (le 51ᵉ, RHOMEOFlore, utilise un type de nomenclature propre au protocole, absent du serveur de test) : voir [`scripts/protocoles_audit`](../scripts/protocoles_audit/README.md).
 
 **Sélection multiple** (checkboxes) :
 ```json
@@ -377,7 +385,7 @@ Comportement réel (tout champ nommé `observers`, quel que soit son `type_widge
 | `"type_widget": "multiselect"` (+ `values`) | DatalistField multiple | Cases à cocher, valeur : liste des `value` cochées |
 | `"type_widget": "radio"` | RadioButton | Choix unique, valeurs scalaires |
 | `"type_widget": "bool_checkbox"` / `"checkbox"` | Checkbox | Valeur booléenne, `false` par défaut |
-| `"type_widget": "nomenclature"` (ou `type_util`/`api` nomenclature) | NomenclatureSelector | Simple (dropdown) ou `multiple` / `multi_select` (cases à cocher) ; `filters` ignoré |
+| `"type_widget": "nomenclature"` (ou `type_util`/`api` nomenclature) | NomenclatureSelector | Simple (dropdown) ou `multiple` / `multi_select` (cases à cocher) ; liste restreinte par `filters` (datalist) ou `cd_nomenclatures` (nomenclature) |
 | `"type_widget": "taxonomy"` (ou `type_util: "taxonomy"`) | TaxonSelector | Recherche hors-ligne, sélection simple |
 | `"type_widget": "observers"` (ou champ nommé `observers`) | ObserverField | Auto-rempli avec l'utilisateur connecté, non éditable (chips retirables en édition) |
 | `"type_widget": "datalist"` + `"type_util": "user"` (`multiple: false`) | CurrentUserField | Auto-rempli avec l'utilisateur connecté (chrome partagé avec ObserverField) |
@@ -513,7 +521,7 @@ Les 289 expressions `hidden`/`required` (28 modules) de [PnX-SI/protocoles_suivi
 
 ### Configuration GeoNature partiellement lue
 - ⚠️ **Champs `generic`** : `required` y est converti en booléen (une expression devient `false`) et `value`, `min`, `max`, `description`, `code_nomenclature_type`, `filters` n'y sont pas repris dans le schéma du formulaire — seuls les champs `specific` les exploitent (exception : `id_list` et `value` des champs taxonomiques).
-- ❌ **Attributs ignorés** : `default` (volontairement, comme sur le web), `definition` (pas d'infobulle), `filters`, `keyValue` / `keyLabel` / `data_path` / `application`, `designStyle`, `nullDefault`.
+- ❌ **Attributs ignorés** : `default` (volontairement, comme sur le web), `definition` (pas d'infobulle), `filters` hors nomenclatures (listes de valeurs fixes, habitats), `keyValue` / `keyLabel` / `data_path` / `application`, `designStyle`, `nullDefault`.
 - ℹ️ **Type de site** (`id_nomenclature_type_site` masqué avec `value`, présent dans presque tous les modules) : géré par le champ `types_site` du formulaire de site (premier type du module par défaut), et non par la valeur fixe.
 - ⚠️ **`meta` dans les expressions** : `meta.nomenclatures` et `meta.bChainInput` sont fournis ; `meta.parents` est partiel, `meta.dataset` et `meta.id_role` sont absents.
 - ⚠️ **`__MODULE.CD_NOM`**, `__MODULE.TYPES_SITE` et `__MODULE.IDS_TYPE_SITE` ne sont pas substitués (les autres variables `__MODULE.*` le sont).
