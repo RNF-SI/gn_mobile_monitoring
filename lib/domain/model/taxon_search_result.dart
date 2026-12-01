@@ -33,6 +33,12 @@ class TaxonSearchResult {
     ];
   }
 
+  /// Ligne d'un synonyme : nom scientifique qui n'est pas le nom valide
+  /// (`cd_nom != cd_ref`). Une ligne vernaculaire est toujours celle du taxon
+  /// valide.
+  bool get isSynonym =>
+      !isVernacular && taxon.cdNom != (taxon.cdRef ?? taxon.cdNom);
+
   /// Nom valide avec auteur (affiché en italique, comme sur le web).
   String get validName => taxon.nomValide ?? taxon.nomComplet;
 

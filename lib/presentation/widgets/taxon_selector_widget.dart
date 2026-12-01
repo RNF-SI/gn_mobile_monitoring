@@ -244,12 +244,25 @@ class _TaxonSelectorWidgetState extends ConsumerState<TaxonSelectorWidget> {
   String _selectedLabel(Taxon taxon) => taxon.nomValide ?? taxon.nomComplet;
 
   /// Ligne de résultat au format web : `nom = nom valide - [rang - code]`,
-  /// nom valide en italique.
+  /// nom valide en italique, précédée d'une pastille « valide » (verte) ou
+  /// « synonyme » (orange) : couleur et texte, pour distinguer les deux
+  /// lignes d'un même taxon d'un coup d'œil, au soleil comme sans couleurs.
   Widget _resultLabel(TaxonSearchResult result, {double? fontSize}) {
-    final style = TextStyle(fontSize: fontSize);
+    final synonym = result.isSynonym;
     return Text.rich(
-      TextSpan(style: style, children: [
-        TextSpan(text: '${result.name} = '),
+      TextSpan(style: TextStyle(fontSize: fontSize), children: [
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: _StatusBadge(synonym: synonym),
+        ),
+        const TextSpan(text: ' '),
+        TextSpan(
+          text: result.name,
+          style: synonym
+              ? TextStyle(color: Colors.grey.shade700)
+              : const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        const TextSpan(text: ' = '),
         TextSpan(
           text: result.validName,
           style: const TextStyle(fontStyle: FontStyle.italic),
@@ -379,7 +392,10 @@ class _TaxonSelectorWidgetState extends ConsumerState<TaxonSelectorWidget> {
           Container(
             key: const Key('taxon-search-results'),
             margin: const EdgeInsets.only(top: 4),
-            constraints: const BoxConstraints(maxHeight: 150),
+            // Lignes longues (nom = nom valide - [rang - code]) : assez de
+            // hauteur pour comparer synonymes et nom valide.
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.4),
             decoration: BoxDecoration(
               border: Border.all(color: Colors.grey.shade300),
               borderRadius: BorderRadius.circular(4),
@@ -457,6 +473,32 @@ class _TaxonSelectorWidgetState extends ConsumerState<TaxonSelectorWidget> {
             error: (_, __) => const SizedBox.shrink(),
           ),
       ],
+    );
+  }
+}
+
+/// Pastille du statut d'une ligne de recherche de taxon.
+class _StatusBadge extends StatelessWidget {
+  final bool synonym;
+
+  const _StatusBadge({required this.synonym});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = synonym ? Colors.orange.shade800 : Colors.green.shade700;
+    return Container(
+      key: Key(synonym ? 'taxon-badge-synonyme' : 'taxon-badge-valide'),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        synonym ? 'synonyme' : 'valide',
+        style: TextStyle(
+            fontSize: 10, fontWeight: FontWeight.bold, color: color),
+      ),
     );
   }
 }

@@ -243,6 +243,7 @@ Valeur stockée au format `HH:MM`.
 - ✅ Suggestions (chips) issues de la liste taxonomique quand le champ est vide
 - ✅ **Résultats affichés comme sur le web** (autocomplétion TaxHub) : `nom trouvé = nom valide - [rang - code]`, nom valide (avec auteur) en italique. Un synonyme se distingue ainsi du nom valide, même quand ils partagent le nom vernaculaire (ex. `Ichthyosaura alpestris apuanus = Ichthyosaura alpestris apuana (Bonaparte, 1839) - [SSES - 1017213]`) :
   - une ligne par nom scientifique (synonymes compris, code `cd_nom`) et une ligne vernaculaire pour le seul taxon valide (code `cd_ref`) ;
+  - pastille de statut devant chaque ligne : « valide » (verte, nom en gras) ou « synonyme » (orange, nom en gris), propre au mobile ; la liste occupe jusqu'à 40 % de la hauteur de l'écran ;
   - recherche sans accents ni casse sur toute la ligne (un synonyme se trouve aussi par son nom valide ou par son code), tri par pertinence (trigrammes, comme `similarity()` de PostgreSQL) puis noms valides d'abord, 20 lignes au plus ;
   - une fois le taxon choisi, le champ affiche son nom valide avec auteur ; le code enregistré reste le `cd_nom` de la ligne choisie ;
   - `taxonomy_display_field_name` ne s'applique plus à la recherche (le web ne l'y utilise pas) ;

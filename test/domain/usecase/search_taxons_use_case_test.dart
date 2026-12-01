@@ -56,6 +56,20 @@ void main() {
     expect(_lines(results).toSet(), hasLength(results.length));
   });
 
+  test('statut de chaque ligne : synonyme ou nom valide', () async {
+    final results = await useCase.execute('apuan', idListe: 1);
+    final synonyms = {
+      for (final r in results)
+        if (r.isSynonym) r.taxon.cdNom
+    };
+
+    // Seul 699558 est le nom valide ; la ligne vernaculaire est aussi la sienne.
+    expect(synonyms, {1017213, 129, 852322, 699556});
+    expect(
+        results.where((r) => !r.isSynonym).map((r) => r.taxon.cdNom).toSet(),
+        {699558});
+  });
+
   test('nom vernaculaire : une seule ligne, celle du taxon valide', () async {
     final results = await useCase.execute('Triton alpestre', idListe: 1);
 
