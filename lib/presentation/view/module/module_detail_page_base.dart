@@ -94,12 +94,16 @@ class _ModuleBreadcrumbWithDescriptionState
                 color: Theme.of(context).colorScheme.secondary,
               ),
               const SizedBox(width: 4),
-              Text(
-                _showDetails ? 'Masquer les détails' : 'Afficher les détails',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.secondary,
-                  fontWeight: FontWeight.w500,
+              Flexible(
+                child: Text(
+                  _showDetails
+                      ? 'Masquer les détails'
+                      : 'Afficher les détails',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.secondary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -842,12 +846,19 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     // breadcrumb dépliable (« Afficher les détails ») ; on ne réserve donc
     // pas un Expanded au-dessus du tableau, qui restait vide en pratique et
     // mangeait ~40% de la hauteur (retour Camille v1.1.0).
+    // Les listes (groupes, sites) emportent le fil d'Ariane dans leur
+    // défilement : fixe, il ne laissait que la moitié d'un petit écran à la
+    // liste des sites (#245).
+    final hasList = !_isInitialLoading &&
+        !_isNotConfigured &&
+        (isMixedMode || hasSiteGroups || childContent != null);
+
     return Scaffold(
       appBar: buildAppBar(),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          buildBreadcrumb(),
+          if (!hasList) buildBreadcrumb(),
           // Pendant `loadCompleteModule` (récup module + sites depuis la DB),
           // _childrenTypes est vide → l'ancien build retombait sur
           // buildBaseContent (juste les propriétés) sans feedback visuel : sur
@@ -872,31 +883,40 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
             Expanded(child: _buildNotConfiguredCard())
           else if (isMixedMode)
             Expanded(
-              child: Column(
-                children: [
-                  buildTabBar(
-                    tabController: _tabController!,
-                    tabs: _childrenTypes
-                        .map((t) => _buildTabLabel(t))
-                        .toList(),
-                  ),
-                  Expanded(
-                    child: TabBarView(
-                      controller: _tabController!,
-                      children: _childrenTypes.map((t) {
-                        if (t == 'sites_group') return _buildGroupsTab();
-                        if (t == 'site') return _buildSitesTab();
-                        return const SizedBox.shrink();
-                      }).toList(),
+              // Les onglets restent fixes : on doit pouvoir en changer.
+              child: _withScrollingHeader(
+                body: Column(
+                  children: [
+                    buildTabBar(
+                      tabController: _tabController!,
+                      tabs: _childrenTypes
+                          .map((t) => _buildTabLabel(t))
+                          .toList(),
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: TabBarView(
+                        controller: _tabController!,
+                        children: _childrenTypes.map((t) {
+                          if (t == 'sites_group') return _buildGroupsTab();
+                          if (t == 'site') return _buildSitesTab();
+                          return const SizedBox.shrink();
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             )
           else if (hasSiteGroups)
-            Expanded(child: _buildGroupsTab())
+            Expanded(child: _withScrollingHeader(body: _buildGroupsTab()))
           else if (childContent != null)
-            Expanded(child: childContent)
+            Expanded(
+              // Un seul onglet (« Sites ») : il défile lui aussi.
+              child: _withScrollingHeader(
+                extraHeader: _buildSitesOnlyHeader(),
+                body: _buildSitesOnlyBody(),
+              ),
+            )
           else
             Expanded(child: buildBaseContent()),
         ],
@@ -908,6 +928,20 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
           : hasSiteGroups
               ? _buildGroupsMapButton()
               : (hasSite ? _buildSitesMapButton() : null),
+    );
+  }
+
+  /// Place le fil d'Ariane (et [extraHeader]) dans le même défilement que la
+  /// liste de [body] : il sort de l'écran quand on descend et revient dès
+  /// qu'on remonte.
+  Widget _withScrollingHeader({required Widget body, Widget? extraHeader}) {
+    return NestedScrollView(
+      floatHeaderSlivers: true,
+      headerSliverBuilder: (context, innerBoxIsScrolled) => [
+        SliverToBoxAdapter(child: buildBreadcrumb()),
+        if (extraHeader != null) SliverToBoxAdapter(child: extraHeader),
+      ],
+      body: body,
     );
   }
 
@@ -971,6 +1005,17 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
 
     return Column(
       children: [
+        _buildSitesOnlyHeader(),
+        Expanded(child: _buildSitesOnlyBody()),
+      ],
+    );
+  }
+
+  /// En-tête d'un module sans groupes : message de chargement et onglet.
+  Widget _buildSitesOnlyHeader() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         // Message d'information si le module est en cours de configuration
         if (_isInitialLoading ||
             (!_configurationLoaded &&
@@ -1013,16 +1058,15 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
             if (_childrenTypes.contains('site')) _buildTabLabel('site'),
           ],
         ),
+      ],
+    );
+  }
 
-        // Tab Views
-        Expanded(
-          child: TabBarView(
-            controller: _tabController!,
-            children: [
-              if (_childrenTypes.contains('site')) _buildSitesTab(),
-            ],
-          ),
-        ),
+  Widget _buildSitesOnlyBody() {
+    return TabBarView(
+      controller: _tabController!,
+      children: [
+        if (_childrenTypes.contains('site')) _buildSitesTab(),
       ],
     );
   }
@@ -1557,6 +1601,7 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     }
 
     return ListView.builder(
+      padding: _listPaddingUnderMapButton,
       itemCount: sortedGroups.length,
       itemBuilder: (context, index) {
         final group = sortedGroups[index];
@@ -2540,6 +2585,10 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
   /// thread, parfois jusqu'à l'ANR quand un second rebuild de la table
   /// arrivait (stats de visites). `ListView.builder` ne construit que les
   /// items visibles, l'ouverture est quasi-instantanée même à 5000+ sites.
+  /// Marge sous les listes : le dernier élément passe au-dessus du bouton
+  /// carte flottant au lieu d'être recouvert (#245).
+  static const _listPaddingUnderMapButton = EdgeInsets.only(bottom: 88);
+
   Widget _buildSitesTab() {
     final module = _updatedModule ?? widget.moduleInfo.module;
     final siteConfig = module.complement?.configuration?.site;
@@ -2624,6 +2673,9 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
                   ),
                 )
               : ListView.builder(
+                  padding: _listPaddingUnderMapButton,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   itemCount: _displayedSites.length,
                   itemBuilder: (context, index) {
                     final site = _displayedSites[index] as BaseSite;
