@@ -85,3 +85,4 @@ Tag figeant l'état du code avant la bascule `develop` vers la compat GeoNature 
    - Nom de l'asset APK : `monitoring-v<X.Y.Z>-geonature-<M.m>.apk`
    - Rappel du code de version dans la description.
 4. Communiquer aux admins GeoNature le nouveau code de version à saisir côté admin.
+5. Vérifier à la main, sur téléphone, avec l'APK de la release : en mode avion, « Mettre à jour les données » doit échouer avec « Aucun réseau : le téléphone n'est connecté ni au Wi-Fi ni aux données mobiles. » ; mode avion coupé, la même mise à jour doit réussir. La détection du réseau du téléphone est le seul maillon de la vérification de connexion que les tests automatiques simulent (le reste est couvert par `global_api_connectivity_real_network_test.dart`).

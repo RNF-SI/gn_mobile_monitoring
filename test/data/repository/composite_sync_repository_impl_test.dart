@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/data/repository/composite_sync_repository_impl.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 import 'package:mocktail/mocktail.dart';
@@ -29,11 +30,11 @@ void main() {
   group('Downstream delegation', () {
     test('checkConnectivity delegates to downstream', () async {
       when(() => mockDownstream.checkConnectivity())
-          .thenAnswer((_) async => true);
+          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
 
       final result = await repository.checkConnectivity();
 
-      expect(result, true);
+      expect(result.reachable, true);
       verify(() => mockDownstream.checkConnectivity()).called(1);
     });
 

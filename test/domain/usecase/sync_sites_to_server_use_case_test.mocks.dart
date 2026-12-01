@@ -3,13 +3,15 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i3;
+import 'dart:async' as _i4;
 
-import 'package:gn_mobile_monitoring/domain/model/sync_result.dart' as _i4;
-import 'package:gn_mobile_monitoring/domain/repository/upstream_sync_repository.dart'
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart'
     as _i2;
+import 'package:gn_mobile_monitoring/domain/model/sync_result.dart' as _i5;
+import 'package:gn_mobile_monitoring/domain/repository/upstream_sync_repository.dart'
+    as _i3;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i5;
+import 'package:mockito/src/dummies.dart' as _i6;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -26,58 +28,69 @@ import 'package:mockito/src/dummies.dart' as _i5;
 // ignore_for_file: subtype_of_sealed_class
 // ignore_for_file: invalid_use_of_internal_member
 
+class _FakeServerPingResult_0 extends _i1.SmartFake
+    implements _i2.ServerPingResult {
+  _FakeServerPingResult_0(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [UpstreamSyncRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockUpstreamSyncRepository extends _i1.Mock
-    implements _i2.UpstreamSyncRepository {
+    implements _i3.UpstreamSyncRepository {
   MockUpstreamSyncRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Future<bool> checkConnectivity() =>
+  _i4.Future<_i2.ServerPingResult> checkConnectivity() =>
       (super.noSuchMethod(
             Invocation.method(#checkConnectivity, []),
-            returnValue: _i3.Future<bool>.value(false),
+            returnValue: _i4.Future<_i2.ServerPingResult>.value(
+              _FakeServerPingResult_0(
+                this,
+                Invocation.method(#checkConnectivity, []),
+              ),
+            ),
           )
-          as _i3.Future<bool>);
+          as _i4.Future<_i2.ServerPingResult>);
 
   @override
-  _i3.Future<DateTime?> getLastSyncDate(String? entityType) =>
+  _i4.Future<DateTime?> getLastSyncDate(String? entityType) =>
       (super.noSuchMethod(
             Invocation.method(#getLastSyncDate, [entityType]),
-            returnValue: _i3.Future<DateTime?>.value(),
+            returnValue: _i4.Future<DateTime?>.value(),
           )
-          as _i3.Future<DateTime?>);
+          as _i4.Future<DateTime?>);
 
   @override
-  _i3.Future<void> updateLastSyncDate(String? entityType, DateTime? syncDate) =>
+  _i4.Future<void> updateLastSyncDate(String? entityType, DateTime? syncDate) =>
       (super.noSuchMethod(
             Invocation.method(#updateLastSyncDate, [entityType, syncDate]),
-            returnValue: _i3.Future<void>.value(),
-            returnValueForMissingStub: _i3.Future<void>.value(),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
           )
-          as _i3.Future<void>);
+          as _i4.Future<void>);
 
   @override
-  _i3.Future<_i4.SyncResult> syncVisitsToServer(
+  _i4.Future<_i5.SyncResult> syncVisitsToServer(
     String? token,
     String? moduleCode,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#syncVisitsToServer, [token, moduleCode]),
-            returnValue: _i3.Future<_i4.SyncResult>.value(
-              _i5.dummyValue<_i4.SyncResult>(
+            returnValue: _i4.Future<_i5.SyncResult>.value(
+              _i6.dummyValue<_i5.SyncResult>(
                 this,
                 Invocation.method(#syncVisitsToServer, [token, moduleCode]),
               ),
             ),
           )
-          as _i3.Future<_i4.SyncResult>);
+          as _i4.Future<_i5.SyncResult>);
 
   @override
-  _i3.Future<_i4.SyncResult> syncObservationsToServer(
+  _i4.Future<_i5.SyncResult> syncObservationsToServer(
     String? token,
     String? moduleCode,
     int? visitId, {
@@ -89,8 +102,8 @@ class MockUpstreamSyncRepository extends _i1.Mock
               [token, moduleCode, visitId],
               {#serverVisitId: serverVisitId},
             ),
-            returnValue: _i3.Future<_i4.SyncResult>.value(
-              _i5.dummyValue<_i4.SyncResult>(
+            returnValue: _i4.Future<_i5.SyncResult>.value(
+              _i6.dummyValue<_i5.SyncResult>(
                 this,
                 Invocation.method(
                   #syncObservationsToServer,
@@ -100,10 +113,10 @@ class MockUpstreamSyncRepository extends _i1.Mock
               ),
             ),
           )
-          as _i3.Future<_i4.SyncResult>);
+          as _i4.Future<_i5.SyncResult>);
 
   @override
-  _i3.Future<_i4.SyncResult> syncObservationDetailsToServer(
+  _i4.Future<_i5.SyncResult> syncObservationDetailsToServer(
     String? token,
     String? moduleCode,
     int? observationId, {
@@ -115,8 +128,8 @@ class MockUpstreamSyncRepository extends _i1.Mock
               [token, moduleCode, observationId],
               {#serverObservationId: serverObservationId},
             ),
-            returnValue: _i3.Future<_i4.SyncResult>.value(
-              _i5.dummyValue<_i4.SyncResult>(
+            returnValue: _i4.Future<_i5.SyncResult>.value(
+              _i6.dummyValue<_i5.SyncResult>(
                 this,
                 Invocation.method(
                   #syncObservationDetailsToServer,
@@ -126,37 +139,37 @@ class MockUpstreamSyncRepository extends _i1.Mock
               ),
             ),
           )
-          as _i3.Future<_i4.SyncResult>);
+          as _i4.Future<_i5.SyncResult>);
 
   @override
-  _i3.Future<_i4.SyncResult> syncSitesToServer(
+  _i4.Future<_i5.SyncResult> syncSitesToServer(
     String? token,
     String? moduleCode,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#syncSitesToServer, [token, moduleCode]),
-            returnValue: _i3.Future<_i4.SyncResult>.value(
-              _i5.dummyValue<_i4.SyncResult>(
+            returnValue: _i4.Future<_i5.SyncResult>.value(
+              _i6.dummyValue<_i5.SyncResult>(
                 this,
                 Invocation.method(#syncSitesToServer, [token, moduleCode]),
               ),
             ),
           )
-          as _i3.Future<_i4.SyncResult>);
+          as _i4.Future<_i5.SyncResult>);
 
   @override
-  _i3.Future<_i4.SyncResult> syncSiteGroupsToServer(
+  _i4.Future<_i5.SyncResult> syncSiteGroupsToServer(
     String? token,
     String? moduleCode,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#syncSiteGroupsToServer, [token, moduleCode]),
-            returnValue: _i3.Future<_i4.SyncResult>.value(
-              _i5.dummyValue<_i4.SyncResult>(
+            returnValue: _i4.Future<_i5.SyncResult>.value(
+              _i6.dummyValue<_i5.SyncResult>(
                 this,
                 Invocation.method(#syncSiteGroupsToServer, [token, moduleCode]),
               ),
             ),
           )
-          as _i3.Future<_i4.SyncResult>);
+          as _i4.Future<_i5.SyncResult>);
 }

@@ -5,6 +5,7 @@ import 'package:gn_mobile_monitoring/domain/model/base_visit.dart';
 import 'package:gn_mobile_monitoring/domain/model/observation.dart';
 import 'package:gn_mobile_monitoring/domain/model/observation_detail.dart';
 import 'package:gn_mobile_monitoring/domain/model/site_group.dart';
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 
 abstract class GlobalApi {
@@ -44,8 +45,9 @@ abstract class GlobalApi {
 
   // Methods added for synchronization
 
-  /// Vérifie la connectivité avec le serveur
-  Future<bool> checkConnectivity();
+  /// Vérifie que le serveur répond ; en cas d'échec, le résultat en donne
+  /// la cause (pas de réseau, délai dépassé, connexion refusée…).
+  Future<ServerPingResult> checkConnectivity();
 
   /// Récupère les nomenclatures modifiées depuis la dernière synchronisation
   @Deprecated('Use syncNomenclaturesAndDatasets instead')

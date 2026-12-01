@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -47,12 +48,12 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
 
   /// Vérifie la connectivité avec le serveur
   @override
-  Future<bool> checkConnectivity() async {
+  Future<ServerPingResult> checkConnectivity() async {
     try {
       return await _globalApi.checkConnectivity();
     } catch (e) {
       debugPrint('Erreur lors de la vérification de la connectivité: $e');
-      return false;
+      return ServerPingResult(ServerPingStatus.unexpectedError, detail: '$e');
     }
   }
 
@@ -84,10 +85,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
   Future<SyncResult> syncVisitsToServer(String token, String moduleCode) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 
@@ -567,10 +568,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
       {int? serverVisitId}) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 
@@ -854,10 +855,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
       {int? serverObservationId}) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 
@@ -1100,10 +1101,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
   Future<SyncResult> syncSiteGroupsToServer(String token, String moduleCode) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 
@@ -1275,10 +1276,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
   Future<SyncResult> syncSitesToServer(String token, String moduleCode) async {
     try {
       // Vérifier la connectivité
-      final isConnected = await checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await checkConnectivity();
+      if (!connectivity.reachable) {
         return SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
       }
 

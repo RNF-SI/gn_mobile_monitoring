@@ -23,11 +23,11 @@ class IncrementalSyncAllUseCaseImpl implements IncrementalSyncAllUseCase {
 
     try {
       // Vérifier la connectivité
-      final isConnected = await _repository.checkConnectivity();
-      if (!isConnected) {
+      final connectivity = await _repository.checkConnectivity();
+      if (!connectivity.reachable) {
         // Si pas de connexion, retourner un résultat d'échec pour toutes les opérations
         final failureResult = SyncResult.failure(
-          errorMessage: 'Pas de connexion Internet',
+          errorMessage: connectivity.unreachableMessage,
         );
 
         return {
