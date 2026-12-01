@@ -7,6 +7,7 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 ## 🆕 Dernières Améliorations (Septembre 2026 — `v1.1.1+3`)
 
 ### Depuis `v1.2.0` (non encore publié dans une release)
+- ✅ **Recherche de taxons affichée comme sur le web** : chaque résultat donne le nom valide, le rang et le code (`Triturus alpestris = Ichthyosaura alpestris (Laurenti, 1768) - [ES - 121]`), les synonymes ne sont plus indiscernables.
 - ✅ **Listes de nomenclatures restreintes comme sur le web** : `filters` (datalist) et `cd_nomenclatures` (widget nomenclature) sont appliqués. Exemple : le stade de vie de POPAmphibien ne propose plus que les 6 stades du protocole au lieu de toute la nomenclature STADE_VIE.
 
 ### Depuis `v1.1.1`
@@ -240,6 +241,13 @@ Valeur stockée au format `HH:MM`.
 ```
 - ✅ Recherche hors-ligne dans les taxons téléchargés (à partir de 3 caractères), filtrée par la liste du champ (`id_list` ou `api: "taxref/allnamebylist/<id>"`) sinon par `__MODULE.ID_LIST_TAXONOMY`
 - ✅ Suggestions (chips) issues de la liste taxonomique quand le champ est vide
+- ✅ **Résultats affichés comme sur le web** (autocomplétion TaxHub) : `nom trouvé = nom valide - [rang - code]`, nom valide (avec auteur) en italique. Un synonyme se distingue ainsi du nom valide, même quand ils partagent le nom vernaculaire (ex. `Ichthyosaura alpestris apuanus = Ichthyosaura alpestris apuana (Bonaparte, 1839) - [SSES - 1017213]`) :
+  - une ligne par nom scientifique (synonymes compris, code `cd_nom`) et une ligne vernaculaire pour le seul taxon valide (code `cd_ref`) ;
+  - recherche sans accents ni casse sur toute la ligne (un synonyme se trouve aussi par son nom valide ou par son code), tri par pertinence (trigrammes, comme `similarity()` de PostgreSQL) puis noms valides d'abord, 20 lignes au plus ;
+  - une fois le taxon choisi, le champ affiche son nom valide avec auteur ; le code enregistré reste le `cd_nom` de la ligne choisie ;
+  - `taxonomy_display_field_name` ne s'applique plus à la recherche (le web ne l'y utilise pas) ;
+  - le rang n'est stocké qu'à partir de cette version : avant une nouvelle synchronisation des taxons, la ligne affiche `[code]` sans le rang ;
+  - lignes, pertinence et ordre identiques au web sur 29 recherches : voir [`scripts/protocoles_audit`](../scripts/protocoles_audit/README.md).
 - ✅ Valeur stockée : `cd_nom` (entier)
 - ❌ `multiple: true` non supporté (sélection d'un seul taxon)
 - ⚠️ En page de détail, seul le champ nommé `cd_nom` est résolu en nom de taxon ; un autre champ taxonomique affiche le `cd_nom` brut
@@ -386,7 +394,7 @@ Comportement réel (tout champ nommé `observers`, quel que soit son `type_widge
 | `"type_widget": "radio"` | RadioButton | Choix unique, valeurs scalaires |
 | `"type_widget": "bool_checkbox"` / `"checkbox"` | Checkbox | Valeur booléenne, `false` par défaut |
 | `"type_widget": "nomenclature"` (ou `type_util`/`api` nomenclature) | NomenclatureSelector | Simple (dropdown) ou `multiple` / `multi_select` (cases à cocher) ; liste restreinte par `filters` (datalist) ou `cd_nomenclatures` (nomenclature) |
-| `"type_widget": "taxonomy"` (ou `type_util: "taxonomy"`) | TaxonSelector | Recherche hors-ligne, sélection simple |
+| `"type_widget": "taxonomy"` (ou `type_util: "taxonomy"`) | TaxonSelector | Recherche hors-ligne, résultats au format web (`nom = nom valide - [rang - code]`), sélection simple |
 | `"type_widget": "observers"` (ou champ nommé `observers`) | ObserverField | Auto-rempli avec l'utilisateur connecté, non éditable (chips retirables en édition) |
 | `"type_widget": "datalist"` + `"type_util": "user"` (`multiple: false`) | CurrentUserField | Auto-rempli avec l'utilisateur connecté (chrome partagé avec ObserverField) |
 | `"type_widget": "dataset"` ou `"type_util": "dataset"` | DatasetSelector | Auto-sélection si un seul jeu de données |

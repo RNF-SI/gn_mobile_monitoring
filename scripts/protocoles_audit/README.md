@@ -11,6 +11,7 @@ Outils qui comparent l'évaluation des expressions `hidden` / `required` de l'ap
 | `extract_nomenclature_filters.py` | Relève les champs de nomenclature dont le protocole restreint la liste (`filters` sur un datalist, `cd_nomenclatures` sur un widget nomenclature) |
 | `web_nomenclature_lists.js` | Calcule la liste affichée par le web pour chacun de ces champs : exécute `getFilteredValues()` / `displayLabel()` du composant datalist de GeoNature (lus dans ses sources) sur les nomenclatures d'un vrai serveur, ou rejoue la requête du widget nomenclature |
 | `generate_nomenclature_filters_corpus.sh` | Enchaîne les deux et écrit `test/fixtures/nomenclature_filters_corpus.json` |
+| `generate_taxon_search_corpus.py` + `taxon_search_terms.txt` | Recherche de taxons du web (autocomplétion TaxHub) sur le GeoNature de test : lignes affichées, pertinence `similarity()` lue dans PostgreSQL et liste telle que l'app la télécharge ; écrit `test/fixtures/taxon_search_corpus.json` |
 | `analyse_configs.py` | Classe chaque protocole selon les champs que l'app ne gère pas encore (photos, observateurs multiples, habitats, listes d'utilisateurs, individus) ; sert à tenir à jour [`docs/MODULES_COMPATIBILITY.md`](../../docs/MODULES_COMPATIBILITY.md) |
 
 ## Utilisation
@@ -24,6 +25,11 @@ flutter test test/core/helpers/js_expression_interpreter_test.dart
 .github/geonature-e2e/up.sh       # GeoNature de test sur http://127.0.0.1:5000
 scripts/protocoles_audit/generate_nomenclature_filters_corpus.sh ~/protocoles_suivi
 flutter test test/core/helpers/nomenclature_filters_parity_test.dart
+
+# Recherche de taxons : mêmes lignes, même pertinence et même ordre que le web
+# (liste « Herpéto test » du seed, synonymes et sous-espèces compris)
+scripts/protocoles_audit/generate_taxon_search_corpus.py
+flutter test test/domain/usecase/search_taxons_parity_test.dart
 
 # Champs non gérés par l'app, protocole par protocole
 scripts/protocoles_audit/analyse_configs.py \

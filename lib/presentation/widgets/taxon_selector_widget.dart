@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/domain/model/taxon.dart';
+import 'package:gn_mobile_monitoring/domain/model/taxon_search_result.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/taxon_service.dart';
 
 /// Widget de sélection de taxon pour les formulaires
@@ -43,7 +44,7 @@ class TaxonSelectorWidget extends ConsumerStatefulWidget {
 class _TaxonSelectorWidgetState extends ConsumerState<TaxonSelectorWidget> {
   final TextEditingController _searchController = TextEditingController();
   Taxon? _selectedTaxon;
-  List<Taxon> _searchResults = [];
+  List<TaxonSearchResult> _searchResults = [];
   bool _isSearching = false;
   bool _isInitializing = true;
   bool _userHasInteracted = false;
@@ -125,7 +126,7 @@ class _TaxonSelectorWidgetState extends ConsumerState<TaxonSelectorWidget> {
       if (mounted && taxon != null) {
         setState(() {
           _selectedTaxon = taxon;
-          _searchController.text = _formatDisplayName(taxon);
+          _searchController.text = _selectedLabel(taxon);
         });
 
         // Si la valeur provenait de la configuration et n'était pas déjà définie, notifier le parent
@@ -221,7 +222,7 @@ class _TaxonSelectorWidgetState extends ConsumerState<TaxonSelectorWidget> {
       if (mounted && taxon != null) {
         setState(() {
           _selectedTaxon = taxon;
-          _searchController.text = _formatDisplayName(taxon);
+          _searchController.text = _selectedLabel(taxon);
         });
       }
 
@@ -238,18 +239,24 @@ class _TaxonSelectorWidgetState extends ConsumerState<TaxonSelectorWidget> {
     super.dispose();
   }
 
-  /// Format le nom d'affichage d'un taxon selon le format configuré
-  String _formatDisplayName(Taxon taxon) {
-    final String displayFormat;
-    if (widget.fieldConfig != null) {
-      displayFormat =
-          FormConfigParser.getTaxonomyDisplayFormat(widget.fieldConfig!);
-    } else {
-      displayFormat = widget.displayMode;
-    }
+  /// Texte du champ une fois le taxon choisi : son nom valide avec auteur,
+  /// comme le champ web (y compris quand on a choisi un synonyme).
+  String _selectedLabel(Taxon taxon) => taxon.nomValide ?? taxon.nomComplet;
 
-    final taxonService = ref.read(taxonServiceProvider.notifier);
-    return taxonService.formatTaxonDisplay(taxon, displayFormat);
+  /// Ligne de résultat au format web : `nom = nom valide - [rang - code]`,
+  /// nom valide en italique.
+  Widget _resultLabel(TaxonSearchResult result, {double? fontSize}) {
+    final style = TextStyle(fontSize: fontSize);
+    return Text.rich(
+      TextSpan(style: style, children: [
+        TextSpan(text: '${result.name} = '),
+        TextSpan(
+          text: result.validName,
+          style: const TextStyle(fontStyle: FontStyle.italic),
+        ),
+        TextSpan(text: ' - ${result.rankAndCode}'),
+      ]),
+    );
   }
 
   /// Recherche des taxons
@@ -381,16 +388,16 @@ class _TaxonSelectorWidgetState extends ConsumerState<TaxonSelectorWidget> {
               shrinkWrap: true,
               itemCount: _searchResults.length,
               itemBuilder: (context, index) {
-                final taxon = _searchResults[index];
-                final displayName = _formatDisplayName(taxon);
+                final result = _searchResults[index];
+                final taxon = result.taxon;
 
                 return ListTile(
-                  title: Text(displayName),
+                  title: _resultLabel(result),
                   dense: true,
                   onTap: () {
                     setState(() {
                       _selectedTaxon = taxon;
-                      _searchController.text = displayName;
+                      _searchController.text = _selectedLabel(taxon);
                       _searchResults = [];
                       _userHasInteracted = true;
                     });
@@ -425,15 +432,16 @@ class _TaxonSelectorWidgetState extends ConsumerState<TaxonSelectorWidget> {
                     Wrap(
                       spacing: 8,
                       children: taxons.map((taxon) {
-                        final displayName = _formatDisplayName(taxon);
+                        // Ligne du nom scientifique, comme dans les résultats
+                        final line =
+                            TaxonSearchResult.entriesFor(taxon).first;
                         return ChoiceChip(
-                          label: Text(displayName,
-                              style: const TextStyle(fontSize: 12)),
+                          label: _resultLabel(line, fontSize: 12),
                           selected: false,
                           onSelected: (_) {
                             setState(() {
                               _selectedTaxon = taxon;
-                              _searchController.text = displayName;
+                              _searchController.text = _selectedLabel(taxon);
                               _userHasInteracted = true;
                             });
                             widget.onChanged(taxon.cdNom);

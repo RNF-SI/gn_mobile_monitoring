@@ -15,6 +15,8 @@ List<Taxon> parseTaxonListFromJson(List<dynamic> jsonList) {
       .map((json) => Taxon(
             cdNom: json['cd_nom'],
             cdRef: json['cd_ref'],
+            // Rang : affiché dans les résultats de recherche, comme sur le web
+            idRang: json['id_rang'],
             regne: json['regne'],
             lbNom: json['lb_nom'],
             nomComplet:
