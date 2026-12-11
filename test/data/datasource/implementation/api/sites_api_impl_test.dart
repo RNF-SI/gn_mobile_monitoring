@@ -302,6 +302,11 @@ void main() {
                   },
                   'types_site': [940],
                   'id_sites_group': 42,
+                  // monitoring >= 1.4.0 (#672) : libellé de nomenclature
+                  // ajouté par le serveur, à ne pas garder.
+                  'milieu_aquatique': 512,
+                  '_label_milieu_aquatique': 'Mare',
+                  '_label_id_nomenclature_type_site': '',
                 },
                 {
                   // Format monitoring <= 1.3.0 : objets dans types_site
@@ -343,6 +348,8 @@ void main() {
       // La géométrie n'est pas une donnée spécifique du site
       expect(data1.containsKey('geom'), isFalse);
       expect(data1['types_site'], [940]);
+      expect(data1['milieu_aquatique'], 512);
+      expect(data1.keys.where((k) => k.startsWith('_label_')), isEmpty);
       expect(dataOf(2)['types_site'], [941]);
     });
   });
@@ -440,6 +447,9 @@ void main() {
                   'is_geom_from_child': true,
                   // Refonte : liste des propriétés hors config du module
                   'additional_data_keys': ['habitat_autre_module'],
+                  // monitoring >= 1.4.0 (#672) : libellé de nomenclature
+                  'categories_paysageres': [12, 13],
+                  '_label_categories_paysageres': 'Bocage|Forêt',
                 },
                 {
                   'id_sites_group': 30,
@@ -469,6 +479,8 @@ void main() {
       expect(group1.data!.containsKey('sites_group_name'), isFalse);
       expect(group1.data!.containsKey('id_sites_group'), isFalse);
       expect(group1.data!.containsKey('additional_data_keys'), isFalse);
+      expect(group1.data!['categories_paysageres'], [12, 13]);
+      expect(group1.data!.containsKey('_label_categories_paysageres'), isFalse);
 
       final group2 = result[1].siteGroup;
       expect(group2.idSitesGroup, 30);
