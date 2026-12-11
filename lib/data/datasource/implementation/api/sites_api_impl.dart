@@ -130,6 +130,7 @@ class SitesApiImpl extends BaseApi implements SitesApi {
         siteSpecificData.remove('base_site_code');
         siteSpecificData.remove('base_site_description');
         siteSpecificData.remove('additional_data_keys');
+        siteSpecificData.removeWhere((key, _) => isServerLabelKey(key));
         // La géométrie est portée par le site, pas par ses données spécifiques
         siteSpecificData.remove('geom');
         if (siteSpecificData['types_site'] is List) {
@@ -163,6 +164,12 @@ class SitesApiImpl extends BaseApi implements SitesApi {
       throw ApiException('Failed to fetch enriched sites: $e');
     }
   }
+
+  /// Libellé d'une nomenclature (`_label_<champ>`) que monitoring ≥ 1.4.0
+  /// (gn_module_monitoring#672) ajoute dans `data` à chaque écriture. Le
+  /// serveur le recalcule lui-même et l'app affiche ses nomenclatures locales :
+  /// le garder ferait apparaître une colonne ou une propriété parasite.
+  static bool isServerLabelKey(String key) => key.startsWith('_label_');
 
   /// Clés « standards » du modèle TMonitoringSitesGroups côté backend.
   /// Toute clé top-level de la réponse /refacto/ qui ne figure pas ici est
@@ -294,7 +301,8 @@ class SitesApiImpl extends BaseApi implements SitesApi {
     try {
       final dynamicData = <String, dynamic>{};
       for (final entry in item.entries) {
-        if (!_standardSiteGroupKeys.contains(entry.key)) {
+        if (!_standardSiteGroupKeys.contains(entry.key) &&
+            !isServerLabelKey(entry.key)) {
           dynamicData[entry.key] = entry.value;
         }
       }
