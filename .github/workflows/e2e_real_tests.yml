@@ -8,16 +8,23 @@ on:
     - cron: "0 3 * * 1"
   workflow_dispatch:
     inputs:
-      geonature_image:
-        description: "Image du backend GeoNature"
-        default: "ghcr.io/pnx-si/geonature-backend-extra:2.17.4"
+      geonature_versions:
+        description: "Versions de GeoNature (tags de ghcr.io/pnx-si/geonature-backend-extra), en JSON"
+        default: '["2.17.6", "2.18.0"]'
 
 jobs:
   e2e-real:
+    # Les deux lignes GeoNature prises en charge par l'app : 2.17 (monitoring
+    # 1.3.x, routes legacy) et 2.18 (monitoring 1.4.0, nouvelle API).
+    strategy:
+      fail-fast: false
+      matrix:
+        geonature: ${{ fromJSON(inputs.geonature_versions || '["2.17.6", "2.18.0"]') }}
+    name: e2e-real (GeoNature ${{ matrix.geonature }})
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      GEONATURE_IMAGE: ${{ inputs.geonature_image || 'ghcr.io/pnx-si/geonature-backend-extra:2.17.4' }}
+      GEONATURE_IMAGE: ghcr.io/pnx-si/geonature-backend-extra:${{ matrix.geonature }}
       GEONATURE_PORT: "5000"
     steps:
       - uses: actions/checkout@v7
