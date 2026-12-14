@@ -1,0 +1,45 @@
+# Permissions : référence « web » pour comparer le mobile (#257)
+
+Le module web Monitoring décide de ce qu'il affiche à partir de l'API :
+
+- `/gn_commons/modules` : portée de chaque action (C, R, U, D) par objet de
+  permission du module (`MONITORINGS_GRP_SITES`, `MONITORINGS_SITES`,
+  `MONITORINGS_VISITES` qui couvre aussi les observations). Bouton « Ajouter »
+  si C > 0 (`permission.service.ts`, `monitoring-geom-component.ts`).
+- les listes : chaque objet porte son `cruved` ; « Modifier » et « Supprimer »
+  sont actifs si U / D (`monitoring-datatable-g.component.html`).
+
+Portées : 1 = mes données (saisisseur ; aussi inventeur d'un site, observateur
+d'une visite), 2 = mon organisme, 3 = tout.
+
+## Mise en place (après `up.sh`)
+
+```bash
+docker compose -p gne218 exec -T postgres psql -q -U geonatadmin -d geonature2db \
+  -v module=POPAmphibien < permissions/profiles.sql
+python3 permissions/web_reference.py --url http://127.0.0.1:5000 --seed --check \
+  --out perm_ref.json
+```
+
+- `profiles.sql` : 7 comptes de test (mot de passe celui d'`admin`) et leurs
+  droits sur le protocole ; le tableau des profils est en tête du fichier.
+- `web_reference.py --seed` : chaque compte saisit un groupe, un site, une
+  visite et une observation ; `admin` saisit un site dont `perm_moi` est
+  l'inventeur et une visite dont il est observateur.
+- sortie : pour chaque profil, ce que le web autorise (création par type
+  d'objet ; modification et suppression objet par objet).
+- `--check` : modifie réellement chaque objet avec chaque compte et vérifie
+  que le serveur accepte ou refuse comme il l'annonce.
+
+Les écritures passent par les mêmes routes que l'app (nouvelle API en
+monitoring 1.4.0, routes legacy `/object` en 1.3.x). Résultat identique sur
+GeoNature 2.17.6 et 2.18.0.
+
+## Constats
+
+- monitoring 1.4.0 : un PATCH `<module>/sites_groups/<id>` sans
+  `id_sites_group` dans le corps crée un nouveau groupe vide au lieu de
+  modifier celui de l'URL.
+- L'app n'envoie pas `id_digitiser` à la création d'un groupe de sites (le
+  formulaire web le remplit) : un utilisateur « mes données » ne voit ni ne
+  modifie ensuite sur le web les groupes créés depuis le mobile.
