@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/module_permissions_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
@@ -704,7 +706,10 @@ class _SiteFormWrapperState extends ConsumerState<SiteFormWrapper> {
           // Naviguer vers la page de détail du site
           if (context.mounted) {
             final newSite = await viewModel.getSiteById(siteId);
-            final createVisit = await _askForVisit(context);
+            final createVisit = await canCreateNow(
+                    ref, widget.moduleInfo?.module.id, PermissionObject.visit) &&
+                context.mounted &&
+                await _askForVisit(context);
             if (createVisit) {
             if (newSite != null && context.mounted) {
               await _navigateToVisitForm(context, newSite, widget.siteGroup, widget.moduleInfo);

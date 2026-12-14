@@ -139,8 +139,16 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
         }
       }
 
+      // Comme le champ « Jeu de données » du formulaire de visite web
+      // (`creatable_in_module` de la config générique) : seulement les jeux
+      // où l'utilisateur peut saisir des visites de ce module (#257, #255,
+      // #256). À défaut de réponse exploitable, tous les jeux du module.
+      final creatable = await _fetchCreatableDatasetIds(
+          dioInstance, moduleCode, headers);
       try {
-        if (moduleData['datasets'] is List) {
+        if (creatable != null) {
+          datasetIds.addAll(creatable);
+        } else if (moduleData['datasets'] is List) {
           addDatasetIds(moduleData['datasets']);
         } else {
           final objectResponse = await dioInstance.get(
@@ -740,5 +748,29 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
   Future<Map<String, dynamic>> sendSiteGroup(
       String token, String moduleCode, SiteGroup siteGroup, {int? moduleId}) async {
     return _sitesApi.sendSiteGroup(token, moduleCode, siteGroup, moduleId: moduleId);
+  }
+
+  /// Jeux de données dans lesquels l'utilisateur peut créer des visites du
+  /// module : `POST /meta/datasets` avec `create = <module>.MONITORINGS_VISITES`,
+  /// la requête du formulaire web. `null` si le serveur ne répond pas
+  /// exploitablement (on retombe alors sur les jeux du module).
+  Future<List<int>?> _fetchCreatableDatasetIds(
+      Dio dio, String moduleCode, Map<String, dynamic>? headers) async {
+    try {
+      final response = await dio.post(
+        '/meta/datasets',
+        data: {'create': '$moduleCode.MONITORINGS_VISITES'},
+        options: headers != null ? Options(headers: headers) : null,
+      );
+      if (response.statusCode != 200 || response.data is! List) return null;
+      return [
+        for (final d in response.data as List)
+          if (d is Map && d['id_dataset'] is int) d['id_dataset'] as int,
+      ];
+    } catch (e) {
+      AppLogger().w('Jeux de données ouverts à la saisie indisponibles pour '
+          '$moduleCode : $e', tag: 'sync');
+      return null;
+    }
   }
 }

@@ -739,6 +739,11 @@ class SitesApiImpl extends BaseApi implements SitesApi {
           'comments': siteGroup.comments,
           'altitude_min': siteGroup.altitudeMin,
           'altitude_max': siteGroup.altitudeMax,
+          // Comme le formulaire web (champ caché requis) : sans saisisseur,
+          // un utilisateur limité à « mes données » ne voit ni ne modifie
+          // ensuite sur le web le groupe qu'il a créé (#257).
+          if (siteGroup.idDigitiser != null)
+            'id_digitiser': siteGroup.idDigitiser,
         },
       };
 

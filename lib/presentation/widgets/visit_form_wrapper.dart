@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/module_permissions_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/core/helpers/format_datetime.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
@@ -232,7 +234,10 @@ class VisitFormWrapper extends ConsumerWidget {
                     ?.configuration?.observation != null;
 
             // Demander s'il souhaite saisir des observations
-            if (hasObservationConfig) {
+            if (hasObservationConfig &&
+                await canCreateNow(
+                    ref, moduleInfo?.module.id, PermissionObject.visit) &&
+                context.mounted) {
               final createObservations = await _askForObservations(context);
               if (createObservations) {
                 if (context.mounted) {

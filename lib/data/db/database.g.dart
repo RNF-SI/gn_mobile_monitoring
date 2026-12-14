@@ -10556,6 +10556,437 @@ class TPermissionsCompanion extends UpdateCompanion<TPermission> {
   }
 }
 
+class $TModulePermissionsTable extends TModulePermissions
+    with TableInfo<$TModulePermissionsTable, TModulePermission> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TModulePermissionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idModuleMeta = const VerificationMeta(
+    'idModule',
+  );
+  @override
+  late final GeneratedColumn<int> idModule = GeneratedColumn<int>(
+    'id_module',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _codeObjectMeta = const VerificationMeta(
+    'codeObject',
+  );
+  @override
+  late final GeneratedColumn<String> codeObject = GeneratedColumn<String>(
+    'code_object',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scopeCreateMeta = const VerificationMeta(
+    'scopeCreate',
+  );
+  @override
+  late final GeneratedColumn<int> scopeCreate = GeneratedColumn<int>(
+    'scope_create',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _scopeReadMeta = const VerificationMeta(
+    'scopeRead',
+  );
+  @override
+  late final GeneratedColumn<int> scopeRead = GeneratedColumn<int>(
+    'scope_read',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _scopeUpdateMeta = const VerificationMeta(
+    'scopeUpdate',
+  );
+  @override
+  late final GeneratedColumn<int> scopeUpdate = GeneratedColumn<int>(
+    'scope_update',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _scopeDeleteMeta = const VerificationMeta(
+    'scopeDelete',
+  );
+  @override
+  late final GeneratedColumn<int> scopeDelete = GeneratedColumn<int>(
+    'scope_delete',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    idModule,
+    codeObject,
+    scopeCreate,
+    scopeRead,
+    scopeUpdate,
+    scopeDelete,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 't_module_permissions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TModulePermission> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id_module')) {
+      context.handle(
+        _idModuleMeta,
+        idModule.isAcceptableOrUnknown(data['id_module']!, _idModuleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_idModuleMeta);
+    }
+    if (data.containsKey('code_object')) {
+      context.handle(
+        _codeObjectMeta,
+        codeObject.isAcceptableOrUnknown(data['code_object']!, _codeObjectMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeObjectMeta);
+    }
+    if (data.containsKey('scope_create')) {
+      context.handle(
+        _scopeCreateMeta,
+        scopeCreate.isAcceptableOrUnknown(
+          data['scope_create']!,
+          _scopeCreateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scope_read')) {
+      context.handle(
+        _scopeReadMeta,
+        scopeRead.isAcceptableOrUnknown(data['scope_read']!, _scopeReadMeta),
+      );
+    }
+    if (data.containsKey('scope_update')) {
+      context.handle(
+        _scopeUpdateMeta,
+        scopeUpdate.isAcceptableOrUnknown(
+          data['scope_update']!,
+          _scopeUpdateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scope_delete')) {
+      context.handle(
+        _scopeDeleteMeta,
+        scopeDelete.isAcceptableOrUnknown(
+          data['scope_delete']!,
+          _scopeDeleteMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {idModule, codeObject};
+  @override
+  TModulePermission map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TModulePermission(
+      idModule: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id_module'],
+      )!,
+      codeObject: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code_object'],
+      )!,
+      scopeCreate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}scope_create'],
+      )!,
+      scopeRead: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}scope_read'],
+      )!,
+      scopeUpdate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}scope_update'],
+      )!,
+      scopeDelete: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}scope_delete'],
+      )!,
+    );
+  }
+
+  @override
+  $TModulePermissionsTable createAlias(String alias) {
+    return $TModulePermissionsTable(attachedDatabase, alias);
+  }
+}
+
+class TModulePermission extends DataClass
+    implements Insertable<TModulePermission> {
+  final int idModule;
+  final String codeObject;
+  final int scopeCreate;
+  final int scopeRead;
+  final int scopeUpdate;
+  final int scopeDelete;
+  const TModulePermission({
+    required this.idModule,
+    required this.codeObject,
+    required this.scopeCreate,
+    required this.scopeRead,
+    required this.scopeUpdate,
+    required this.scopeDelete,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id_module'] = Variable<int>(idModule);
+    map['code_object'] = Variable<String>(codeObject);
+    map['scope_create'] = Variable<int>(scopeCreate);
+    map['scope_read'] = Variable<int>(scopeRead);
+    map['scope_update'] = Variable<int>(scopeUpdate);
+    map['scope_delete'] = Variable<int>(scopeDelete);
+    return map;
+  }
+
+  TModulePermissionsCompanion toCompanion(bool nullToAbsent) {
+    return TModulePermissionsCompanion(
+      idModule: Value(idModule),
+      codeObject: Value(codeObject),
+      scopeCreate: Value(scopeCreate),
+      scopeRead: Value(scopeRead),
+      scopeUpdate: Value(scopeUpdate),
+      scopeDelete: Value(scopeDelete),
+    );
+  }
+
+  factory TModulePermission.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TModulePermission(
+      idModule: serializer.fromJson<int>(json['idModule']),
+      codeObject: serializer.fromJson<String>(json['codeObject']),
+      scopeCreate: serializer.fromJson<int>(json['scopeCreate']),
+      scopeRead: serializer.fromJson<int>(json['scopeRead']),
+      scopeUpdate: serializer.fromJson<int>(json['scopeUpdate']),
+      scopeDelete: serializer.fromJson<int>(json['scopeDelete']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'idModule': serializer.toJson<int>(idModule),
+      'codeObject': serializer.toJson<String>(codeObject),
+      'scopeCreate': serializer.toJson<int>(scopeCreate),
+      'scopeRead': serializer.toJson<int>(scopeRead),
+      'scopeUpdate': serializer.toJson<int>(scopeUpdate),
+      'scopeDelete': serializer.toJson<int>(scopeDelete),
+    };
+  }
+
+  TModulePermission copyWith({
+    int? idModule,
+    String? codeObject,
+    int? scopeCreate,
+    int? scopeRead,
+    int? scopeUpdate,
+    int? scopeDelete,
+  }) => TModulePermission(
+    idModule: idModule ?? this.idModule,
+    codeObject: codeObject ?? this.codeObject,
+    scopeCreate: scopeCreate ?? this.scopeCreate,
+    scopeRead: scopeRead ?? this.scopeRead,
+    scopeUpdate: scopeUpdate ?? this.scopeUpdate,
+    scopeDelete: scopeDelete ?? this.scopeDelete,
+  );
+  TModulePermission copyWithCompanion(TModulePermissionsCompanion data) {
+    return TModulePermission(
+      idModule: data.idModule.present ? data.idModule.value : this.idModule,
+      codeObject: data.codeObject.present
+          ? data.codeObject.value
+          : this.codeObject,
+      scopeCreate: data.scopeCreate.present
+          ? data.scopeCreate.value
+          : this.scopeCreate,
+      scopeRead: data.scopeRead.present ? data.scopeRead.value : this.scopeRead,
+      scopeUpdate: data.scopeUpdate.present
+          ? data.scopeUpdate.value
+          : this.scopeUpdate,
+      scopeDelete: data.scopeDelete.present
+          ? data.scopeDelete.value
+          : this.scopeDelete,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TModulePermission(')
+          ..write('idModule: $idModule, ')
+          ..write('codeObject: $codeObject, ')
+          ..write('scopeCreate: $scopeCreate, ')
+          ..write('scopeRead: $scopeRead, ')
+          ..write('scopeUpdate: $scopeUpdate, ')
+          ..write('scopeDelete: $scopeDelete')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    idModule,
+    codeObject,
+    scopeCreate,
+    scopeRead,
+    scopeUpdate,
+    scopeDelete,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TModulePermission &&
+          other.idModule == this.idModule &&
+          other.codeObject == this.codeObject &&
+          other.scopeCreate == this.scopeCreate &&
+          other.scopeRead == this.scopeRead &&
+          other.scopeUpdate == this.scopeUpdate &&
+          other.scopeDelete == this.scopeDelete);
+}
+
+class TModulePermissionsCompanion extends UpdateCompanion<TModulePermission> {
+  final Value<int> idModule;
+  final Value<String> codeObject;
+  final Value<int> scopeCreate;
+  final Value<int> scopeRead;
+  final Value<int> scopeUpdate;
+  final Value<int> scopeDelete;
+  final Value<int> rowid;
+  const TModulePermissionsCompanion({
+    this.idModule = const Value.absent(),
+    this.codeObject = const Value.absent(),
+    this.scopeCreate = const Value.absent(),
+    this.scopeRead = const Value.absent(),
+    this.scopeUpdate = const Value.absent(),
+    this.scopeDelete = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TModulePermissionsCompanion.insert({
+    required int idModule,
+    required String codeObject,
+    this.scopeCreate = const Value.absent(),
+    this.scopeRead = const Value.absent(),
+    this.scopeUpdate = const Value.absent(),
+    this.scopeDelete = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : idModule = Value(idModule),
+       codeObject = Value(codeObject);
+  static Insertable<TModulePermission> custom({
+    Expression<int>? idModule,
+    Expression<String>? codeObject,
+    Expression<int>? scopeCreate,
+    Expression<int>? scopeRead,
+    Expression<int>? scopeUpdate,
+    Expression<int>? scopeDelete,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (idModule != null) 'id_module': idModule,
+      if (codeObject != null) 'code_object': codeObject,
+      if (scopeCreate != null) 'scope_create': scopeCreate,
+      if (scopeRead != null) 'scope_read': scopeRead,
+      if (scopeUpdate != null) 'scope_update': scopeUpdate,
+      if (scopeDelete != null) 'scope_delete': scopeDelete,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TModulePermissionsCompanion copyWith({
+    Value<int>? idModule,
+    Value<String>? codeObject,
+    Value<int>? scopeCreate,
+    Value<int>? scopeRead,
+    Value<int>? scopeUpdate,
+    Value<int>? scopeDelete,
+    Value<int>? rowid,
+  }) {
+    return TModulePermissionsCompanion(
+      idModule: idModule ?? this.idModule,
+      codeObject: codeObject ?? this.codeObject,
+      scopeCreate: scopeCreate ?? this.scopeCreate,
+      scopeRead: scopeRead ?? this.scopeRead,
+      scopeUpdate: scopeUpdate ?? this.scopeUpdate,
+      scopeDelete: scopeDelete ?? this.scopeDelete,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (idModule.present) {
+      map['id_module'] = Variable<int>(idModule.value);
+    }
+    if (codeObject.present) {
+      map['code_object'] = Variable<String>(codeObject.value);
+    }
+    if (scopeCreate.present) {
+      map['scope_create'] = Variable<int>(scopeCreate.value);
+    }
+    if (scopeRead.present) {
+      map['scope_read'] = Variable<int>(scopeRead.value);
+    }
+    if (scopeUpdate.present) {
+      map['scope_update'] = Variable<int>(scopeUpdate.value);
+    }
+    if (scopeDelete.present) {
+      map['scope_delete'] = Variable<int>(scopeDelete.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TModulePermissionsCompanion(')
+          ..write('idModule: $idModule, ')
+          ..write('codeObject: $codeObject, ')
+          ..write('scopeCreate: $scopeCreate, ')
+          ..write('scopeRead: $scopeRead, ')
+          ..write('scopeUpdate: $scopeUpdate, ')
+          ..write('scopeDelete: $scopeDelete, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CorSiteModuleTableTable extends CorSiteModuleTable
     with TableInfo<$CorSiteModuleTableTable, CorSiteModule> {
   @override
@@ -15129,6 +15560,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TPermissionsAvailableTable tPermissionsAvailable =
       $TPermissionsAvailableTable(this);
   late final $TPermissionsTable tPermissions = $TPermissionsTable(this);
+  late final $TModulePermissionsTable tModulePermissions =
+      $TModulePermissionsTable(this);
   late final $CorSiteModuleTableTable corSiteModuleTable =
       $CorSiteModuleTableTable(this);
   late final $CorSitesGroupModuleTableTable corSitesGroupModuleTable =
@@ -15193,6 +15626,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     tActions,
     tPermissionsAvailable,
     tPermissions,
+    tModulePermissions,
     corSiteModuleTable,
     corSitesGroupModuleTable,
     corObjectModuleTable,
@@ -20300,6 +20734,246 @@ typedef $$TPermissionsTableProcessedTableManager =
       TPermission,
       PrefetchHooks Function()
     >;
+typedef $$TModulePermissionsTableCreateCompanionBuilder =
+    TModulePermissionsCompanion Function({
+      required int idModule,
+      required String codeObject,
+      Value<int> scopeCreate,
+      Value<int> scopeRead,
+      Value<int> scopeUpdate,
+      Value<int> scopeDelete,
+      Value<int> rowid,
+    });
+typedef $$TModulePermissionsTableUpdateCompanionBuilder =
+    TModulePermissionsCompanion Function({
+      Value<int> idModule,
+      Value<String> codeObject,
+      Value<int> scopeCreate,
+      Value<int> scopeRead,
+      Value<int> scopeUpdate,
+      Value<int> scopeDelete,
+      Value<int> rowid,
+    });
+
+class $$TModulePermissionsTableFilterComposer
+    extends Composer<_$AppDatabase, $TModulePermissionsTable> {
+  $$TModulePermissionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get idModule => $composableBuilder(
+    column: $table.idModule,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get codeObject => $composableBuilder(
+    column: $table.codeObject,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scopeCreate => $composableBuilder(
+    column: $table.scopeCreate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scopeRead => $composableBuilder(
+    column: $table.scopeRead,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scopeUpdate => $composableBuilder(
+    column: $table.scopeUpdate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scopeDelete => $composableBuilder(
+    column: $table.scopeDelete,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TModulePermissionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TModulePermissionsTable> {
+  $$TModulePermissionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get idModule => $composableBuilder(
+    column: $table.idModule,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get codeObject => $composableBuilder(
+    column: $table.codeObject,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scopeCreate => $composableBuilder(
+    column: $table.scopeCreate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scopeRead => $composableBuilder(
+    column: $table.scopeRead,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scopeUpdate => $composableBuilder(
+    column: $table.scopeUpdate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scopeDelete => $composableBuilder(
+    column: $table.scopeDelete,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TModulePermissionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TModulePermissionsTable> {
+  $$TModulePermissionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get idModule =>
+      $composableBuilder(column: $table.idModule, builder: (column) => column);
+
+  GeneratedColumn<String> get codeObject => $composableBuilder(
+    column: $table.codeObject,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get scopeCreate => $composableBuilder(
+    column: $table.scopeCreate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get scopeRead =>
+      $composableBuilder(column: $table.scopeRead, builder: (column) => column);
+
+  GeneratedColumn<int> get scopeUpdate => $composableBuilder(
+    column: $table.scopeUpdate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get scopeDelete => $composableBuilder(
+    column: $table.scopeDelete,
+    builder: (column) => column,
+  );
+}
+
+class $$TModulePermissionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TModulePermissionsTable,
+          TModulePermission,
+          $$TModulePermissionsTableFilterComposer,
+          $$TModulePermissionsTableOrderingComposer,
+          $$TModulePermissionsTableAnnotationComposer,
+          $$TModulePermissionsTableCreateCompanionBuilder,
+          $$TModulePermissionsTableUpdateCompanionBuilder,
+          (
+            TModulePermission,
+            BaseReferences<
+              _$AppDatabase,
+              $TModulePermissionsTable,
+              TModulePermission
+            >,
+          ),
+          TModulePermission,
+          PrefetchHooks Function()
+        > {
+  $$TModulePermissionsTableTableManager(
+    _$AppDatabase db,
+    $TModulePermissionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TModulePermissionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TModulePermissionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TModulePermissionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> idModule = const Value.absent(),
+                Value<String> codeObject = const Value.absent(),
+                Value<int> scopeCreate = const Value.absent(),
+                Value<int> scopeRead = const Value.absent(),
+                Value<int> scopeUpdate = const Value.absent(),
+                Value<int> scopeDelete = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TModulePermissionsCompanion(
+                idModule: idModule,
+                codeObject: codeObject,
+                scopeCreate: scopeCreate,
+                scopeRead: scopeRead,
+                scopeUpdate: scopeUpdate,
+                scopeDelete: scopeDelete,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int idModule,
+                required String codeObject,
+                Value<int> scopeCreate = const Value.absent(),
+                Value<int> scopeRead = const Value.absent(),
+                Value<int> scopeUpdate = const Value.absent(),
+                Value<int> scopeDelete = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TModulePermissionsCompanion.insert(
+                idModule: idModule,
+                codeObject: codeObject,
+                scopeCreate: scopeCreate,
+                scopeRead: scopeRead,
+                scopeUpdate: scopeUpdate,
+                scopeDelete: scopeDelete,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TModulePermissionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TModulePermissionsTable,
+      TModulePermission,
+      $$TModulePermissionsTableFilterComposer,
+      $$TModulePermissionsTableOrderingComposer,
+      $$TModulePermissionsTableAnnotationComposer,
+      $$TModulePermissionsTableCreateCompanionBuilder,
+      $$TModulePermissionsTableUpdateCompanionBuilder,
+      (
+        TModulePermission,
+        BaseReferences<
+          _$AppDatabase,
+          $TModulePermissionsTable,
+          TModulePermission
+        >,
+      ),
+      TModulePermission,
+      PrefetchHooks Function()
+    >;
 typedef $$CorSiteModuleTableTableCreateCompanionBuilder =
     CorSiteModuleTableCompanion Function({
       required int idBaseSite,
@@ -23508,6 +24182,8 @@ class $AppDatabaseManager {
       $$TPermissionsAvailableTableTableManager(_db, _db.tPermissionsAvailable);
   $$TPermissionsTableTableManager get tPermissions =>
       $$TPermissionsTableTableManager(_db, _db.tPermissions);
+  $$TModulePermissionsTableTableManager get tModulePermissions =>
+      $$TModulePermissionsTableTableManager(_db, _db.tModulePermissions);
   $$CorSiteModuleTableTableTableManager get corSiteModuleTable =>
       $$CorSiteModuleTableTableTableManager(_db, _db.corSiteModuleTable);
   $$CorSitesGroupModuleTableTableTableManager get corSitesGroupModuleTable =>

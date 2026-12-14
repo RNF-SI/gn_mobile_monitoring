@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/widgets/if_can_create.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/core/helpers/format_datetime.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
@@ -332,12 +334,16 @@ class ObservationDetailPageBaseState
     return AppBar(
       title: Text(getTitle()),
       actions: [
-        IconButton(
-          icon: const Icon(Icons.add),
-          onPressed: () {
-            _navigateToNewObservation();
-          },
-          tooltip: 'Nouvelle observation',
+        IfCanCreate(
+          moduleId: widget.moduleInfo?.module.id,
+          object: PermissionObject.visit,
+          child: IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: () {
+              _navigateToNewObservation();
+            },
+            tooltip: 'Nouvelle observation',
+          ),
         ),
         // Séparateur visuel
         Container(
@@ -673,7 +679,11 @@ class ObservationDetailPageBaseState
       columns: columns,
       rows: rows,
       showSearch: false, // Pas de recherche pour les details
-      headerActions: addDetailButton,
+      headerActions: IfCanCreate(
+        moduleId: widget.moduleInfo?.module.id,
+        object: PermissionObject.visit,
+        child: addDetailButton,
+      ),
       emptyMessage: emptyMessage,
       isLoading: false,
     );

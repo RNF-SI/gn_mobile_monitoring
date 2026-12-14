@@ -2,10 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/dataset.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_datasets_for_module_use_case.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/sync_service.dart';
 
 /// Fournit un service pour accéder aux datasets de l'application
 /// Ce service est accessible via le provider datasetServiceProvider
 final datasetServiceProvider = Provider<DatasetService>((ref) {
+  // Les jeux ouverts à la saisie changent avec les droits : cache recréé
+  // après chaque synchronisation (#257).
+  ref.watch(cacheVersionProvider);
   final getDatasetsForModuleUseCase = ref.watch(getDatasetsForModuleUseCaseProvider);
   return DatasetService(getDatasetsForModuleUseCase);
 });

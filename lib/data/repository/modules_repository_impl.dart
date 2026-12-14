@@ -20,6 +20,7 @@ import 'package:gn_mobile_monitoring/domain/model/bib_type_site.dart';
 import 'package:gn_mobile_monitoring/domain/model/dataset.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_uninstall_stats.dart';
 import 'package:gn_mobile_monitoring/domain/model/nomenclature.dart';
 import 'package:gn_mobile_monitoring/domain/model/nomenclature_type.dart';
@@ -78,7 +79,24 @@ class ModulesRepositoryImpl implements ModulesRepository {
     } catch (e) {
       throw Exception("Failed to sync modules: ${e.toString()}");
     }
+    await _syncModulePermissions(token);
   }
+
+  /// Recopie les droits de l'utilisateur sur les modules (#257). En cas
+  /// d'échec, les droits déjà connus sont gardés : la synchronisation des
+  /// modules ne doit pas échouer pour autant.
+  Future<void> _syncModulePermissions(String token) async {
+    try {
+      final permissions = await api.getModulePermissions(token);
+      await database.replaceModulePermissions(permissions);
+    } catch (e) {
+      print('Droits des modules non mis à jour : $e');
+    }
+  }
+
+  @override
+  Future<ModulePermissions> getModulePermissions(int moduleId) =>
+      database.getModulePermissions(moduleId);
 
   @override
   Future<void> incrementalSyncModulesFromApi(String token) async {
@@ -186,6 +204,7 @@ class ModulesRepositoryImpl implements ModulesRepository {
     } catch (e) {
       throw Exception("Failed to incrementally sync modules: ${e.toString()}");
     }
+    await _syncModulePermissions(token);
   }
 
   @override

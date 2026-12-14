@@ -186,6 +186,31 @@ void main() {
 
       expect(result['id'], 200);
     });
+
+    test('envoie le saisisseur du groupe, comme le formulaire web (#257)',
+        () async {
+      when(() => mockConnectivity.checkConnectivity())
+          .thenAnswer((_) async => [ConnectivityResult.wifi]);
+      when(() => mockDio.post(
+            any(),
+            data: any(named: 'data'),
+            options: any(named: 'options'),
+          )).thenAnswer((_) async => Response(
+            data: {'id': 201},
+            statusCode: 201,
+            requestOptions: RequestOptions(path: '/test'),
+          ));
+
+      await suppressOutput(() => sitesApi.sendSiteGroup('token', 'MOD_TEST',
+          const SiteGroup(idSitesGroup: 1, sitesGroupName: 'G', idDigitiser: 42)));
+
+      final body = verify(() => mockDio.post(any(),
+              data: captureAny(named: 'data'), options: any(named: 'options')))
+          .captured
+          .single as Map;
+      final props = (body['properties'] ?? body) as Map;
+      expect(props['id_digitiser'], 42);
+    });
   });
 
   group('fetchEnrichedSitesForModule', () {

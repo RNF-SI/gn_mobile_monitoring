@@ -4,6 +4,7 @@ import 'package:gn_mobile_monitoring/data/datasource/interface/database/modules_
 import 'package:gn_mobile_monitoring/data/db/database.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_complement.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_uninstall_stats.dart';
 import 'package:gn_mobile_monitoring/domain/model/sites_group_module.dart';
 
@@ -116,6 +117,19 @@ class ModuleDatabaseImpl implements ModulesDatabase {
   Future<void> clearAllData() async {
     final db = await _database;
     await db.modulesDao.clearAllData();
+  }
+
+  @override
+  Future<void> replaceModulePermissions(
+      Map<int, Map<PermissionObject, PermissionScopes>> byModule) async {
+    final db = await _database;
+    await db.modulesDao.replaceModulePermissions(byModule);
+  }
+
+  @override
+  Future<ModulePermissions> getModulePermissions(int moduleId) async {
+    final db = await _database;
+    return db.modulesDao.getModulePermissions(moduleId);
   }
 
   @override

@@ -3,6 +3,7 @@ import 'package:gn_mobile_monitoring/data/datasource/implementation/api/base_api
 import 'package:gn_mobile_monitoring/data/datasource/interface/api/modules_api.dart';
 import 'package:gn_mobile_monitoring/data/entity/module_complement_entity.dart';
 import 'package:gn_mobile_monitoring/data/entity/module_entity.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
 
 class ModulesApiImpl extends BaseApi implements ModulesApi {
   ModulesApiImpl({super.dio});
@@ -114,5 +115,51 @@ class ModulesApiImpl extends BaseApi implements ModulesApi {
     } catch (e) {
       throw Exception('Error fetching modules: $e');
     }
+  }
+
+  @override
+  Future<Map<int, Map<PermissionObject, PermissionScopes>>>
+      getModulePermissions(String token) async {
+    final response = await dio.get(
+      '/gn_commons/modules',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    if (response.statusCode != 200 || response.data is! List) {
+      throw Exception(
+          'Droits des modules indisponibles (statut ${response.statusCode})');
+    }
+    return parseModulePermissions(response.data as List);
+  }
+
+  /// Comme le web (`PermissionService.setModulePermissions`) : portées de
+  /// l'objet de permission, à défaut celles du module.
+  static Map<int, Map<PermissionObject, PermissionScopes>>
+      parseModulePermissions(List<dynamic> modules) {
+    int scope(Map? cruved, String action) {
+      final v = cruved?[action];
+      return v is num ? v.toInt() : (v == true ? 3 : 0);
+    }
+
+    PermissionScopes scopes(Map? cruved) => PermissionScopes(
+          create: scope(cruved, 'C'),
+          read: scope(cruved, 'R'),
+          update: scope(cruved, 'U'),
+          delete: scope(cruved, 'D'),
+        );
+
+    final out = <int, Map<PermissionObject, PermissionScopes>>{};
+    for (final m in modules) {
+      if (m is! Map || m['id_module'] is! int) continue;
+      final objects = <String, Map>{
+        for (final o in (m['objects'] as List? ?? const []))
+          if (o is Map && o['code_object'] is String && o['cruved'] is Map)
+            o['code_object'] as String: o['cruved'] as Map,
+      };
+      out[m['id_module'] as int] = {
+        for (final object in PermissionObject.values)
+          object: scopes(objects[object.code] ?? m['cruved'] as Map?),
+      };
+    }
+    return out;
   }
 }

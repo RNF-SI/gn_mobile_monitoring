@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/module_permissions_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
@@ -517,7 +519,9 @@ class SiteDetailPageBaseState extends DetailPageState<SiteDetailPageBase>
         widget.ref.watch(siteVisitsViewModelProvider(params));
 
     // Bouton d'ajout de visite
-    Widget? addVisitButton = visitConfig != null
+    Widget? addVisitButton = visitConfig != null &&
+            canCreateIn(widget.ref, widget.moduleInfo?.module.id,
+                PermissionObject.visit)
         ? ElevatedButton.icon(
             key: const Key('create-visit-button'),
             onPressed: () {

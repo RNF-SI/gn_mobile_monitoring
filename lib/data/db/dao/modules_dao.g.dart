@@ -13,6 +13,8 @@ mixin _$ModulesDaoMixin on DatabaseAccessor<AppDatabase> {
       attachedDatabase.corSitesGroupModuleTable;
   $CorModuleDatasetTableTable get corModuleDatasetTable =>
       attachedDatabase.corModuleDatasetTable;
+  $TModulePermissionsTable get tModulePermissions =>
+      attachedDatabase.tModulePermissions;
   ModulesDaoManager get managers => ModulesDaoManager(this);
 }
 
@@ -40,5 +42,10 @@ class ModulesDaoManager {
       $$CorModuleDatasetTableTableTableManager(
         _db.attachedDatabase,
         _db.corModuleDatasetTable,
+      );
+  $$TModulePermissionsTableTableManager get tModulePermissions =>
+      $$TModulePermissionsTableTableManager(
+        _db.attachedDatabase,
+        _db.tModulePermissions,
       );
 }

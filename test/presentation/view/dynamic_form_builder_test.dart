@@ -640,7 +640,7 @@ void main() {
       expect(find.text('Jeu de données *'), findsOneWidget);
       
       // Vérifier que le message d'erreur est affiché
-      expect(find.text('Aucun dataset disponible pour ce module'), findsOneWidget);
+      expect(find.textContaining('Aucun jeu de données ne vous est ouvert en saisie'), findsOneWidget);
     });
   });
 

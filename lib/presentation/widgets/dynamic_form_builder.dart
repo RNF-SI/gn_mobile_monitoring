@@ -2675,7 +2675,12 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
 
               if (datasets.isEmpty) {
                 return Text(
-                  'Aucun dataset disponible pour ce module',
+                  // Liste filtrée comme sur le web : jeux où l'utilisateur
+                  // peut saisir des visites de ce module (#257).
+                  'Aucun jeu de données ne vous est ouvert en saisie pour ce '
+                  'protocole. Demandez à l\'administrateur GeoNature les '
+                  'droits de saisie sur un jeu de données du module, puis '
+                  'synchronisez.',
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 );
               }

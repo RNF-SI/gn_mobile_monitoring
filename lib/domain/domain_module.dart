@@ -52,6 +52,8 @@ import 'package:gn_mobile_monitoring/domain/usecase/set_dismissed_app_version_us
 import 'package:gn_mobile_monitoring/domain/usecase/download_complete_module_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/download_complete_module_usecase_impl.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_module_uninstall_stats_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_module_permissions_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_module_permissions_use_case_impl.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_module_uninstall_stats_use_case_impl.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/uninstall_module_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/uninstall_module_use_case_impl.dart';
@@ -293,6 +295,10 @@ final getModuleUninstallStatsUseCaseProvider =
     Provider<GetModuleUninstallStatsUseCase>((ref) =>
         GetModuleUninstallStatsUseCaseImpl(
             ref.watch(modulesRepositoryProvider)));
+
+final getModulePermissionsUseCaseProvider =
+    Provider<GetModulePermissionsUseCase>((ref) =>
+        GetModulePermissionsUseCaseImpl(ref.watch(modulesRepositoryProvider)));
 
 final getSiteGroupsUseCaseProvider = Provider<GetSiteGroupsUseCase>(
     (ref) => GetSiteGroupsUseCaseImpl(ref.watch(sitesRepositoryProvider)));

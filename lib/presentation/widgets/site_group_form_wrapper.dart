@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/module_permissions_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
@@ -300,7 +302,10 @@ class _SiteGroupFormWrapperState extends ConsumerState<SiteGroupFormWrapper> {
           // Naviguer vers le formulaire du site
           final newSiteGroup = await viewModel.getSiteGroupById(siteGroupId);
           if (context.mounted) {
-            final createSite = await _askForSite(context);
+            final createSite = await canCreateNow(
+                    ref, widget.moduleId, PermissionObject.site) &&
+                context.mounted &&
+                await _askForSite(context);
             if (createSite) {
               if (newSiteGroup != null && context.mounted) {
                   await _navigateToSiteForm(context, newSiteGroup, formData);

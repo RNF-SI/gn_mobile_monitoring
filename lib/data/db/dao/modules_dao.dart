@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
 import 'package:gn_mobile_monitoring/data/db/database.dart';
 import 'package:gn_mobile_monitoring/data/db/mapper/t_module_complement_mapper.dart';
 import 'package:gn_mobile_monitoring/data/db/mapper/t_module_mapper.dart';
@@ -8,6 +9,7 @@ import 'package:gn_mobile_monitoring/data/db/tables/cor_module_dataset.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/cor_site_module.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/cor_sites_group_module.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/t_module_complements.dart';
+import 'package:gn_mobile_monitoring/data/db/tables/t_module_permissions.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/t_modules.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_complement.dart';
@@ -20,7 +22,8 @@ part 'modules_dao.g.dart'; // Updated file name
   TModuleComplements,
   CorSiteModuleTable,
   CorSitesGroupModuleTable,
-  CorModuleDatasetTable
+  CorModuleDatasetTable,
+  TModulePermissions,
 ])
 class ModulesDao extends DatabaseAccessor<AppDatabase> with _$ModulesDaoMixin {
   ModulesDao(super.db);
@@ -171,8 +174,60 @@ class ModulesDao extends DatabaseAccessor<AppDatabase> with _$ModulesDaoMixin {
     });
   }
 
+  /// Remplace les droits de l'utilisateur sur tous les modules (#257).
+  Future<void> replaceModulePermissions(
+      Map<int, Map<PermissionObject, PermissionScopes>> byModule) async {
+    await transaction(() async {
+      await delete(tModulePermissions).go();
+      await batch((b) {
+        for (final module in byModule.entries) {
+          for (final object in module.value.entries) {
+            b.insert(
+              tModulePermissions,
+              TModulePermissionsCompanion.insert(
+                idModule: module.key,
+                codeObject: object.key.code,
+                scopeCreate: Value(object.value.create),
+                scopeRead: Value(object.value.read),
+                scopeUpdate: Value(object.value.update),
+                scopeDelete: Value(object.value.delete),
+              ),
+            );
+          }
+        }
+      });
+    });
+  }
+
+  /// Droits sur un module ; [ModulePermissions.unknown] s'ils n'ont jamais
+  /// été reçus.
+  Future<ModulePermissions> getModulePermissions(int moduleId) async {
+    final rows = await (select(tModulePermissions)
+          ..where((t) => t.idModule.equals(moduleId)))
+        .get();
+    if (rows.isEmpty) {
+      // Aucune ligne pour ce module : droits jamais reçus, ou module absent
+      // de la réponse du serveur alors que d'autres y sont (aucun droit).
+      final any = await (select(tModulePermissions)..limit(1)).get();
+      return any.isEmpty
+          ? ModulePermissions.unknown
+          : const ModulePermissions({});
+    }
+    return ModulePermissions({
+      for (final r in rows)
+        if (PermissionObject.fromCode(r.codeObject) case final o?)
+          o: PermissionScopes(
+            create: r.scopeCreate,
+            read: r.scopeRead,
+            update: r.scopeUpdate,
+            delete: r.scopeDelete,
+          ),
+    });
+  }
+
   Future<void> clearAllData() async {
     await transaction(() async {
+      await delete(tModulePermissions).go();
       await delete(tModuleComplements).go();
       await delete(tModules).go();
     });

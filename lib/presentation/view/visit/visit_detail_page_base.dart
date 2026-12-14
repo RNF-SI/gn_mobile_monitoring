@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/widgets/if_can_create.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/core/helpers/format_datetime.dart';
@@ -758,7 +760,11 @@ class _VisitDetailPageBaseState extends DetailPageState<VisitDetailPageBase>
           columns: columns,
           rows: rows,
           showSearch: false, // Pas de recherche pour les observations
-          headerActions: addObservationButton,
+          headerActions: IfCanCreate(
+            moduleId: widget.moduleInfo?.module.id,
+            object: PermissionObject.visit,
+            child: addObservationButton,
+          ),
           emptyMessage: emptyObservationsMessage,
           isLoading: false,
         );
