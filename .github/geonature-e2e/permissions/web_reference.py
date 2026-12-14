@@ -29,7 +29,7 @@ import requests
 MODULE = "POPAmphibien"
 PASSWORD = "admin"
 PROFILES = ["perm_lecteur", "perm_moi", "perm_moi_seul", "perm_orga",
-            "perm_orgb", "perm_visiteur", "perm_sans_module"]
+            "perm_orgb", "perm_visiteur", "perm_sans_jdd", "perm_sans_module"]
 # Comptes qui saisissent des données (ont le droit C partout).
 CREATORS = ["perm_moi", "perm_moi_seul", "perm_orga", "perm_orgb"]
 OBJECTS = {  # type d'objet de l'app → objet de permission
@@ -189,6 +189,10 @@ def reference(url, profile):
                          for t, code in OBJECTS.items()}
     out["portees"] = {code: {a: scopes.get(code, {}).get(a, 0) for a in "CRUD"}
                       for code in sorted(set(OBJECTS.values()))}
+    # Jeux proposés par le champ « Jeu de données » du formulaire de visite
+    # (config générique : creatable_in_module = <module>.MONITORINGS_VISITES).
+    r = api.req("POST", "/meta/datasets", {"create": f"{MODULE}.MONITORINGS_VISITES"})
+    out["jeux_saisie"] = sorted(d["id_dataset"] for d in r.json()) if r.status_code == 200 else "refusé"
     out["objets"] = {}
     for kind in ("sites_groups", "sites", "visits", "observations"):
         lst = items(api, kind)

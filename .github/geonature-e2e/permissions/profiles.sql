@@ -12,7 +12,12 @@
 --   perm_orga         A          CRU2D2   CRU2D2   CRU2D2   droits de son organisme
 --   perm_orgb         B          CRUD     CRUD     CRUD     tout, autre organisme
 --   perm_visiteur     A          R        R        CRU1D1   visites seulement
+--   perm_sans_jdd     A          CRU1D1   CRU1D1   CRU1D1   pas de lecture des métadonnées
 --   perm_sans_module  A          -        -        -        aucun droit sur le module
+--
+-- Jeux de données : tous lisent les métadonnées (METADATA R, toutes) sauf
+-- perm_sans_jdd ; le formulaire de visite ne propose que les jeux où l'on
+-- peut saisir (meta/datasets, create = <module>.MONITORINGS_VISITES).
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -30,6 +35,7 @@ INSERT INTO perm_profiles VALUES
   ('perm_orga',        'A', 'C:3 R:3 U:2 D:2',     'C:3 R:3 U:2 D:2',     'C:3 R:3 U:2 D:2'),
   ('perm_orgb',        'B', 'C:3 R:3 U:3 D:3',     'C:3 R:3 U:3 D:3',     'C:3 R:3 U:3 D:3'),
   ('perm_visiteur',    'A', 'R:3',                 'R:3',                 'C:3 R:3 U:1 D:1'),
+  ('perm_sans_jdd',    'A', 'C:3 R:3 U:1 D:1',     'C:3 R:3 U:1 D:1',     'C:3 R:3 U:1 D:1'),
   ('perm_sans_module', 'A', '',                    '',                    '');
 
 -- Comptes (organisme A = « ma structure test », celui du banc).
@@ -60,6 +66,16 @@ CROSS JOIN gn_permissions.bib_actions a
 CROSS JOIN gn_commons.t_modules m
 CROSS JOIN gn_permissions.t_objects o
 WHERE a.code_action = 'R' AND m.module_code = 'MONITORINGS' AND o.code_object = 'ALL';
+
+-- Lecture des métadonnées (jeux de données), sauf perm_sans_jdd.
+INSERT INTO gn_permissions.t_permissions (id_role, id_action, id_module, id_object, scope_value)
+SELECT r.id_role, a.id_action, m.id_module, o.id_object, NULL
+FROM utilisateurs.t_roles r JOIN perm_profiles p USING (identifiant)
+CROSS JOIN gn_permissions.bib_actions a
+CROSS JOIN gn_commons.t_modules m
+CROSS JOIN gn_permissions.t_objects o
+WHERE a.code_action = 'R' AND m.module_code = 'METADATA' AND o.code_object = 'ALL'
+  AND p.identifiant NOT IN ('perm_sans_jdd', 'perm_sans_module');
 
 -- Droits sur le protocole, objet par objet.
 INSERT INTO gn_permissions.t_permissions (id_role, id_action, id_module, id_object, scope_value)

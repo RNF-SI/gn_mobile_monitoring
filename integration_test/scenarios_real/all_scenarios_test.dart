@@ -9,6 +9,7 @@ import 'real_module_browsing_e2e_test.dart' as module_browsing;
 import 'real_module_not_configured_e2e_test.dart' as module_not_configured;
 import 'real_multi_module_stress_e2e_test.dart' as multi_module_stress;
 import 'real_observation_workflow_e2e_test.dart' as observation_workflow;
+import 'real_permissions_e2e_test.dart' as permissions;
 import 'real_protocol_roundtrip_e2e_test.dart' as protocol_roundtrip;
 import 'real_site_group_e2e_test.dart' as site_group;
 import 'real_site_group_module_filtering_e2e_test.dart' as site_group_module_filtering;
@@ -36,6 +37,7 @@ void main() {
   group('module_not_configured', module_not_configured.main);
   if (multiModule) group('multi_module_stress', multi_module_stress.main);
   group('observation_workflow', observation_workflow.main);
+  group('permissions', permissions.main);
   group('protocol_roundtrip', protocol_roundtrip.main);
   group('site_group', site_group.main);
   group('site_group_module_filtering', site_group_module_filtering.main);
