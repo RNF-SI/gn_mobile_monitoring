@@ -12,6 +12,9 @@ Mode, changé par GET /__mode/<mode> (le test sur le téléphone le pilote) :
                                     quand=before : la requête n'arrive pas ;
                                     quand=after  : le serveur l'enregistre mais
                                     la réponse est perdue.
+  once:<METHODE>:<type>:<n>:<quand> même chose, mais seule cette requête
+                                    échoue : le serveur répond de nouveau
+                                    ensuite (délai dépassé ponctuel).
 GET /__log renvoie le journal des requêtes depuis le dernier changement de mode.
 """
 import http.client
@@ -102,13 +105,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._cut("serveur arrêté")
 
         cut_after = False
-        if mode.startswith("cut:"):
-            _, method, kind, n, when = mode.split(":")
+        if mode.startswith(("cut:", "once:")):
+            prefix, method, kind, n, when = mode.split(":")
             if self.command == method and kind_of(self.path) == kind:
                 with lock:
                     state["count"] += 1
                     hit = state["count"] == int(n)
-                    if hit:
+                    if hit and prefix == "cut":
                         state["down"] = True
                 if hit and when == "before":
                     return self._cut(f"{method} {kind} n°{n}, avant le serveur")
