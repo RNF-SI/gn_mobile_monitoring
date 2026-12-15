@@ -221,6 +221,16 @@ void main() {
     final first = await upload();
 
     expect(first.success, isFalse);
+    // Le message dit, visite par visite, où l'envoi s'est arrêté.
+    expect(
+        first.errorMessage,
+        startsWith('Visite du 14/12/2026, site « Site 10 » : créée dans '
+            'GeoNature sans ses observations (1 sur le téléphone). Celles qui '
+            'manquent restent sur le téléphone, avec la visite, et partiront '
+            'au prochain téléversement. Cause : Exception: délai de réponse '
+            'dépassé\n'
+            'Visite du 14/12/2026, site « Site 10 » : créée dans GeoNature'));
+    expect(first.errorMessage, contains('\n\nDétails techniques :\n'));
     expect(first.data, {
       'visits_sent': 1,
       'observations_sent': 1,
