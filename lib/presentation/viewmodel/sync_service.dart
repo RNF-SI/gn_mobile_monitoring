@@ -14,6 +14,7 @@ import 'package:gn_mobile_monitoring/domain/usecase/sync_site_groups_to_server_u
 import 'package:gn_mobile_monitoring/domain/usecase/sync_sites_to_server_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/sync_visits_to_server_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/update_last_sync_date_usecase.dart';
+import 'package:gn_mobile_monitoring/presentation/model/upload_report.dart';
 import 'package:gn_mobile_monitoring/presentation/state/sync_status.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/modules_utilisateur_viewmodel.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/datasets_service.dart';
@@ -2044,159 +2045,14 @@ class SyncService extends StateNotifier<SyncStatus> {
     return "Résumé de la synchronisation:\n${summaryLines.join("\n")}";
   }
 
-  /// Construit un résumé détaillé pour le téléversement (envoi vers serveur)
-  /// avec les statistiques par type d'objet
+  /// Bilan du téléversement : ce qui est dans GeoNature et ce qui reste sur
+  /// le téléphone, par type d'enregistrement.
   String _buildUpstreamSyncSummary(domain.SyncResult? result, {domain.SyncResult? sitesResult, domain.SyncResult? siteGroupsResult}) {
-    final List<String> summaryLines = [];
-    summaryLines.add("Résumé du téléversement:");
-
-    // Compteurs globaux incluant groupes + sites + visites
-    int grandTotalAdded = 0;
-    int grandTotalUpdated = 0;
-    int grandTotalSkipped = 0;
-    int grandTotalDeleted = 0;
-
-    // --- Groupes de sites ---
-    if (siteGroupsResult != null) {
-      final groupsAdded = siteGroupsResult.itemsAdded;
-      final groupsUpdated = siteGroupsResult.itemsUpdated;
-      final groupsSkipped = siteGroupsResult.itemsSkipped;
-
-      summaryLines.add(
-          "• Groupes de sites: ${_formatUpstreamStats(groupsAdded, groupsUpdated, groupsSkipped, 0)}");
-
-      grandTotalAdded += groupsAdded;
-      grandTotalUpdated += groupsUpdated;
-      grandTotalSkipped += groupsSkipped;
-    }
-
-    // --- Sites ---
-    if (sitesResult != null) {
-      final sitesAdded = sitesResult.itemsAdded;
-      final sitesUpdated = sitesResult.itemsUpdated;
-      final sitesSkipped = sitesResult.itemsSkipped;
-
-      summaryLines.add(
-          "• Sites: ${_formatUpstreamStats(sitesAdded, sitesUpdated, sitesSkipped, 0)}");
-
-      grandTotalAdded += sitesAdded;
-      grandTotalUpdated += sitesUpdated;
-      grandTotalSkipped += sitesSkipped;
-    }
-
-    // --- Visites / Observations / Détails ---
-    if (result != null) {
-      if (result.data != null && result.data!.isNotEmpty) {
-        final visitesAdded = result.data!['visits_added'] as int? ?? 0;
-        final observationsAdded = result.data!['observations_added'] as int? ?? 0;
-        final detailsAdded =
-            result.data!['observation_details_added'] as int? ?? 0;
-
-        final visitesDeleted = result.data!['visits_deleted'] as int? ?? 0;
-        final observationsDeleted =
-            result.data!['observations_deleted'] as int? ?? 0;
-        final detailsDeleted =
-            result.data!['observation_details_deleted'] as int? ?? 0;
-
-        summaryLines.add(
-            "• Visites: ${_formatUpstreamStats(visitesAdded, 0, 0, visitesDeleted)}");
-        summaryLines.add(
-            "• Observations: ${_formatUpstreamStats(observationsAdded, 0, 0, observationsDeleted)}");
-        summaryLines.add(
-            "• Détails d'observations: ${_formatUpstreamStats(detailsAdded, 0, 0, detailsDeleted)}");
-
-        grandTotalAdded += result.itemsAdded;
-        grandTotalUpdated += result.itemsUpdated;
-        grandTotalSkipped += result.itemsSkipped;
-        grandTotalDeleted += result.itemsDeleted;
-      } else {
-        // Fallback avec estimation
-        final totalAdded = result.itemsAdded;
-        final totalUpdated = result.itemsUpdated;
-        final totalDeleted = result.itemsDeleted;
-        final totalSkipped = result.itemsSkipped;
-
-        final visitesRatio = 0.2;
-        final observationsRatio = 0.3;
-
-        final visitesAdded = (totalAdded * visitesRatio).round();
-        final observationsAdded = (totalAdded * observationsRatio).round();
-        final detailsAdded = totalAdded - visitesAdded - observationsAdded;
-
-        final visitesUpdated = (totalUpdated * visitesRatio).round();
-        final observationsUpdated = (totalUpdated * observationsRatio).round();
-        final detailsUpdated =
-            totalUpdated - visitesUpdated - observationsUpdated;
-
-        final visitesSkipped = (totalSkipped * visitesRatio).round();
-        final observationsSkipped = (totalSkipped * observationsRatio).round();
-        final detailsSkipped =
-            totalSkipped - visitesSkipped - observationsSkipped;
-
-        final visitesDeleted = totalDeleted;
-
-        summaryLines.add(
-            "• Visites (estimation): ${_formatUpstreamStats(visitesAdded, visitesUpdated, visitesSkipped, visitesDeleted)}");
-        summaryLines.add(
-            "• Observations (estimation): ${_formatUpstreamStats(observationsAdded, observationsUpdated, observationsSkipped, 0)}");
-        summaryLines.add(
-            "• Détails d'observations (estimation): ${_formatUpstreamStats(detailsAdded, detailsUpdated, detailsSkipped, 0)}");
-
-        grandTotalAdded += totalAdded;
-        grandTotalUpdated += totalUpdated;
-        grandTotalSkipped += totalSkipped;
-        grandTotalDeleted += totalDeleted;
-      }
-    }
-
-    // Vérifier s'il y a eu quelque chose à synchroniser
-    if (grandTotalAdded == 0 &&
-        grandTotalUpdated == 0 &&
-        grandTotalDeleted == 0 &&
-        grandTotalSkipped == 0) {
-      summaryLines.clear();
-      summaryLines.add("Résumé du téléversement:");
-      summaryLines.add("• Aucune donnée n'a été trouvée à synchroniser");
-      return summaryLines.join("\n");
-    }
-
-    // Total
-    summaryLines.add("");
-    summaryLines.add(
-        "• TOTAL: ${_formatUpstreamStats(grandTotalAdded, grandTotalUpdated, grandTotalSkipped, grandTotalDeleted)}");
-
-    // Note explicative
-    final allSuccess = (result == null || result.success) && (sitesResult == null || sitesResult.success);
-    if (allSuccess) {
-      summaryLines.add("");
-      summaryLines.add("✅ Synchronisation terminée avec succès");
-    } else {
-      summaryLines.add("");
-      summaryLines.add("⚠️ Synchronisation terminée avec des erreurs");
-    }
-
-    return summaryLines.join("\n");
-  }
-
-  /// Formate les statistiques pour la synchronisation ascendante
-  String _formatUpstreamStats(
-      int added, int updated, int skipped, int deleted) {
-    if (added == 0 && updated == 0 && skipped == 0 && deleted == 0) {
-      return "Aucune donnée";
-    }
-
-    // Format compatible avec _buildSyncSummary : "X éléments (Y ajoutés, Z mis à jour, W ignorés, V supprimés)"
-    // IMPORTANT: Toujours inclure toutes les parties pour que le regex fonctionne
-    final total = added + updated + skipped + deleted;
-
-    String result =
-        "$total éléments ($added ajoutés, $updated mis à jour, $skipped ignorés";
-    if (deleted > 0) {
-      result += ", $deleted supprimés";
-    }
-    result += ")";
-
-    return result;
+    return UploadReport.fromData(
+      siteGroups: siteGroupsResult?.data,
+      sites: sitesResult?.data,
+      visits: result?.data,
+    ).encode();
   }
 
   @override

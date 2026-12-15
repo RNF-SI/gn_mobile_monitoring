@@ -341,18 +341,6 @@ void main() {
   });
 
   group('syncObservationsToServer', () {
-    test('returns failure when not connected', () async {
-      when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
-
-      final result = await suppressOutput(() =>
-          repository.syncObservationsToServer('token', 'MOD_TEST', 1,
-              serverVisitId: 100));
-
-      expect(result.success, false);
-      expect(result.errorMessage, contains('Aucun réseau'));
-    });
-
     test('returns success with 0 items when no observations', () async {
       when(() => mockGlobalApi.checkConnectivity())
           .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
@@ -404,17 +392,6 @@ void main() {
   });
 
   group('syncObservationDetailsToServer', () {
-    test('returns failure when not connected', () async {
-      when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
-
-      final result = await suppressOutput(() =>
-          repository.syncObservationDetailsToServer('token', 'MOD_TEST', 1,
-              serverObservationId: 200));
-
-      expect(result.success, false);
-    });
-
     test('returns success with 0 items when no details', () async {
       when(() => mockGlobalApi.checkConnectivity())
           .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));

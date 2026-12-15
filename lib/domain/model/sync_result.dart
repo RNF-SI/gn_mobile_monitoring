@@ -51,6 +51,7 @@ sealed class SyncResult with _$SyncResult {
     int itemsFailed = 0,
     int itemsDeleted = 0,
     int itemsLocalPending = 0,
+    Map<String, dynamic>? data,
   }) => SyncResult(
     success: false,
     itemsProcessed: itemsProcessed,
@@ -62,6 +63,7 @@ sealed class SyncResult with _$SyncResult {
     itemsLocalPending: itemsLocalPending,
     syncTime: DateTime.now(),
     errorMessage: errorMessage,
+    data: data,
   );
 
   factory SyncResult.withConflicts({
