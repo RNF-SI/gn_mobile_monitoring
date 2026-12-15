@@ -25,23 +25,27 @@ import 'helpers/real_test_helpers.dart';
 /// sans eux, le scénario ne fait rien. Mot de passe : TEST_PASSWORD.
 const _profiles = String.fromEnvironment('TEST_PERMISSION_PROFILES');
 
-/// Données saisies par `perm_moi` (visibles de tous les profils en lecture
-/// « toutes ») : chemin vers la fiche d'un site.
-const _group = 'Groupe perm perm_moi';
-const _site = 'Site perm perm_moi';
+/// Groupes et sites du banc : « Groupe perm <saisisseur> » contenant
+/// « Site perm <saisisseur> ».
+const _seedPrefix = 'Groupe perm ';
 
 class _WebReference {
   final bool moduleVisible;
   final Map<String, int> createScopes;
   final List<int> datasets;
 
-  const _WebReference(this.moduleVisible, this.createScopes, this.datasets);
+  /// Groupes du banc listés par le web pour ce compte (portée de lecture).
+  final Set<String> seedGroups;
+
+  const _WebReference(
+      this.moduleVisible, this.createScopes, this.datasets, this.seedGroups);
 
   bool canCreate(String codeObject) => (createScopes[codeObject] ?? 0) > 0;
 
   @override
   String toString() =>
-      'visible=$moduleVisible C=$createScopes jeux=$datasets';
+      'visible=$moduleVisible C=$createScopes jeux=$datasets '
+      'groupes=$seedGroups';
 }
 
 Future<_WebReference> _webReference(RealE2EConfig config, String module) async {
@@ -51,7 +55,7 @@ Future<_WebReference> _webReference(RealE2EConfig config, String module) async {
       .cast<Map>()
       .where((m) => m['module_code'] == module)
       .firstOrNull;
-  if (mod == null) return const _WebReference(false, {}, []);
+  if (mod == null) return const _WebReference(false, {}, [], {});
   final moduleCruved = (mod['cruved'] as Map?) ?? const {};
   final objects = {
     for (final o in (mod['objects'] as List? ?? const []).cast<Map>())
@@ -71,7 +75,38 @@ Future<_WebReference> _webReference(RealE2EConfig config, String module) async {
   final ids = datasets.statusCode == 200
       ? [for (final d in (datasets.data as List).cast<Map>()) d['id_dataset'] as int]
       : <int>[];
-  return _WebReference(true, scopes, ids);
+  final groups = await dio.get('/monitorings/refacto/$module/sites_groups',
+      queryParameters: {'limit': 1000});
+  final seedGroups = {
+    for (final g in ((groups.data as Map)['items'] as List).cast<Map>())
+      if ((g['sites_group_name'] as String? ?? '').startsWith(_seedPrefix))
+        g['sites_group_name'] as String,
+  };
+  return _WebReference(true, scopes, ids, seedGroups);
+}
+
+/// Groupes du banc affichés par l'app sur la page du module : parcourt toute
+/// la liste (seuls les éléments proches de l'écran sont construits).
+Future<Set<String>> _seedGroupsShown(WidgetTester tester) async {
+  final label = find.byWidgetPredicate(
+      (w) => w is Text && (w.data ?? '').startsWith(_seedPrefix));
+  final seen = <String>{};
+  final scrollable = find.byType(Scrollable).last;
+  final position = tester.state<ScrollableState>(scrollable).position;
+  position.jumpTo(0);
+  await tester.pump(const Duration(milliseconds: 300));
+  while (true) {
+    for (final e in label.evaluate()) {
+      seen.add((e.widget as Text).data!);
+    }
+    if (position.pixels >= position.maxScrollExtent) break;
+    position.jumpTo(
+        (position.pixels + 300).clamp(0, position.maxScrollExtent).toDouble());
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+  position.jumpTo(0);
+  await tester.pump(const Duration(milliseconds: 300));
+  return seen;
 }
 
 void _expectButton(String key, bool expected, String profile) {
@@ -139,12 +174,21 @@ void main() {
       _expectButton('create-site-group-button',
           web.canCreate('MONITORINGS_GRP_SITES'), profile);
 
-      await RealTestHelpers.openListItemByName(tester, _group);
+      // Lecture : mêmes groupes que la liste du web (« mes données »,
+      // « mon organisme », « toutes »).
+      expect(await _seedGroupsShown(tester), web.seedGroups,
+          reason: '$profile : groupes listés par le web');
+
+      // Chemin vers une fiche de site : ses propres données s'il en a saisi,
+      // sinon celles de perm_moi.
+      final owner =
+          web.seedGroups.contains('$_seedPrefix$profile') ? profile : 'perm_moi';
+      await RealTestHelpers.openListItemByName(tester, '$_seedPrefix$owner');
       await RealTestHelpers.pumpFor(tester, const Duration(seconds: 3));
       _expectButton(
           'create-site-button', web.canCreate('MONITORINGS_SITES'), profile);
 
-      await RealTestHelpers.openListItemByName(tester, _site);
+      await RealTestHelpers.openListItemByName(tester, 'Site perm $owner');
       await RealTestHelpers.pumpFor(tester, const Duration(seconds: 3));
       final canCreateVisit = web.canCreate('MONITORINGS_VISITES');
       _expectButton('create-visit-button', canCreateVisit, profile);

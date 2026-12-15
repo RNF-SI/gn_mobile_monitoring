@@ -54,9 +54,28 @@ GeoNature 2.17.6 et 2.18.0.
 ## Comparaison avec l'app
 
 `integration_test/scenarios_real/real_permissions_e2e_test.dart` se connecte
-avec chaque profil, recalcule auprès du serveur ce que le web propose
-(boutons « Ajouter », jeux de données) et vérifie que l'app propose la même
-chose (module, groupe, site, visite, message « aucun jeu de données »).
+avec chaque profil, recalcule auprès du serveur ce que le web propose et
+vérifie que l'app propose la même chose :
+
+- module visible ou non ;
+- groupes listés (portée de lecture : « mes données », « mon organisme »,
+  « toutes ») ;
+- boutons de création de groupe, site et visite ;
+- jeux de données du formulaire de visite (message « aucun jeu de données »).
+
+Les 8 profils passent sur GeoNature 2.18.0 et 2.17.6.
+
+Pas encore couvert côté app :
+
+- plusieurs observateurs sur une visite : l'app n'enregistre que
+  l'utilisateur connecté (#230). Le banc vérifie seulement côté serveur
+  qu'un observateur aux droits « mes données » peut modifier sur le web une
+  visite saisie par un autre (« Site perm admin observateur perm_moi »). À
+  tester côté app avec #230 : visite créée sur le mobile avec un autre
+  observateur, modifiable par lui sur le web ;
+- modification et suppression d'objets déjà envoyés : l'app ne le permet
+  pas (choix de synchronisation), le serveur refuse ce qui n'est pas
+  permis.
 
 ```bash
 PERM_PROFILES=perm_lecteur,perm_moi,perm_visiteur,perm_sans_jdd,perm_sans_module \
