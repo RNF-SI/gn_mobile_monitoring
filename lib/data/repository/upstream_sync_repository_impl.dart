@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/domain/model/site_group.dart';
 import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'dart:convert';
 
@@ -1385,6 +1386,23 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             // groupes déjà synchronisés.
             if (siteComplement != null && siteComplement.idSitesGroup != null) {
               final localGroupId = siteComplement.idSitesGroup!;
+              // Groupe créé sur le téléphone et pas encore envoyé (envoi
+              // échoué juste avant) : son identifiant n'existe que sur le
+              // téléphone. Envoyer le site maintenant le rattacherait, sur le
+              // serveur, au groupe qui porte ce numéro, ou à aucun. Le site
+              // attend son groupe.
+              final unsentGroup = await _unsentLocalGroup(localGroupId);
+              if (unsentGroup != null) {
+                errors.add('Site « ${site.baseSiteName ?? site.idBaseSite} » '
+                    'pas envoyé : son groupe « '
+                    '${unsentGroup.sitesGroupName ?? unsentGroup.idSitesGroup} » '
+                    'n\'est pas encore dans GeoNature. Le site reste sur le '
+                    'téléphone et partira avec son groupe au prochain '
+                    'téléversement.');
+                itemsSkipped++;
+                itemsProcessed++;
+                continue;
+              }
               final serverGroupId = await _resolveServerGroupId(localGroupId);
               mergedData['id_sites_group'] = serverGroupId ?? localGroupId;
               if (serverGroupId != null && serverGroupId != localGroupId) {
@@ -1715,6 +1733,20 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
   /// leur complément contient l'ID local du groupe, alors que le groupe a
   /// déjà un ID serveur. Sans ce remapping à la volée, le payload serait
   /// envoyé avec un FK invalide côté serveur.
+  /// Groupe [localGroupId] s'il a été créé sur le téléphone et n'est pas
+  /// encore envoyé ; `null` sinon (groupe téléchargé, déjà envoyé, inconnu).
+  Future<SiteGroup?> _unsentLocalGroup(int localGroupId) async {
+    try {
+      final group = await _sitesRepository.getSiteGroupById(localGroupId);
+      if (group == null) return null;
+      return group.isLocal == true && group.serverSiteGroupId == null
+          ? group
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<int?> _resolveServerGroupId(int localGroupId) async {
     try {
       final group = await _sitesRepository.getSiteGroupById(localGroupId);
