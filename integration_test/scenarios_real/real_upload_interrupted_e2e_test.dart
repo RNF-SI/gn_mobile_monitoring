@@ -85,10 +85,8 @@ void main() {
           (a['id_base_visit'] as int).compareTo(b['id_base_visit'] as int));
     final state = <String, int>{};
     for (final v in visits) {
-      final obs = (await dio.get(
-              '/monitorings/refacto/$moduleCode/observations',
-              queryParameters: {'id_base_visit': v['id_base_visit']}))
-          .data['items'] as List;
+      final obs = await RealTestHelpers.serverObservationsOfVisit(
+          dio, moduleCode, v['id_base_visit'] as int);
       var key = '${v['comments']}'.substring(marker.length).trim();
       var i = 2;
       while (state.containsKey(key)) {

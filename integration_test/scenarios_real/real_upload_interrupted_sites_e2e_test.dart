@@ -138,10 +138,8 @@ void main() {
             '${groupNames[s['id_sites_group']] ?? 'groupe ${s['id_sites_group']}'}',
     ];
     for (final v in visits) {
-      final obs = (await dio.get(
-              '/monitorings/refacto/${config.moduleCode}/observations',
-              queryParameters: {'id_base_visit': v['id_base_visit']}))
-          .data['items'] as List;
+      final obs = await RealTestHelpers.serverObservationsOfVisit(
+          dio, config.moduleCode, v['id_base_visit'] as int);
       final n = obs
           .cast<Map>()
           .where((o) => '${o['comments']}'.startsWith(marker))

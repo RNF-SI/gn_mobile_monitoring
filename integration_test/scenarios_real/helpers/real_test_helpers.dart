@@ -1088,6 +1088,32 @@ class RealTestHelpers {
 
   /// Client HTTP authentifié sur le serveur de test, pour vérifier côté
   /// serveur ce que l'app a envoyé ou téléchargé.
+  /// Observations d'une visite sur le serveur (propriétés de chacune).
+  /// Monitoring 1.3 (GeoNature 2.17) n'a pas de liste des observations : on
+  /// les lit alors dans la visite.
+  static Future<List<Map>> serverObservationsOfVisit(
+      Dio dio, String moduleCode, int visitId) async {
+    final r = await dio.get('/monitorings/refacto/$moduleCode/observations',
+        queryParameters: {'id_base_visit': visitId},
+        options: Options(validateStatus: (s) => s == 200 || s == 404));
+    if (r.statusCode == 200) {
+      return (r.data['items'] as List).cast<Map>();
+    }
+    final visit = await dio.get(
+        '/monitorings/object/$moduleCode/visit/$visitId',
+        queryParameters: {'depth': 1});
+    // Les observations de la visite n'y ont pas toutes leurs propriétés
+    // (ni commentaire ni UUID) : on lit chacune.
+    final observations = <Map>[];
+    for (final o in (visit.data['children']?['observation'] as List?) ??
+        const []) {
+      final r = await dio
+          .get('/monitorings/object/$moduleCode/observation/${o['id']}');
+      observations.add(r.data['properties'] as Map);
+    }
+    return observations;
+  }
+
   static Future<Dio> serverClient(RealE2EConfig config) async {
     final dio = Dio(BaseOptions(baseUrl: Config.apiBase));
     final login = await dio.post('/auth/login',

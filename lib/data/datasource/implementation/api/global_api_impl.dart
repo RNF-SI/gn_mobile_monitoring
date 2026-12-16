@@ -416,13 +416,20 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
         queryParameters: {'depth': 1},
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
+      // Les observations de la visite n'y portent pas leur UUID : on lit
+      // chacune (peu nombreuses par visite).
       final children =
           (visit.data['children']?['observation'] as List?) ?? const [];
       for (final child in children) {
-        final props = child is Map ? child['properties'] : null;
-        if (props is Map && props[uuidField] == uuid) {
-          return ((child['id'] ?? props[type.pk]) as num?)?.toInt();
-        }
+        if (child is! Map) continue;
+        final id = ((child['id'] ?? child['properties']?[type.pk]) as num?)
+            ?.toInt();
+        if (id == null) continue;
+        final observation = await dio.get(
+          '/monitorings/object/$moduleCode/observation/$id',
+          options: Options(headers: {'Authorization': 'Bearer $token'}),
+        );
+        if (observation.data['properties']?[uuidField] == uuid) return id;
       }
       return null;
     }
