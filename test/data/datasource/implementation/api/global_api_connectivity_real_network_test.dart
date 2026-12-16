@@ -34,7 +34,7 @@ void main() {
     return api.checkConnectivity();
   }
 
-  test('serveur qui ne répond jamais → délai dépassé en 5 s, pas 60', () async {
+  test('serveur qui ne répond jamais → délai dépassé en 15 s, pas 60', () async {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final held = <Socket>[];
     server.listen(held.add);
@@ -49,11 +49,11 @@ void main() {
     final result = await checkAgainst('http://127.0.0.1:${server.port}');
 
     expect(result.status, ServerPingStatus.timeout);
-    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
-    expect(result.unreachableMessage, contains('plus de 5 s'));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 20)));
+    expect(result.unreachableMessage, contains('plus de 15 s'));
   });
 
-  test('adresse qui n\'accepte pas la connexion → abandon en 5 s, pas 60',
+  test('adresse qui n\'accepte pas la connexion → abandon en 15 s, pas 60',
       () async {
     // Adresse privée non routée : la connexion n'aboutit jamais. Selon le
     // réseau de la machine, l'échec est un délai dépassé ou immédiat
@@ -62,7 +62,7 @@ void main() {
     final result = await checkAgainst('http://10.255.255.1');
 
     expect(result.reachable, false);
-    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 20)));
   });
 
   test('port fermé → connexion impossible, avec la cause', () async {

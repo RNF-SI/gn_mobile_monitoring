@@ -471,8 +471,9 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
       }
 
       // Utiliser l'endpoint des types de sites pour vérifier si le serveur est
-      // accessible. Délais courts, connexion comprise (60 s par défaut).
-      const timeout = Duration(seconds: 5);
+      // accessible. Délais courts, connexion comprise (60 s par défaut) ; 15 s
+      // car 5 s ne suffisaient pas derrière un proxy d'entreprise.
+      const timeout = Duration(seconds: 15);
       final response = await createDio(
         connectTimeout: timeout,
         sendTimeout: timeout,

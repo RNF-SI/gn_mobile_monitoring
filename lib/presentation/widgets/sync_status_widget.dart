@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_conflict.dart' as domain;
+import 'package:gn_mobile_monitoring/presentation/model/upload_report.dart';
 import 'package:gn_mobile_monitoring/presentation/state/sync_status.dart';
 import 'package:gn_mobile_monitoring/presentation/view/error/sync_error_detail_page.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/sync_service.dart';
@@ -552,7 +553,7 @@ class SyncStatusWidgetState extends ConsumerState<SyncStatusWidget> {
         if (syncStatus.currentSyncType != null) {
           baseText = syncStatus.currentSyncType == SyncType.downstream 
               ? 'Échec de la mise à jour des données' 
-              : 'Échec du téléversement';
+              : _uploadFailureTitle(syncStatus);
         } else {
           baseText = 'Échec de la synchronisation';
         }
@@ -569,6 +570,89 @@ class SyncStatusWidgetState extends ConsumerState<SyncStatusWidget> {
     }
 
     return baseText;
+  }
+
+  /// Titre d'un téléversement en échec : dit si une partie est passée, pour
+  /// ne pas laisser croire que tout est perdu.
+  String _uploadFailureTitle(SyncStatus syncStatus) {
+    final report = UploadReport.tryParse(syncStatus.additionalInfo);
+    if (report == null || report.remaining == 0) {
+      return 'Échec du téléversement';
+    }
+    return report.title;
+  }
+
+  /// Bilan d'un téléversement : où sont les données, puis le détail par type.
+  Widget _buildUploadReport(BuildContext context, UploadReport report) {
+    final theme = Theme.of(context);
+    final allSent = report.remaining == 0;
+    final accent = allSent ? theme.colorScheme.primary : Colors.orange;
+    return Column(
+      key: const Key('upload-report'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10.0),
+          decoration: BoxDecoration(
+            color: accent.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: accent.withOpacity(0.5)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                allSent ? Icons.cloud_done_outlined : Icons.phone_android,
+                size: 20,
+                color: accent,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  report.message,
+                  key: const Key('upload-report-message'),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+        for (final line in report.visibleLines)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 8.0),
+            padding: const EdgeInsets.all(8.0),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: theme.colorScheme.outline.withOpacity(0.2),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  line.label,
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildStatIndicator(context, 'Envoyés à GeoNature',
+                        line.sent, theme.colorScheme.primary),
+                    const SizedBox(width: 4.0),
+                    _buildStatIndicator(context, 'Restent sur ce téléphone',
+                        line.remaining, Colors.orange),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   // Obtient le label du type de synchronisation
@@ -725,6 +809,11 @@ class SyncStatusWidgetState extends ConsumerState<SyncStatusWidget> {
 
   /// Construit un widget pour afficher le résumé de synchronisation de manière structurée
   Widget _buildSyncSummary(BuildContext context, String syncSummary) {
+    final uploadReport = UploadReport.tryParse(syncSummary);
+    if (uploadReport != null) {
+      return _buildUploadReport(context, uploadReport);
+    }
+
     // Analyser le texte de résumé pour extraire les différentes parties
     final lines = syncSummary.split('\n');
 
