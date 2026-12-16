@@ -98,4 +98,15 @@ abstract class SitesDatabase {
 
   /// Get site complement by site ID
   Future<SiteComplement?> getSiteComplementBySiteId(int siteId);
+
+  /// Sites et groupes créés sur le téléphone, envoyés ou non (#261, #262).
+  Future<List<BaseSite>> getLocallyCreatedSites();
+  Future<List<SiteGroup>> getLocallyCreatedSiteGroups();
+  Future<int> maxSiteId();
+  Future<int> maxSiteGroupId();
+
+  /// Renumérote un site ou un groupe, références comprises ; fusionne dans
+  /// [to] s'il existe déjà.
+  Future<void> moveSiteId(int from, int to);
+  Future<void> moveSiteGroupId(int from, int to);
 }
