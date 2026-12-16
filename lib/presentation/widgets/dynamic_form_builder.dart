@@ -2162,21 +2162,47 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
     final selected = _userIds(_formValues[fieldName]);
     _formValues[fieldName] =
         multiple ? selected : (selected.isEmpty ? null : selected.first);
-    return ObserverPicker(
-      key: ValueKey('observer-field-$fieldName'),
-      label: label,
-      required: required,
-      description: description,
-      listPath: ObserverLists.pathFor(
-        {...fieldConfig, 'type_util': 'user'},
-        idListObserver: widget.customConfig?.idListObserver,
+    // FormField : un champ requis vidé bloque l'enregistrement comme les
+    // autres champs (l'ancien champ, en lecture seule, ne pouvait pas l'être).
+    return FormField<List<int>>(
+      key: ValueKey('observer-formfield-$fieldName'),
+      validator: (_) =>
+          required && _userIds(_formValues[fieldName]).isEmpty
+              ? 'Choisissez au moins une personne'
+              : null,
+      builder: (state) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ObserverPicker(
+            key: ValueKey('observer-field-$fieldName'),
+            label: label,
+            required: required,
+            description: description,
+            listPath: ObserverLists.pathFor(
+              {...fieldConfig, 'type_util': 'user'},
+              idListObserver: widget.customConfig?.idListObserver,
+            ),
+            multiple: multiple,
+            selected: selected,
+            onChanged: (ids) {
+              setState(() {
+                _formValues[fieldName] =
+                    multiple ? ids : (ids.isEmpty ? null : ids.first);
+              });
+              if (state.hasError) state.validate();
+            },
+          ),
+          if (state.hasError)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                state.errorText!,
+                style: TextStyle(
+                    fontSize: 12, color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
       ),
-      multiple: multiple,
-      selected: selected,
-      onChanged: (ids) => setState(() {
-        _formValues[fieldName] =
-            multiple ? ids : (ids.isEmpty ? null : ids.first);
-      }),
     );
   }
 

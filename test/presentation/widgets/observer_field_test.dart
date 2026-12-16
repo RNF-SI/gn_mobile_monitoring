@@ -150,4 +150,17 @@ void main() {
     expect(find.text('PARTENAIRE test'), findsOneWidget);
     expect(listUseCase.paths, contains('users/menu/1'));
   });
+
+  testWidgets('champ requis vidé : enregistrement bloqué', (tester) async {
+    final form = await pumpForm(tester, groupConfig());
+    await tester.tap(find.descendant(
+        of: find.byKey(const Key('observer-chip-4')),
+        matching: find.byType(Icon)));
+    await tester.pumpAndSettle();
+
+    expect(form.getFormValues()['id_inventor'], isNull);
+    expect(form.validate(), isFalse);
+    await tester.pumpAndSettle();
+    expect(find.text('Choisissez au moins une personne'), findsOneWidget);
+  });
 }

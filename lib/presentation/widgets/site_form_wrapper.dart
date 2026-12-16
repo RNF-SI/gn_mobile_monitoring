@@ -441,6 +441,10 @@ class _SiteFormWrapperState extends ConsumerState<SiteFormWrapper> {
       'first_use_date': widget.site!.firstUseDate?.toIso8601String().split('T')[0],
       'altitude_min': widget.site!.altitudeMin,
       'altitude_max': widget.site!.altitudeMax,
+      // Observateur principal choisi à la création (#230) : sans lui, le
+      // formulaire repartirait de l'utilisateur connecté.
+      if (widget.site!.idInventor != null)
+        'id_inventor': widget.site!.idInventor,
     };
 
     // Charger les données complémentaires depuis la base
