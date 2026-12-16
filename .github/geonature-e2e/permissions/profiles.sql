@@ -119,6 +119,15 @@ JOIN gn_permissions.t_objects o ON o.code_object = 'MONITORINGS_MODULES'
 JOIN gn_commons.t_modules m ON m.module_code = :'module'
 WHERE p.grp <> '';
 
+-- Comptes dans la liste d'observateurs du protocole (obsocctax sur le banc),
+-- pour les choisir comme observateurs (#230).
+INSERT INTO utilisateurs.cor_role_liste (id_role, id_liste)
+SELECT r.id_role, l.id_liste
+FROM utilisateurs.t_roles r JOIN perm_profiles p USING (identifiant)
+CROSS JOIN utilisateurs.t_listes l
+WHERE l.code_liste = 'obsocctax' AND NOT r.groupe
+ON CONFLICT DO NOTHING;
+
 -- perm_par_groupe n'a aucun droit en propre : il hérite de son groupe.
 INSERT INTO utilisateurs.cor_roles (id_role_groupe, id_role_utilisateur)
 SELECT g.id_role, u.id_role
