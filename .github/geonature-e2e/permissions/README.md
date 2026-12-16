@@ -21,7 +21,7 @@ python3 permissions/web_reference.py --url http://127.0.0.1:5000 --seed --check 
   --out perm_ref.json
 ```
 
-- `profiles.sql` : 8 comptes de test (mot de passe celui d'`admin`) et leurs
+- `profiles.sql` : 13 comptes de test (dont un qui tient ses droits d'un groupe d'utilisateurs) (mot de passe celui d'`admin`) et leurs
   droits sur le protocole ; le tableau des profils est en tête du fichier.
 - `web_reference.py --seed` : chaque compte saisit un groupe, un site, une
   visite et une observation ; `admin` saisit un site dont `perm_moi` est
@@ -59,11 +59,17 @@ vérifie que l'app propose la même chose :
 
 - module visible ou non ;
 - groupes listés (portée de lecture : « mes données », « mon organisme »,
-  « toutes ») ;
+  « toutes »), et sites listés dans un groupe ;
 - boutons de création de groupe, site et visite ;
 - jeux de données du formulaire de visite (message « aucun jeu de données »).
 
-Les 8 profils passent sur GeoNature 2.18.0 et 2.17.6.
+Un dernier cas vérifie qu'un changement de compte sans relancer l'app
+(admin puis perm_lecteur) ne garde pas les droits du compte précédent.
+
+Comme sur le web, les sites de POPAmphibien ne s'atteignent que par leur
+groupe (pas d'onglet « Sites » : `tree.module` ne contient que
+`sites_group`). Un inventeur qui ne lit pas le groupe de son site
+(perm_inventeur) ne l'atteint donc ni sur le web ni sur le mobile.
 
 Pas encore couvert côté app :
 

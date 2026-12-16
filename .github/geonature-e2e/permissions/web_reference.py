@@ -29,7 +29,9 @@ import requests
 MODULE = "POPAmphibien"
 PASSWORD = "admin"
 PROFILES = ["perm_lecteur", "perm_moi", "perm_moi_seul", "perm_orga",
-            "perm_orgb", "perm_visiteur", "perm_sans_jdd", "perm_sans_module"]
+            "perm_orgb", "perm_visiteur", "perm_sans_jdd", "perm_sans_module",
+            "perm_sites", "perm_orga_lect", "perm_inventeur", "perm_jdd_moi",
+            "perm_par_groupe"]
 # Comptes qui saisissent des données (ont le droit C partout).
 CREATORS = ["perm_moi", "perm_moi_seul", "perm_orga", "perm_orgb"]
 OBJECTS = {  # type d'objet de l'app → objet de permission
@@ -156,6 +158,11 @@ def seed(url):
         full_chain(admin, "admin observateur perm_moi",
                    observers=[admin.user["id_role"], moi])
         print("visite admin (observateur perm_moi) créée")
+    # Inventeur d'un site dont il ne peut pas lire le groupe (« mes données »).
+    if "Site perm admin inventeur perm_inventeur" not in existing:
+        full_chain(admin, "admin inventeur perm_inventeur",
+                   inventor=users["perm_inventeur"]["id_role"])
+        print("site admin (inventeur perm_inventeur) créé")
 
 
 # ---------------------------------------------------------------- reference
