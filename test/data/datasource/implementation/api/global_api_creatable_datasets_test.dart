@@ -96,6 +96,17 @@ void main() {
     expect(result.datasets, isEmpty);
   });
 
+  test('refus du serveur (403) : aucun jeu, comme sur le web', () async {
+    when(() => dio.post('/meta/datasets',
+            data: any(named: 'data'), options: any(named: 'options')))
+        .thenAnswer((_) async => Response(
+            statusCode: 403, requestOptions: RequestOptions()));
+
+    final result = await api.getNomenclaturesAndDatasets(12, token: 't');
+
+    expect(result.datasets, isEmpty);
+  });
+
   test('requête indisponible : tous les jeux du module, comme avant', () async {
     when(() => dio.post('/meta/datasets',
             data: any(named: 'data'), options: any(named: 'options')))

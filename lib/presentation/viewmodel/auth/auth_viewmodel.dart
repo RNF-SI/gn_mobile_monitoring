@@ -31,6 +31,7 @@ import 'package:gn_mobile_monitoring/presentation/view/auth_checker.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/database/database_service.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/datasets_service.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/nomenclature_service.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/module_permissions_provider.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/sync_service.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/taxon_service.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/modules_utilisateur_viewmodel.dart';
@@ -392,6 +393,9 @@ class AuthenticationViewModel extends StateNotifier<loadingState.State<User>> {
       ref.refresh(datasetServiceProvider); 
       ref.refresh(taxonServiceProvider);
       ref.refresh(authStateProvider);
+      // Droits du compte précédent (#257) : relus pour le compte suivant.
+      ref.invalidate(modulePermissionsProvider);
+      ref.read(cacheVersionProvider.notifier).update((state) => state + 1);
       
       AppLogger().i('Tous les caches des services ont été vidés avec succès', tag: 'AUTH');
     } catch (e) {

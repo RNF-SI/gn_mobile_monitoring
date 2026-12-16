@@ -752,16 +752,23 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
 
   /// Jeux de données dans lesquels l'utilisateur peut créer des visites du
   /// module : `POST /meta/datasets` avec `create = <module>.MONITORINGS_VISITES`,
-  /// la requête du formulaire web. `null` si le serveur ne répond pas
-  /// exploitablement (on retombe alors sur les jeux du module).
+  /// la requête du formulaire web. Refus du serveur (401/403) : aucun jeu,
+  /// comme sur le web. `null` si le serveur ne répond pas exploitablement
+  /// (on retombe alors sur les jeux du module).
   Future<List<int>?> _fetchCreatableDatasetIds(
       Dio dio, String moduleCode, Map<String, dynamic>? headers) async {
     try {
       final response = await dio.post(
         '/meta/datasets',
         data: {'create': '$moduleCode.MONITORINGS_VISITES'},
-        options: headers != null ? Options(headers: headers) : null,
+        options: Options(
+          headers: headers,
+          validateStatus: (status) => status != null && status < 500,
+        ),
       );
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        return const [];
+      }
       if (response.statusCode != 200 || response.data is! List) return null;
       return [
         for (final d in response.data as List)

@@ -2691,9 +2691,16 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
                   ? initialValue
                   : null;
 
+              // Jeu déjà choisi (visite en cours de modification) qui ne
+              // vous est plus ouvert en saisie (#257) : on le signale au lieu
+              // d'en changer sans prévenir.
+              final lostDataset =
+                  initialValue != null && validInitialValue == null;
+
               // Si nous avons une seule valeur et aucune valeur initiale valide,
               // sélectionner automatiquement cette valeur
-              if (datasets.length == 1 && validInitialValue == null) {
+              if (datasets.length == 1 && validInitialValue == null &&
+                  !lostDataset) {
                 // Mettre à jour après la construction du widget pour éviter des erreurs
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (mounted) {
@@ -2706,8 +2713,13 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
               }
 
               return DropdownButtonFormField<int>(
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  helperText: lostDataset
+                      ? 'Le jeu de données choisi ne vous est plus ouvert en '
+                          'saisie : choisissez-en un autre.'
+                      : null,
+                  helperMaxLines: 3,
                 ),
                 // Les noms de JDD sont souvent longs : sans isExpanded, ils
                 // débordent sur les téléphones étroits.
