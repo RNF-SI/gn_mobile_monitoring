@@ -377,6 +377,59 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
     }
   }
 
+  @override
+  Future<int?> findCreatedId(
+      String token, String moduleCode, String objectType, String uuid,
+      {int? parentVisitId}) async {
+    final type = MonitoringObjectType.values
+        .firstWhere((t) => t.legacyName == objectType);
+    final uuidField = {
+      MonitoringObjectType.site: 'uuid_base_site',
+      MonitoringObjectType.sitesGroup: 'uuid_sites_group',
+      MonitoringObjectType.visit: 'uuid_base_visit',
+      MonitoringObjectType.observation: 'uuid_observation',
+      MonitoringObjectType.observationDetail: 'uuid_observation_detail',
+    }[type]!;
+    final routes = await _modeResolver.resolve(dio, token, moduleCode);
+    final response = await dio.get(
+      '${routes.readBase}/$moduleCode/${type.currentName}',
+      queryParameters: {uuidField: uuid},
+      options: Options(
+        headers: {'Authorization': 'Bearer $token'},
+        validateStatus: (status) => status == 200 || status == 404,
+      ),
+    );
+    if (response.statusCode == 200 && response.data is Map) {
+      final items = (response.data['items'] as List?) ?? const [];
+      for (final item in items) {
+        if (item is Map && item[uuidField] == uuid) {
+          return (item[type.pk] as num?)?.toInt();
+        }
+      }
+      return null;
+    }
+    // Monitoring 1.3 : pas de liste des observations, on regarde celles de
+    // la visite.
+    if (type == MonitoringObjectType.observation && parentVisitId != null) {
+      final visit = await dio.get(
+        '/monitorings/object/$moduleCode/visit/$parentVisitId',
+        queryParameters: {'depth': 1},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final children =
+          (visit.data['children']?['observation'] as List?) ?? const [];
+      for (final child in children) {
+        final props = child is Map ? child['properties'] : null;
+        if (props is Map && props[uuidField] == uuid) {
+          return ((child['id'] ?? props[type.pk]) as num?)?.toInt();
+        }
+      }
+      return null;
+    }
+    throw Exception('Impossible de vérifier sur le serveur si '
+        '$objectType $uuid existe déjà (${response.statusCode})');
+  }
+
   /// Configuration d'un module : nouvelle API si le serveur l'expose (format
   /// `fields`, gn_module_monitoring#748), sinon route legacy `/config/<module>`.
   /// Le corps est ramené au format historique ([normalizeModuleConfig]).

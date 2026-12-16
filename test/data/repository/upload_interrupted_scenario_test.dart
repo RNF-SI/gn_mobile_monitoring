@@ -60,6 +60,8 @@ void main() {
   bool Function(int ping) pingOk = (_) => true;
   int nextServerId = 1000;
   int nextSiteServerId = 500;
+  // Créations enregistrées par le serveur dont la réponse s'est perdue.
+  final recorded = <String, int>{};
 
   setUpAll(() {
     registerFallbackValue(FakeBaseVisitDomain());
@@ -78,6 +80,7 @@ void main() {
     nextServerId = 1000;
     nextSiteServerId = 500;
     log.clear();
+    recorded.clear();
 
     final sitesDb = SitesDatabaseImpl();
     final modulesDb = ModuleDatabaseImpl();
@@ -133,6 +136,10 @@ void main() {
       log.add('POST détail local ${d.idObservationDetail} obs serveur ${d.idObservation} -> $id');
       return {'id': id};
     });
+    // Par défaut, rien d'enregistré sur le serveur sans réponse (#266).
+    when(() => api.findCreatedId(any(), any(), any(), any(),
+            parentVisitId: any(named: 'parentVisitId')))
+        .thenAnswer((i) async => recorded[i.positionalArguments[3]]);
     when(() => api.getModuleConfiguration(any()))
         .thenAnswer((_) async => <String, dynamic>{});
 
@@ -158,15 +165,21 @@ void main() {
         idBaseSite: Value(id), data: const Value('{"types_site":[1]}')));
   }
 
-  Future<void> insertVisit(int siteId, {int obs = 1}) async {
+  Future<void> insertVisit(int siteId,
+      {int obs = 1, String? uuid, String? obsUuid}) async {
     final v = await db.into(db.tBaseVisits).insert(TBaseVisitsCompanion.insert(
+        uuidBaseVisit: Value(uuid),
         idBaseSite: Value(siteId),
         idDataset: 5,
         idModule: moduleId,
         visitDateMin: '2026-12-14'));
     for (var k = 0; k < obs; k++) {
       final o = await db.into(db.tObservations).insert(
-          TObservationsCompanion.insert(idBaseVisit: Value(v), cdNom: const Value(1)));
+          TObservationsCompanion.insert(
+              idBaseVisit: Value(v),
+              cdNom: const Value(1),
+              uuidObservation:
+                  obsUuid == null ? const Value.absent() : Value(obsUuid)));
       await db.into(db.tObservationDetails).insert(
           TObservationDetailsCompanion.insert(
               idObservation: Value(o),
@@ -293,5 +306,83 @@ void main() {
     expect(result.data?['observations_remaining'], 1);
     expect(log, isEmpty);
     expect(await db.select(db.tBaseVisits).get(), hasLength(1));
+  });
+
+  group('réponse perdue après l\'enregistrement : pas de doublon (#266)', () {
+    const visitUuid = '11111111-2222-4333-8444-555555555555';
+    const obsUuid = '66666666-7777-4888-8999-aaaaaaaaaaaa';
+
+    test('visite', () async {
+      await insertSite(10, isLocal: false);
+      await insertVisit(10, uuid: visitUuid, obsUuid: obsUuid);
+      var cut = true;
+      when(() => api.sendVisit(any(), any(), any())).thenAnswer((i) async {
+        final id = nextServerId++;
+        log.add('POST visite -> $id');
+        if (cut) {
+          recorded[visitUuid] = id;
+          throw Exception('connexion coupée');
+        }
+        return {'id': id};
+      });
+
+      expect((await upload()).success, isFalse);
+      cut = false;
+      final second = await upload();
+
+      expect(second.success, isTrue);
+      expect(log.where((l) => l.startsWith('POST visite')), isEmpty,
+          reason: 'la visite déjà enregistrée n\'est pas renvoyée');
+      expect(log, contains('POST observation locale 1 visite serveur 1000 -> 1001'));
+    });
+
+    test('observation', () async {
+      await insertSite(10, isLocal: false);
+      await insertVisit(10, uuid: visitUuid, obsUuid: obsUuid);
+      var cut = true;
+      when(() => api.sendObservation(any(), any(), any())).thenAnswer((i) async {
+        final o = i.positionalArguments[2] as Observation;
+        final id = nextServerId++;
+        log.add('POST observation visite serveur ${o.idBaseVisit} -> $id');
+        if (cut) {
+          recorded[obsUuid] = id;
+          throw Exception('connexion coupée');
+        }
+        return {'id': id};
+      });
+
+      expect((await upload()).success, isFalse);
+      cut = false;
+      final second = await upload();
+
+      expect(second.success, isTrue);
+      expect(log.where((l) => l.startsWith('POST observation')), isEmpty,
+          reason: 'l\'observation déjà enregistrée n\'est pas renvoyée');
+      expect(log, contains('POST détail local 1 obs serveur 1001 -> 1002'));
+      verify(() => api.findCreatedId('t', code, 'observation', obsUuid,
+          parentVisitId: 1000)).called(1);
+    });
+
+    test('serveur muet pendant la recherche : rien n\'est renvoyé', () async {
+      await insertSite(10, isLocal: false);
+      await insertVisit(10, uuid: visitUuid, obsUuid: obsUuid);
+      var cut = true;
+      when(() => api.sendVisit(any(), any(), any())).thenAnswer((_) async {
+        log.add('POST visite');
+        if (cut) throw Exception('connexion coupée');
+        return {'id': nextServerId++};
+      });
+      expect((await upload()).success, isFalse);
+      cut = false;
+      when(() => api.findCreatedId(any(), any(), any(), any(),
+              parentVisitId: any(named: 'parentVisitId')))
+          .thenThrow(Exception('délai dépassé'));
+
+      final second = await upload();
+
+      expect(second.success, isFalse);
+      expect(log, isEmpty);
+      expect(await db.select(db.tBaseVisits).get(), hasLength(1));
+    });
   });
 }

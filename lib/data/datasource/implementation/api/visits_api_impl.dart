@@ -66,6 +66,11 @@ class VisitsApiImpl extends BaseApi implements VisitsApi {
 
       // Ajouter l'ID du module s'il est disponible dans le modèle
       requestBody['properties']['id_module'] = visit.idModule;
+      // UUID créé sur le téléphone : permet de retrouver la visite sur le
+      // serveur si la réponse se perd (#266).
+      if (visit.uuidBaseVisit != null) {
+        requestBody['properties']['uuid_base_visit'] = visit.uuidBaseVisit;
+      }
     
       // Ajouter module_code au niveau supérieur du corps de la requête
       // pour éviter les conflits de type avec les propriétés

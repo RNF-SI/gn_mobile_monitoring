@@ -386,7 +386,13 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
               // Récupérer le vrai code du module depuis l'ID module de la visite
               final realModuleCode = await _modulesDatabase.getModuleCodeFromIdModule(visit.idModule);
               
-              serverResponse = await _globalApi.sendVisit(token, realModuleCode, visitModel);
+              serverResponse = await _createOnce(
+                  token: token,
+                  moduleCode: realModuleCode,
+                  objectType: 'visit',
+                  uuid: visitModel.uuidBaseVisit,
+                  send: () => _globalApi.sendVisit(
+                      token, realModuleCode, visitModel));
 
               serverId = serverResponse['id'] ?? serverResponse['ID'];
               if (serverId == null) {
@@ -611,8 +617,14 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
                     tag: 'sync');
                 debugPrint('📤 POST observation locale ID: ${observation.idObservation}');
                 
-                serverResponse = await _globalApi.sendObservation(
-                    token, moduleCode, observationWithServerVisitId);
+                serverResponse = await _createOnce(
+                    token: token,
+                    moduleCode: moduleCode,
+                    objectType: 'observation',
+                    uuid: observation.uuidObservation,
+                    parentVisitId: effectiveVisitId,
+                    send: () => _globalApi.sendObservation(
+                        token, moduleCode, observationWithServerVisitId));
 
                 debugPrint('📥 RÉPONSE SERVEUR pour observation ${observation.idObservation}: $serverResponse');
                 
@@ -1168,8 +1180,13 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
                 tag: 'sync');
 
             // POST - Créer un nouveau groupe de sites
-            final serverResponse =
-                await _globalApi.sendSiteGroup(token, moduleCode, group, moduleId: moduleId);
+            final serverResponse = await _createOnce(
+                token: token,
+                moduleCode: moduleCode,
+                objectType: 'sites_group',
+                uuid: group.uuidSitesGroup,
+                send: () => _globalApi.sendSiteGroup(token, moduleCode, group,
+                    moduleId: moduleId));
 
             final serverId = serverResponse['id'] ?? serverResponse['ID'];
             if (serverId == null) {
@@ -1468,8 +1485,14 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             final siteWithComplementData = site.copyWith(data: mergedData);
 
             // POST - Créer un nouveau site
-            final serverResponse =
-                await _globalApi.sendSite(token, moduleCode, siteWithComplementData, moduleId: moduleId);
+            final serverResponse = await _createOnce(
+                token: token,
+                moduleCode: moduleCode,
+                objectType: 'site',
+                uuid: site.uuidBaseSite,
+                send: () => _globalApi.sendSite(
+                    token, moduleCode, siteWithComplementData,
+                    moduleId: moduleId));
 
             final serverId = serverResponse['id'] ?? serverResponse['ID'];
             if (serverId == null) {
@@ -1745,6 +1768,50 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
     } catch (_) {
       return null;
     }
+  }
+
+  static final _uuidPattern = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+  /// Crée un objet sur le serveur une seule fois (#266).
+  ///
+  /// Si la réponse à une création se perd (connexion coupée après
+  /// l'enregistrement), le téléphone ne connaît pas l'identifiant créé et
+  /// renverrait l'objet à la reprise : doublon dans GeoNature, qui accepte
+  /// deux fois le même UUID. La création est donc notée avant l'envoi et
+  /// effacée à la réponse ; à la reprise, une création restée notée est
+  /// d'abord cherchée sur le serveur par son UUID. Si le serveur ne répond
+  /// pas à cette recherche, on ne renvoie pas : l'objet reste sur le
+  /// téléphone jusqu'au prochain essai.
+  Future<Map<String, dynamic>> _createOnce({
+    required String token,
+    required String moduleCode,
+    required String objectType,
+    required String? uuid,
+    int? parentVisitId,
+    required Future<Map<String, dynamic>> Function() send,
+  }) async {
+    // Anciennes saisies sans UUID lisible (valeur par défaut binaire de
+    // certaines tables) : pas de recherche possible.
+    if (uuid == null || !_uuidPattern.hasMatch(uuid)) return send();
+    final key = '$objectType:$uuid';
+    if (await _globalDatabase.isCreationInFlight(key)) {
+      final id = await _globalApi.findCreatedId(
+          token, moduleCode, objectType, uuid,
+          parentVisitId: parentVisitId);
+      if (id != null) {
+        _logger.i(
+            '$objectType $uuid déjà enregistré par le serveur (id $id), '
+            'réponse perdue au dernier envoi : pas de nouvel envoi',
+            tag: 'sync');
+        await _globalDatabase.clearCreationInFlight(key);
+        return {'id': id};
+      }
+    }
+    await _globalDatabase.markCreationInFlight(key);
+    final response = await send();
+    await _globalDatabase.clearCreationInFlight(key);
+    return response;
   }
 
   Future<int?> _resolveServerGroupId(int localGroupId) async {
