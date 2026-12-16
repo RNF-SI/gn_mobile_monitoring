@@ -167,9 +167,10 @@ class SiteVisitsViewModel extends StateNotifier<AsyncValue<List<BaseVisit>>> {
       // Récupérer l'ID de l'utilisateur connecté
       final userId = await _getUserIdUseCase.execute();
 
-      // Ajouter l'utilisateur courant aux observateurs s'il n'est pas déjà présent
+      // Observateurs choisis dans le formulaire ; l'utilisateur connecté peut
+      // s'en retirer (#230). À défaut, lui seul (champ requis sur le web).
       final observers = List<int>.from(formData['observers'] ?? []);
-      if (!observers.contains(userId)) {
+      if (observers.isEmpty && userId > 0) {
         observers.add(userId);
       }
 
@@ -206,9 +207,10 @@ class SiteVisitsViewModel extends StateNotifier<AsyncValue<List<BaseVisit>>> {
       // Récupérer l'ID de l'utilisateur connecté
       final userId = await _getUserIdUseCase.execute();
 
-      // Ajouter l'utilisateur courant aux observateurs s'il n'est pas déjà présent
+      // Observateurs choisis dans le formulaire ; l'utilisateur connecté peut
+      // s'en retirer (#230). À défaut, lui seul (champ requis sur le web).
       final observers = List<int>.from(formData['observers'] ?? []);
-      if (!observers.contains(userId)) {
+      if (observers.isEmpty && userId > 0) {
         observers.add(userId);
       }
 
@@ -419,8 +421,8 @@ class SiteVisitsViewModel extends StateNotifier<AsyncValue<List<BaseVisit>>> {
       }
     }
 
-    // Ajouter l'utilisateur connecté s'il n'est pas déjà inclus
-    if (userId > 0 && !observers.contains(userId)) {
+    // À défaut d'observateur choisi, l'utilisateur connecté (#230).
+    if (userId > 0 && observers.isEmpty) {
       observers.add(userId);
     }
 

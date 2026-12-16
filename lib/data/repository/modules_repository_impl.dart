@@ -1,3 +1,5 @@
+import 'package:gn_mobile_monitoring/domain/model/observer.dart';
+import 'package:gn_mobile_monitoring/domain/repository/observers_repository.dart';
 import 'dart:convert';
 
 import 'package:gn_mobile_monitoring/core/errors/exceptions/module_not_configured_exception.dart';
@@ -39,6 +41,7 @@ class ModulesRepositoryImpl implements ModulesRepository {
   final TaxonRepository taxonRepository;
   final SitesRepository sitesRepository;
   final VersionApi versionApi;
+  final ObserversRepository? observersRepository;
 
   ModulesRepositoryImpl(
     this.globalApi,
@@ -50,8 +53,9 @@ class ModulesRepositoryImpl implements ModulesRepository {
     this.taxonDatabase,
     this.taxonRepository,
     this.sitesRepository,
-    this.versionApi,
-  );
+    this.versionApi, {
+    this.observersRepository,
+  });
 
   @override
   Future<List<Module>> getModulesFromLocal() async {
@@ -293,6 +297,10 @@ class ModulesRepositoryImpl implements ModulesRepository {
       // par JsExpressionInterpreter, sans conversion préalable.
       final jsonConfig = json.encode(config);
       await database.updateModuleComplementConfiguration(moduleId, jsonConfig);
+
+      // Listes d'observateurs des formulaires (#230).
+      await observersRepository?.syncLists(
+          token, ObserverLists.pathsIn(Map<String, dynamic>.from(config)));
 
       // 3. Fetch Site Types
       onStepUpdate?.call('Types de sites');

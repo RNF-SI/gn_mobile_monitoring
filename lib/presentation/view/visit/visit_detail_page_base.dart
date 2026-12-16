@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:flutter/material.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
 import 'package:gn_mobile_monitoring/presentation/widgets/if_can_create.dart';
@@ -53,6 +54,7 @@ class _VisitDetailPageBaseState extends DetailPageState<VisitDetailPageBase>
   bool _hasShownObservationDialog = false;
   BaseVisit? _fullVisit;
   int? _nbObservations;
+  Map<int, String> _observerNamesById = const {};
   TabController? _tabController;
 
   @override
@@ -100,6 +102,22 @@ class _VisitDetailPageBaseState extends DetailPageState<VisitDetailPageBase>
     return null;
   }
 
+  /// Noms des observateurs (#230), à défaut leur identifiant.
+  Future<void> _loadObserverNames(List<int> ids) async {
+    final names = await widget.ref
+        .read(getObserverNamesUseCaseProvider)
+        .execute(ids);
+    if (mounted) setState(() => _observerNamesById = names);
+  }
+
+  String _observerNames() {
+    final ids = _fullVisit?.observers ?? const <int>[];
+    if (ids.isEmpty) return 'Aucun observateur';
+    return ids
+        .map((id) => _observerNamesById[id] ?? 'Observateur #$id')
+        .join(', ');
+  }
+
   // Charger les détails de la visite
   void _loadVisitDetails() {
     final viewModel = widget.ref.read(siteVisitsViewModelProvider(
@@ -110,6 +128,7 @@ class _VisitDetailPageBaseState extends DetailPageState<VisitDetailPageBase>
         setState(() {
           _fullVisit = visit;
         });
+        _loadObserverNames(visit.observers ?? const []);
       }
     }).catchError((e) {
       // Gérer l'erreur de chargement
@@ -526,12 +545,7 @@ class _VisitDetailPageBaseState extends DetailPageState<VisitDetailPageBase>
                     _buildInfoRow('Fin de visite',
                         formatDateString(_fullVisit!.visitDateMax!)),
                   if (!_isInDisplayProperties('observers'))
-                    _buildInfoRow(
-                        'Observateurs',
-                        _fullVisit!.observers != null &&
-                                _fullVisit!.observers!.isNotEmpty
-                            ? '${_fullVisit!.observers!.length} observateur(s)'
-                            : 'Aucun observateur'),
+                    _buildInfoRow('Observateurs', _observerNames()),
                   _buildInfoRow(
                       'Date de création',
                       _fullVisit!.metaCreateDate != null

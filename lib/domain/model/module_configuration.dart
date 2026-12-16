@@ -492,6 +492,8 @@ abstract class GenericFieldConfig with _$GenericFieldConfig {
     String? designStyle,
     String? dataPath,
     @JsonKey(name: 'id_list') dynamic idList,
+    /// Liste d'observateurs par code UsersHub (`users/menu_from_code`).
+    @JsonKey(name: 'code_list') String? codeList,
     /// Configuration des règles de changement automatique
     /// Format: {"rules": [{"when": "...", "set": {...}}, ...]}
     dynamic change,
@@ -517,6 +519,7 @@ abstract class GenericFieldConfig with _$GenericFieldConfig {
       designStyle: json['designStyle'] as String?,
       dataPath: json['data_path'] as String?,
       idList: json['id_list'],
+      codeList: json['code_list'] as String?,
       change: json['change'],
     );
   }
@@ -538,6 +541,7 @@ extension GenericFieldConfigX on GenericFieldConfig {
         if (multiple != null) 'multiple': multiple,
         if (values != null) 'values': values,
         if (default_ != null) 'default': default_,
+        if (codeList != null) 'code_list': codeList,
         if (designStyle != null) 'designStyle': designStyle,
         if (dataPath != null) 'data_path': dataPath,
         if (idList != null) 'id_list': idList,

@@ -242,9 +242,8 @@ class _SiteGroupFormWrapperState extends ConsumerState<SiteGroupFormWrapper> {
       'first_use_date': DateTime.now().toIso8601String().split('T')[0],
     };
 
-    // Note: id_inventor n'est pas initialisé ici car il n'existe pas dans la configuration
-    // des groupes de sites (sites_group). Il est uniquement utilisé pour les sites.
-    // L'utilisateur sera automatiquement ajouté comme observateur lors de la sauvegarde.
+    // `id_inventor` (observateur principal), s'il est dans la configuration,
+    // est pré-rempli par le formulaire avec l'utilisateur connecté (#230).
 
     // Ajouter l'ID du module si disponible
     if (widget.moduleId != null) {

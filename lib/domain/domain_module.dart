@@ -1,3 +1,7 @@
+import 'package:gn_mobile_monitoring/domain/usecase/get_observer_list_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_observer_list_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_observer_names_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_observer_names_use_case_impl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/data/data_module.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/check_app_update_use_case.dart';
@@ -295,6 +299,13 @@ final getModuleUninstallStatsUseCaseProvider =
     Provider<GetModuleUninstallStatsUseCase>((ref) =>
         GetModuleUninstallStatsUseCaseImpl(
             ref.watch(modulesRepositoryProvider)));
+
+final getObserverListUseCaseProvider = Provider<GetObserverListUseCase>(
+    (ref) => GetObserverListUseCaseImpl(ref.watch(observersRepositoryProvider)));
+
+final getObserverNamesUseCaseProvider = Provider<GetObserverNamesUseCase>(
+    (ref) =>
+        GetObserverNamesUseCaseImpl(ref.watch(observersRepositoryProvider)));
 
 final getModulePermissionsUseCaseProvider =
     Provider<GetModulePermissionsUseCase>((ref) =>

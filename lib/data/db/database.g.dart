@@ -10987,6 +10987,268 @@ class TModulePermissionsCompanion extends UpdateCompanion<TModulePermission> {
   }
 }
 
+class $TObserversTable extends TObservers
+    with TableInfo<$TObserversTable, TObserver> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TObserversTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _listPathMeta = const VerificationMeta(
+    'listPath',
+  );
+  @override
+  late final GeneratedColumn<String> listPath = GeneratedColumn<String>(
+    'list_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idRoleMeta = const VerificationMeta('idRole');
+  @override
+  late final GeneratedColumn<int> idRole = GeneratedColumn<int>(
+    'id_role',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [listPath, idRole, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 't_observers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TObserver> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('list_path')) {
+      context.handle(
+        _listPathMeta,
+        listPath.isAcceptableOrUnknown(data['list_path']!, _listPathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_listPathMeta);
+    }
+    if (data.containsKey('id_role')) {
+      context.handle(
+        _idRoleMeta,
+        idRole.isAcceptableOrUnknown(data['id_role']!, _idRoleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_idRoleMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {listPath, idRole};
+  @override
+  TObserver map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TObserver(
+      listPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}list_path'],
+      )!,
+      idRole: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id_role'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $TObserversTable createAlias(String alias) {
+    return $TObserversTable(attachedDatabase, alias);
+  }
+}
+
+class TObserver extends DataClass implements Insertable<TObserver> {
+  final String listPath;
+  final int idRole;
+  final String name;
+  const TObserver({
+    required this.listPath,
+    required this.idRole,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['list_path'] = Variable<String>(listPath);
+    map['id_role'] = Variable<int>(idRole);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  TObserversCompanion toCompanion(bool nullToAbsent) {
+    return TObserversCompanion(
+      listPath: Value(listPath),
+      idRole: Value(idRole),
+      name: Value(name),
+    );
+  }
+
+  factory TObserver.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TObserver(
+      listPath: serializer.fromJson<String>(json['listPath']),
+      idRole: serializer.fromJson<int>(json['idRole']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'listPath': serializer.toJson<String>(listPath),
+      'idRole': serializer.toJson<int>(idRole),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  TObserver copyWith({String? listPath, int? idRole, String? name}) =>
+      TObserver(
+        listPath: listPath ?? this.listPath,
+        idRole: idRole ?? this.idRole,
+        name: name ?? this.name,
+      );
+  TObserver copyWithCompanion(TObserversCompanion data) {
+    return TObserver(
+      listPath: data.listPath.present ? data.listPath.value : this.listPath,
+      idRole: data.idRole.present ? data.idRole.value : this.idRole,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TObserver(')
+          ..write('listPath: $listPath, ')
+          ..write('idRole: $idRole, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(listPath, idRole, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TObserver &&
+          other.listPath == this.listPath &&
+          other.idRole == this.idRole &&
+          other.name == this.name);
+}
+
+class TObserversCompanion extends UpdateCompanion<TObserver> {
+  final Value<String> listPath;
+  final Value<int> idRole;
+  final Value<String> name;
+  final Value<int> rowid;
+  const TObserversCompanion({
+    this.listPath = const Value.absent(),
+    this.idRole = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TObserversCompanion.insert({
+    required String listPath,
+    required int idRole,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : listPath = Value(listPath),
+       idRole = Value(idRole),
+       name = Value(name);
+  static Insertable<TObserver> custom({
+    Expression<String>? listPath,
+    Expression<int>? idRole,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (listPath != null) 'list_path': listPath,
+      if (idRole != null) 'id_role': idRole,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TObserversCompanion copyWith({
+    Value<String>? listPath,
+    Value<int>? idRole,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return TObserversCompanion(
+      listPath: listPath ?? this.listPath,
+      idRole: idRole ?? this.idRole,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (listPath.present) {
+      map['list_path'] = Variable<String>(listPath.value);
+    }
+    if (idRole.present) {
+      map['id_role'] = Variable<int>(idRole.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TObserversCompanion(')
+          ..write('listPath: $listPath, ')
+          ..write('idRole: $idRole, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CorSiteModuleTableTable extends CorSiteModuleTable
     with TableInfo<$CorSiteModuleTableTable, CorSiteModule> {
   @override
@@ -15562,6 +15824,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TPermissionsTable tPermissions = $TPermissionsTable(this);
   late final $TModulePermissionsTable tModulePermissions =
       $TModulePermissionsTable(this);
+  late final $TObserversTable tObservers = $TObserversTable(this);
   late final $CorSiteModuleTableTable corSiteModuleTable =
       $CorSiteModuleTableTable(this);
   late final $CorSitesGroupModuleTableTable corSitesGroupModuleTable =
@@ -15603,6 +15866,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final AppMetadataDao appMetadataDao = AppMetadataDao(
     this as AppDatabase,
   );
+  late final ObserversDao observersDao = ObserversDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -15627,6 +15891,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     tPermissionsAvailable,
     tPermissions,
     tModulePermissions,
+    tObservers,
     corSiteModuleTable,
     corSitesGroupModuleTable,
     corObjectModuleTable,
@@ -20974,6 +21239,165 @@ typedef $$TModulePermissionsTableProcessedTableManager =
       TModulePermission,
       PrefetchHooks Function()
     >;
+typedef $$TObserversTableCreateCompanionBuilder =
+    TObserversCompanion Function({
+      required String listPath,
+      required int idRole,
+      required String name,
+      Value<int> rowid,
+    });
+typedef $$TObserversTableUpdateCompanionBuilder =
+    TObserversCompanion Function({
+      Value<String> listPath,
+      Value<int> idRole,
+      Value<String> name,
+      Value<int> rowid,
+    });
+
+class $$TObserversTableFilterComposer
+    extends Composer<_$AppDatabase, $TObserversTable> {
+  $$TObserversTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get listPath => $composableBuilder(
+    column: $table.listPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get idRole => $composableBuilder(
+    column: $table.idRole,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TObserversTableOrderingComposer
+    extends Composer<_$AppDatabase, $TObserversTable> {
+  $$TObserversTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get listPath => $composableBuilder(
+    column: $table.listPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get idRole => $composableBuilder(
+    column: $table.idRole,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TObserversTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TObserversTable> {
+  $$TObserversTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get listPath =>
+      $composableBuilder(column: $table.listPath, builder: (column) => column);
+
+  GeneratedColumn<int> get idRole =>
+      $composableBuilder(column: $table.idRole, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+}
+
+class $$TObserversTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TObserversTable,
+          TObserver,
+          $$TObserversTableFilterComposer,
+          $$TObserversTableOrderingComposer,
+          $$TObserversTableAnnotationComposer,
+          $$TObserversTableCreateCompanionBuilder,
+          $$TObserversTableUpdateCompanionBuilder,
+          (
+            TObserver,
+            BaseReferences<_$AppDatabase, $TObserversTable, TObserver>,
+          ),
+          TObserver,
+          PrefetchHooks Function()
+        > {
+  $$TObserversTableTableManager(_$AppDatabase db, $TObserversTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TObserversTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TObserversTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TObserversTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> listPath = const Value.absent(),
+                Value<int> idRole = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TObserversCompanion(
+                listPath: listPath,
+                idRole: idRole,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String listPath,
+                required int idRole,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => TObserversCompanion.insert(
+                listPath: listPath,
+                idRole: idRole,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TObserversTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TObserversTable,
+      TObserver,
+      $$TObserversTableFilterComposer,
+      $$TObserversTableOrderingComposer,
+      $$TObserversTableAnnotationComposer,
+      $$TObserversTableCreateCompanionBuilder,
+      $$TObserversTableUpdateCompanionBuilder,
+      (TObserver, BaseReferences<_$AppDatabase, $TObserversTable, TObserver>),
+      TObserver,
+      PrefetchHooks Function()
+    >;
 typedef $$CorSiteModuleTableTableCreateCompanionBuilder =
     CorSiteModuleTableCompanion Function({
       required int idBaseSite,
@@ -24184,6 +24608,8 @@ class $AppDatabaseManager {
       $$TPermissionsTableTableManager(_db, _db.tPermissions);
   $$TModulePermissionsTableTableManager get tModulePermissions =>
       $$TModulePermissionsTableTableManager(_db, _db.tModulePermissions);
+  $$TObserversTableTableManager get tObservers =>
+      $$TObserversTableTableManager(_db, _db.tObservers);
   $$CorSiteModuleTableTableTableManager get corSiteModuleTable =>
       $$CorSiteModuleTableTableTableManager(_db, _db.corSiteModuleTable);
   $$CorSitesGroupModuleTableTableTableManager get corSitesGroupModuleTable =>

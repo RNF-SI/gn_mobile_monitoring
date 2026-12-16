@@ -17,7 +17,10 @@ import 'package:gn_mobile_monitoring/domain/model/sync_conflict.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 import 'package:gn_mobile_monitoring/domain/model/taxon_list.dart';
 import 'package:gn_mobile_monitoring/domain/repository/downstream_sync_repository.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
+import 'package:gn_mobile_monitoring/domain/model/observer.dart';
 import 'package:gn_mobile_monitoring/domain/repository/modules_repository.dart';
+import 'package:gn_mobile_monitoring/domain/repository/observers_repository.dart';
 import 'package:gn_mobile_monitoring/domain/repository/sites_repository.dart';
 
 /// Implémentation du repository de synchronisation descendante (serveur vers appareil)
@@ -34,6 +37,7 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
   // Repositories pour la délégation des tâches de synchronisation
   final ModulesRepository _modulesRepository;
   final SitesRepository _sitesRepository;
+  final ObserversRepository? _observersRepository;
 
   final AppLogger _logger = AppLogger();
 
@@ -48,7 +52,9 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
     required SitesRepository sitesRepository,
     required VisitesDatabase visitesDatabase,
     required ObservationsDatabase observationsDatabase,
-  })  : _modulesRepository = modulesRepository,
+    ObserversRepository? observersRepository,
+  })  : _observersRepository = observersRepository,
+        _modulesRepository = modulesRepository,
         _sitesRepository = sitesRepository,
         _visitesDatabase = visitesDatabase,
         _observationsDatabase = observationsDatabase;
@@ -410,13 +416,26 @@ class DownstreamSyncRepositoryImpl implements DownstreamSyncRepository {
       // Récupérer la date de dernière synchronisation si non spécifiée
       final effectiveLastSync = lastSync ?? await getLastSyncDate('observers');
 
-      // Télécharger les observateurs depuis l'API
-      // Appel de l'API pas encore implémenté, on simule ici
+      // Listes d'observateurs déclarées par les modules téléchargés (#230).
+      final paths = <String>{};
+      for (final module in await _modulesRepository.getModulesFromLocal()) {
+        final code = module.moduleCode;
+        if (module.downloaded != true || code == null) continue;
+        try {
+          final configuration =
+              await _modulesRepository.getModuleConfiguration(code);
+          paths.addAll(ObserverLists.pathsIn(configuration.toJson()));
+        } catch (e) {
+          _logger.w('Configuration de $code illisible : $e', tag: 'sync');
+        }
+      }
+      final updated =
+          await _observersRepository?.syncLists(token, paths) ?? 0;
       final result = SyncResult.success(
-        itemsProcessed: 0,
+        itemsProcessed: paths.length,
         itemsAdded: 0,
-        itemsUpdated: 0,
-        itemsSkipped: 0,
+        itemsUpdated: updated,
+        itemsSkipped: paths.length - updated,
       );
 
       // Mettre à jour la date de synchronisation

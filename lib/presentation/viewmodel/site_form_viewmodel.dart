@@ -239,6 +239,8 @@ class SiteFormViewModel extends StateNotifier<void> {
         altitudeMin: processedData['altitude_min'] as int?,
         altitudeMax: processedData['altitude_max'] as int?,
         geom: geomOverride ?? existingSite.geom,
+        idInventor:
+            _parseUserId(processedData['id_inventor']) ?? existingSite.idInventor,
         metaUpdateDate: DateTime.now(),
       );
 
@@ -312,12 +314,19 @@ class SiteFormViewModel extends StateNotifier<void> {
       geom: geom,
       altitudeMin: formData['altitude_min'] as int?,
       altitudeMax: formData['altitude_max'] as int?,
-      idInventor: userId,
+      // Observateur principal choisi dans le formulaire s'il y figure (#230).
+      idInventor: _parseUserId(formData['id_inventor']) ?? userId,
       idDigitiser: userId,
       metaCreateDate: now,
       metaUpdateDate: now,
       isLocal: true, // Site créé localement
     );
   }
-}
 
+  static int? _parseUserId(dynamic value) {
+    if (value is List) value = value.isEmpty ? null : value.first;
+    if (value is int) return value > 0 ? value : null;
+    if (value is num) return value.toInt();
+    return int.tryParse('${value ?? ''}');
+  }
+}
