@@ -222,7 +222,7 @@ void main() {
         expect(capturedData['properties']['other_field'], equals('value'));
       });
 
-      test('should include uuid_observation at top level', () async {
+      test('envoie uuid_observation dans properties, où le serveur le lit (#266)', () async {
         // Configuration de l'état réseau avec connexion
         when(() => mockConnectivity.checkConnectivity())
             .thenAnswer((_) async => [ConnectivityResult.wifi]);
@@ -253,8 +253,8 @@ void main() {
         // Appel de la méthode
         await observationsApi.sendObservation(token, moduleCode, observation);
 
-        // Vérifier que l'UUID est au niveau supérieur
-        expect(capturedData['uuid_observation'], equals('test-uuid-123'));
+        expect(capturedData['properties']['uuid_observation'],
+            equals('test-uuid-123'));
       });
     });
   });
