@@ -68,7 +68,7 @@ Le détail des widgets et des limites est dans la [vue d'ensemble des fonctionna
 | 17 scénarios E2E contre un vrai GeoNature | en local, avant une release | connexion, téléchargement, saisie, envoi, sur plusieurs protocoles |
 | Aller-retour complet sur 6 protocoles | à chaque version | téléchargement, saisie, envoi, puis contrôle des données sur le serveur : POPAmphibien, POPReptile, STOM, Nidification du Gypaète barbu, Écrevisses à pattes blanches, Blaireautières |
 
-**Couverture des protocoles.** Sur les 35 protocoles du dépôt [PnX-SI/protocoles_suivi](https://github.com/PnX-SI/protocoles_suivi), 32 se saisissent entièrement (91 %) et 3 avec réserves (liste d'habitats vide). Une limite touche presque tous les protocoles : pas d'ajout de photos (#232). Plusieurs observateurs se choisissent dans la liste du module (#230), et l'app ne propose que les créations que le web autorise au compte connecté (#257). Le détail, protocole par protocole, est dans [la compatibilité des modules](./docs/MODULES_COMPATIBILITY.md).
+**Couverture des protocoles.** Sur les 35 protocoles du dépôt [PnX-SI/protocoles_suivi](https://github.com/PnX-SI/protocoles_suivi), 32 se saisissent entièrement (91 %) et 3 avec réserves (liste d'habitats vide). Une limite touche presque tous les protocoles : pas d'ajout de photos (#232). Plusieurs observateurs se choisissent dans la liste du module, avec des observateurs par défaut réglables dans le menu (#230), et l'app ne propose que les créations que le web autorise au compte connecté (#257). Le détail, protocole par protocole, est dans [la compatibilité des modules](./docs/MODULES_COMPATIBILITY.md).
 
 ## Compatibilité des versions
 
