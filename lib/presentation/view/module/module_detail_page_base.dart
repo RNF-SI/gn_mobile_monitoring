@@ -1402,153 +1402,23 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     }
   }
 
-  /// Calcule la géométrie d'un groupe à partir de ses sites enfants
-  /// Retourne un Polygon GeoJSON représentant l'enveloppe convexe (convex hull) des sites
+  /// Situe un groupe sans géométrie propre à partir de ses sites du module
+  /// courant, quel que soit leur type de géométrie (#259) : Point, ligne
+  /// (transects POPReptile), polygone ou Multi*.
   Future<String?> _calculateGroupGeometryFromSites(int siteGroupId,
       int moduleId, GetSitesBySiteGroupAndModuleUseCase getSitesOfGroup) async {
     try {
-      // Récupérer les sites du groupe liés au module courant
       final sites = await getSitesOfGroup.execute(siteGroupId, moduleId);
       debugPrint('  Nombre de sites dans le groupe: ${sites.length}');
-
-      // Extraire les coordonnées de tous les sites qui ont une géométrie
-      final List<List<double>> coordinates = [];
-      for (var site in sites) {
-        if (site.geom != null && site.geom!.isNotEmpty) {
-          try {
-            final geomData = jsonDecode(site.geom!);
-            if (geomData is Map<String, dynamic>) {
-              final type = geomData['type'];
-              final coords = geomData['coordinates'];
-
-              if (type == 'Point' && coords is List && coords.length >= 2) {
-                // Format GeoJSON: [longitude, latitude]
-                coordinates.add([
-                  coords[0].toDouble(),
-                  coords[1].toDouble(),
-                ]);
-              } else if (type == 'Polygon' && coords is List) {
-                // Pour un polygon, extraire tous les points du premier ring
-                if (coords.isNotEmpty && coords[0] is List) {
-                  final firstRing = coords[0] as List;
-                  for (var point in firstRing) {
-                    if (point is List && point.length >= 2) {
-                      coordinates.add([
-                        point[0].toDouble(),
-                        point[1].toDouble(),
-                      ]);
-                    }
-                  }
-                }
-              }
-            }
-          } catch (e) {
-            debugPrint(
-                '  ⚠️ Erreur parsing géométrie du site ${site.idBaseSite}: $e');
-          }
-        }
-      }
-
-      if (coordinates.isEmpty) {
-        debugPrint('  ✗ Aucun site avec géométrie valide trouvé');
-        return null;
-      }
-
-      // Si on a un seul point, retourner un Point GeoJSON
-      if (coordinates.length == 1) {
-        final lon = coordinates[0][0];
-        final lat = coordinates[0][1];
-        final pointGeom = {
-          'type': 'Point',
-          'coordinates': [lon, lat],
-        };
-        debugPrint('  Point unique: lon=$lon, lat=$lat');
-        return jsonEncode(pointGeom);
-      }
-
-      // Calculer l'enveloppe convexe (convex hull) des points
-      final hull = _calculateConvexHull(coordinates);
-
-      if (hull.isEmpty) {
-        debugPrint('  ✗ Impossible de calculer l\'enveloppe convexe');
-        return null;
-      }
-
-      // Fermer le polygone en ajoutant le premier point à la fin
-      if (hull.first[0] != hull.last[0] || hull.first[1] != hull.last[1]) {
-        hull.add([hull.first[0], hull.first[1]]);
-      }
-
-      debugPrint('  Enveloppe convexe calculée avec ${hull.length} points');
-
-      // Créer un Polygon GeoJSON
-      final polygonGeom = {
-        'type': 'Polygon',
-        'coordinates': [hull],
-      };
-
-      return jsonEncode(polygonGeom);
+      final geoms = [
+        for (final site in sites)
+          if (site.geom != null && site.geom!.isNotEmpty) site.geom!,
+      ];
+      return widget.ref?.read(mapGeometryServiceProvider).enclosingGeoJson(geoms);
     } catch (e) {
       debugPrint('  ❌ Erreur lors du calcul de la géométrie: $e');
       return null;
     }
-  }
-
-  /// Calcule l'enveloppe convexe (convex hull) d'un ensemble de points
-  /// Utilise l'algorithme de Graham scan
-  List<List<double>> _calculateConvexHull(List<List<double>> points) {
-    if (points.length < 3) {
-      // Si moins de 3 points, retourner tous les points
-      return List.from(points);
-    }
-
-    // Trier les points par x, puis par y
-    final sortedPoints = List<List<double>>.from(points);
-    sortedPoints.sort((a, b) {
-      if (a[0] != b[0]) {
-        return a[0].compareTo(b[0]);
-      }
-      return a[1].compareTo(b[1]);
-    });
-
-    // Fonction pour calculer l'orientation (cross product)
-    int orientation(List<double> p, List<double> q, List<double> r) {
-      final val = (q[1] - p[1]) * (r[0] - q[0]) - (q[0] - p[0]) * (r[1] - q[1]);
-      if (val == 0) return 0; // Collinear
-      return (val > 0) ? 1 : 2; // Clockwise or Counterclockwise
-    }
-
-    // Construire la partie inférieure de l'enveloppe convexe
-    final lower = <List<double>>[];
-    for (var point in sortedPoints) {
-      while (lower.length >= 2 &&
-          orientation(
-                  lower[lower.length - 2], lower[lower.length - 1], point) !=
-              2) {
-        lower.removeLast();
-      }
-      lower.add(point);
-    }
-
-    // Construire la partie supérieure de l'enveloppe convexe
-    final upper = <List<double>>[];
-    for (var i = sortedPoints.length - 1; i >= 0; i--) {
-      final point = sortedPoints[i];
-      while (upper.length >= 2 &&
-          orientation(
-                  upper[upper.length - 2], upper[upper.length - 1], point) !=
-              2) {
-        upper.removeLast();
-      }
-      upper.add(point);
-    }
-
-    // Combiner les deux parties (enlever le dernier point de chaque pour éviter la duplication)
-    lower.removeLast();
-    upper.removeLast();
-    lower.addAll(upper);
-
-    return lower;
   }
 
   Widget _buildGroupsExpansionPanelList(
@@ -2161,47 +2031,18 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
   }
 
   /// Moyenne arithmétique des positions des sites — suffisant pour un point
-  /// indicatif. Parse les geoms Point/LineString/Polygon et prend le premier
-  /// point de chaque (centroïde géométrique exact pas nécessaire ici).
+  /// indicatif. Prend le premier sommet de chaque géométrie, tous types
+  /// GeoJSON confondus (centroïde géométrique exact pas nécessaire ici).
   LatLng? _centroidFromSites(List<BaseSite> sites) {
-    double sumLat = 0;
-    double sumLng = 0;
-    int count = 0;
-    for (final site in sites) {
-      if (site.geom == null || site.geom!.isEmpty) continue;
-      try {
-        final geom = jsonDecode(site.geom!) as Map<String, dynamic>;
-        final coords = geom['coordinates'];
-        double? lat;
-        double? lng;
-        switch (geom['type']) {
-          case 'Point':
-            lng = (coords[0] as num).toDouble();
-            lat = (coords[1] as num).toDouble();
-            break;
-          case 'LineString':
-            final first = (coords as List).first;
-            lng = (first[0] as num).toDouble();
-            lat = (first[1] as num).toDouble();
-            break;
-          case 'Polygon':
-            final firstRing = (coords as List).first as List;
-            final first = firstRing.first;
-            lng = (first[0] as num).toDouble();
-            lat = (first[1] as num).toDouble();
-            break;
-        }
-        if (lat != null && lng != null) {
-          sumLat += lat;
-          sumLng += lng;
-          count++;
-        }
-      } catch (_) {
-        // geom invalide, on saute
-      }
-    }
-    if (count == 0) return null;
-    return LatLng(sumLat / count, sumLng / count);
+    final service = widget.ref?.read(mapGeometryServiceProvider);
+    if (service == null) return null;
+    final firstVertices = [
+      for (final site in sites)
+        if (site.geom != null && site.geom!.isNotEmpty)
+          ...service.geoJsonVertices(site.geom!).take(1),
+    ];
+    if (firstVertices.isEmpty) return null;
+    return service.calculateCentroid(firstVertices);
   }
 
   /// FAB carte pour les modules qui n'ont que des sites (pas de groupes).

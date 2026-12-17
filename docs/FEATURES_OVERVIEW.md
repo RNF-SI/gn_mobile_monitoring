@@ -56,6 +56,7 @@ L'app gère désormais la création et l'édition de géométries de site direct
 - ✅ Détection et refus des polygones auto-intersectés avant envoi serveur
 - ✅ Mini-carte en lecture seule sur la page de détail d'un site, avec bouton « Ajuster sur la carte »
 - ✅ Calcul de distance GPS → site avec support `Point`, `LineString`, `Polygon`, `MultiPoint`, `MultiLineString`, `MultiPolygon`
+- ✅ Aire sans contour propre située d'après ses sites du protocole, tous types de géométrie compris (transects POPReptile, issue #259)
 - ✅ Marker bleu `Icons.my_location` superposé sur le picker et les mini-cartes pour situer l'utilisateur
 - ✅ Indicateur « Calcul… » avec spinner pendant l'acquisition GPS (au lieu d'un badge qui disparaît)
 
@@ -509,7 +510,7 @@ Modules validés en conditions de terrain :
 | Module | Testé | Fonctionne | Notes |
 |--------|-------|------------|-------|
 | **POPAmphibien** | ✅ | ✅ | Écarts d'expressions avec le web (« Etat du site » demandé à chaque passage, `count_max` requis quand `count_min` est vide) corrigés en septembre 2026, vérifiés sur émulateur ; nouvelle validation terrain recommandée |
-| **POPReptile** | ✅ | ✅ | Distance GPS sur transect OK (issue #154). Mêmes correctifs que POPAmphibien |
+| **POPReptile** | ✅ | ✅ | Distance GPS sur transect OK (issue #154), et sur une aire qui ne contient que des transects (issue #259). Mêmes correctifs que POPAmphibien |
 
 **Légende** : ✅ Testé et fonctionne | 🔄 Partiellement testé | ⚠️ Fonctionne partiellement | ❌ Incompatible
 

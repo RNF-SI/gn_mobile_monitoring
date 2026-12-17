@@ -294,6 +294,97 @@ class MapGeometryServiceImpl implements MapGeometryService {
 
   /// Calcule le min d'un mapping distance sur une liste de sous-géométries.
   /// Retourne 0 dès qu'une sous-géométrie renvoie 0 (court-circuit).
+  @override
+  List<LatLng> geoJsonVertices(String geoJson) {
+    try {
+      final decoded = jsonDecode(geoJson);
+      if (decoded is! Map<String, dynamic>) return const [];
+      final coordinates = decoded['coordinates'];
+      if (coordinates is! List) return const [];
+      List<LatLng> ring(dynamic polygon) =>
+          polygon is List && polygon.isNotEmpty
+              ? _toLatLngList(polygon.first) ?? const []
+              : const [];
+      switch (decoded['type']) {
+        case 'Point':
+          return _toLatLngList([coordinates]) ?? const [];
+        case 'MultiPoint':
+        case 'LineString':
+          return _toLatLngList(coordinates) ?? const [];
+        case 'MultiLineString':
+          return [
+            for (final line in coordinates) ...?_toLatLngList(line),
+          ];
+        case 'Polygon':
+          return ring(coordinates);
+        case 'MultiPolygon':
+          return [for (final polygon in coordinates) ...ring(polygon)];
+        default:
+          return const [];
+      }
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  String? enclosingGeoJson(Iterable<String> geoJsons) {
+    final vertices = <LatLng>[
+      for (final g in geoJsons) ...geoJsonVertices(g),
+    ];
+    if (vertices.isEmpty) return null;
+    List<double> lonLat(LatLng p) => [p.longitude, p.latitude];
+    if (vertices.length == 1) {
+      return jsonEncode(
+          {'type': 'Point', 'coordinates': lonLat(vertices.first)});
+    }
+    final hull = _convexHull(vertices);
+    if (hull.length < 3) {
+      return jsonEncode(
+          {'type': 'LineString', 'coordinates': hull.map(lonLat).toList()});
+    }
+    return jsonEncode({
+      'type': 'Polygon',
+      'coordinates': [
+        [...hull.map(lonLat), lonLat(hull.first)],
+      ],
+    });
+  }
+
+  /// Enveloppe convexe (chaîne monotone d'Andrew), sans répéter le premier
+  /// sommet. Des sommets tous alignés donnent leurs deux extrémités.
+  List<LatLng> _convexHull(List<LatLng> points) {
+    final sorted = {
+      for (final p in points) '${p.longitude},${p.latitude}': p,
+    }.values.toList()
+      ..sort((a, b) => a.longitude != b.longitude
+          ? a.longitude.compareTo(b.longitude)
+          : a.latitude.compareTo(b.latitude));
+    if (sorted.length < 3) return sorted;
+    double cross(LatLng o, LatLng a, LatLng b) =>
+        (a.longitude - o.longitude) * (b.latitude - o.latitude) -
+        (a.latitude - o.latitude) * (b.longitude - o.longitude);
+    final lower = <LatLng>[];
+    for (final p in sorted) {
+      while (lower.length >= 2 &&
+          cross(lower[lower.length - 2], lower.last, p) <= 0) {
+        lower.removeLast();
+      }
+      lower.add(p);
+    }
+    final upper = <LatLng>[];
+    for (final p in sorted.reversed) {
+      while (upper.length >= 2 &&
+          cross(upper[upper.length - 2], upper.last, p) <= 0) {
+        upper.removeLast();
+      }
+      upper.add(p);
+    }
+    lower.removeLast();
+    upper.removeLast();
+    return [...lower, ...upper];
+  }
+
   double? _minDistanceAcross(
     List<dynamic> items,
     LatLng point,

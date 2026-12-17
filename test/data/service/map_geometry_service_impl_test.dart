@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gn_mobile_monitoring/data/service/map_geometry_service_impl.dart';
 import 'package:gn_mobile_monitoring/domain/service/map_geometry_service.dart';
@@ -384,6 +386,125 @@ void main() {
             '{"type":"Polygon","coordinates":[[[2.30,48.80],[2.40,48.80],[2.40,48.90],[2.30,48.90]]]}';
         final result = service.distanceToGeoJson(geom, userInParis);
         expect(result, 0);
+      });
+    });
+
+    group('geoJsonVertices', () {
+      test('Point, LineString, Polygon (anneau extérieur)', () {
+        expect(service.geoJsonVertices('{"type":"Point","coordinates":[2,45]}'),
+            [const LatLng(45, 2)]);
+        expect(
+            service.geoJsonVertices(
+                '{"type":"LineString","coordinates":[[2,45],[3,46]]}'),
+            [const LatLng(45, 2), const LatLng(46, 3)]);
+        expect(
+            service.geoJsonVertices('{"type":"Polygon","coordinates":'
+                '[[[0,0],[1,0],[1,1],[0,0]],[[0.2,0.2],[0.3,0.2],[0.2,0.3],[0.2,0.2]]]}'),
+            hasLength(4));
+      });
+
+      test('Multi* : sommets de toutes les parties', () {
+        expect(
+            service.geoJsonVertices(
+                '{"type":"MultiPoint","coordinates":[[2,45],[3,46]]}'),
+            hasLength(2));
+        expect(
+            service.geoJsonVertices('{"type":"MultiLineString","coordinates":'
+                '[[[2,45],[3,46]],[[4,47],[5,48],[6,49]]]}'),
+            hasLength(5));
+        expect(
+            service.geoJsonVertices('{"type":"MultiPolygon","coordinates":'
+                '[[[[0,0],[1,0],[1,1],[0,0]]],[[[5,5],[6,5],[6,6],[5,5]]]]}'),
+            hasLength(8));
+      });
+
+      test('chaîne invalide ou type inconnu : liste vide', () {
+        expect(service.geoJsonVertices('pas du json'), isEmpty);
+        expect(
+            service.geoJsonVertices(
+                '{"type":"GeometryCollection","geometries":[]}'),
+            isEmpty);
+      });
+    });
+
+    group('enclosingGeoJson (position d\'une aire sans contour, #259)', () {
+      const user = LatLng(45.60, 2.80);
+      // Transect POPReptile de la vallée de Chaudefour, ~5 km au sud.
+      const transect = '{"type":"LineString","coordinates":'
+          '[[2.795,45.553],[2.800,45.555],[2.805,45.556]]}';
+
+      test('aire sans site lisible : null', () {
+        expect(service.enclosingGeoJson([]), isNull);
+        expect(service.enclosingGeoJson(['pas du json']), isNull);
+      });
+
+      test('un seul site ponctuel : Point', () {
+        final geom = service
+            .enclosingGeoJson(['{"type":"Point","coordinates":[2.8,45.55]}']);
+        expect(jsonDecode(geom!)['type'], 'Point');
+        expect(service.distanceToGeoJson(geom, user), closeTo(5560, 100));
+      });
+
+      test('sites ponctuels : enveloppe convexe fermée', () {
+        final geom = service.enclosingGeoJson([
+          '{"type":"Point","coordinates":[2.7,45.5]}',
+          '{"type":"Point","coordinates":[2.9,45.5]}',
+          '{"type":"Point","coordinates":[2.8,45.7]}',
+          '{"type":"Point","coordinates":[2.8,45.55]}',
+        ]);
+        final decoded = jsonDecode(geom!);
+        expect(decoded['type'], 'Polygon');
+        final ring = decoded['coordinates'][0] as List;
+        expect(ring, hasLength(4)); // 3 sommets + fermeture
+        expect(ring.first, ring.last);
+        expect(service.distanceToGeoJson(geom, user), 0); // dedans
+      });
+
+      test('aire POPReptile dont le seul site est un transect : située', () {
+        final geom = service.enclosingGeoJson([transect]);
+        expect(geom, isNotNull);
+        final d = service.distanceToGeoJson(geom!, user);
+        expect(d, isNotNull);
+        expect(d!, greaterThan(4500));
+        expect(d, lessThan(5500));
+      });
+
+      test('transect à deux sommets ou points alignés : LineString', () {
+        final two = service.enclosingGeoJson(
+            ['{"type":"LineString","coordinates":[[2.79,45.55],[2.81,45.55]]}']);
+        expect(jsonDecode(two!)['type'], 'LineString');
+        final aligned = service.enclosingGeoJson([
+          '{"type":"Point","coordinates":[2.0,45.0]}',
+          '{"type":"Point","coordinates":[2.5,45.5]}',
+          '{"type":"Point","coordinates":[3.0,46.0]}',
+        ]);
+        final decoded = jsonDecode(aligned!);
+        expect(decoded['type'], 'LineString');
+        expect(decoded['coordinates'], [
+          [2.0, 45.0],
+          [3.0, 46.0],
+        ]);
+      });
+
+      test('sites Multi* : situés', () {
+        for (final g in [
+          '{"type":"MultiPoint","coordinates":[[2.795,45.553],[2.805,45.556]]}',
+          '{"type":"MultiLineString","coordinates":[[[2.795,45.553],[2.805,45.556]]]}',
+          '{"type":"MultiPolygon","coordinates":[[[[2.79,45.55],[2.81,45.55],[2.80,45.56],[2.79,45.55]]]]}',
+        ]) {
+          final geom = service.enclosingGeoJson([g]);
+          expect(geom, isNotNull, reason: g);
+          expect(service.distanceToGeoJson(geom!, user), greaterThan(4000),
+              reason: g);
+        }
+      });
+
+      test('site illisible ignoré parmi des sites lisibles', () {
+        final geom = service.enclosingGeoJson([
+          'pas du json',
+          transect,
+        ]);
+        expect(geom, isNotNull);
       });
     });
 
