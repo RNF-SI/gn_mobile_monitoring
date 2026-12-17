@@ -116,7 +116,8 @@ Les autres fichiers de `scenarios_real/` ne passent que par `all` (ou
   créations et jeux de données que le web ; banc des comptes `perm_*`
   (`.github/geonature-e2e/permissions/`), actif avec
   `TEST_PERMISSION_PROFILES=perm_lecteur,perm_moi,…`
-- `real_observers` (#230) : perm_moi choisit perm_moi_seul dans le menu
+- `real_observers` (#230) : perm_moi ouvre l'aide (menu ☰ → « Aide »,
+  rubrique « Observateurs »), choisit perm_moi_seul dans le menu
   « Observateurs par défaut », crée une visite où tous deux sont cochés
   d'office, la téléverse ; sur le serveur, la visite a les deux
   observateurs et perm_moi_seul (portée 1) peut la modifier. Actif avec

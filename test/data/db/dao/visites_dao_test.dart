@@ -117,7 +117,7 @@ void main() {
     });
   });
 
-  group('visites en attente de téléversement', () {
+  group('visites en attente de téléversement (#265)', () {
     // Une visite créée sur le serveur lors d'un envoi interrompu garde son
     // serverVisitId mais ses observations sont encore sur le téléphone : elle
     // reste à téléverser, sinon l'app refuse la reprise (« Aucune donnée à

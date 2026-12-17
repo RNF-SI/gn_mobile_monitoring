@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/presentation/view/help/help_content.dart';
+import 'package:gn_mobile_monitoring/presentation/view/help/help_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_conflict.dart' as domain;
 import 'package:gn_mobile_monitoring/presentation/model/upload_report.dart';
@@ -618,6 +620,17 @@ class SyncStatusWidgetState extends ConsumerState<SyncStatusWidget> {
             ],
           ),
         ),
+        if (!allSent)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('upload-report-help'),
+              icon: const Icon(Icons.help_outline, size: 18),
+              label: const Text('Que faire ?'),
+              onPressed: () =>
+                  HelpPage.open(context, section: HelpTopics.upload),
+            ),
+          ),
         for (final line in report.visibleLines)
           Container(
             width: double.infinity,

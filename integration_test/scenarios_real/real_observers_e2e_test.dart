@@ -60,8 +60,20 @@ void main() {
     await RealTestHelpers.loginAndReachHome(tester, app, config);
     await RealTestHelpers.downloadAndOpenModule(tester, module);
 
-    // Observateurs par défaut : la liste du module est maintenant téléchargée.
     await RealTestHelpers.navigateBackToHome(tester);
+
+    // Aide : la rubrique « Observateurs » explique ce qui suit.
+    await tester.tap(find.byIcon(Icons.menu));
+    await RealTestHelpers.pumpFor(tester, const Duration(seconds: 2));
+    await tester.tap(find.byKey(const Key('menu-help')));
+    await RealTestHelpers.pumpFor(tester, const Duration(seconds: 2));
+    await tester.tap(find.text('Observateurs'));
+    await RealTestHelpers.pumpFor(tester, const Duration(seconds: 1));
+    expect(find.textContaining('Observateurs par défaut'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await RealTestHelpers.pumpFor(tester, const Duration(seconds: 2));
+
+    // Observateurs par défaut : la liste du module est maintenant téléchargée.
     await tester.tap(find.byIcon(Icons.menu));
     await RealTestHelpers.pumpFor(tester, const Duration(seconds: 2));
     await tester.tap(find.byKey(const Key('menu-default_observers')));

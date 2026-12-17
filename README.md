@@ -10,6 +10,7 @@ Monitoring Mobile est l'application Android du module Monitoring de GeoNature.
 - **Carte et GPS** : retrouver ses sites, tracer points, lignes et polygones
 - **Saisie enchaînée** : plusieurs observations à la suite, sans revenir en arrière
 - **Mises à jour automatiques** : l'appli propose la nouvelle version déposée sur votre serveur GeoNature
+- **Aide intégrée** : menu ☰ → « Aide » explique les observateurs, les droits, un téléversement interrompu et la reprise sans doublon
 
 [**Télécharger la dernière version (APK)**](../../releases/latest)
 

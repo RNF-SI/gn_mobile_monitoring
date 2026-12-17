@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
+import 'package:gn_mobile_monitoring/presentation/view/help/help_content.dart';
+import 'package:gn_mobile_monitoring/presentation/view/help/help_page.dart';
 import 'package:gn_mobile_monitoring/domain/model/dataset.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/change_rule_processor.dart';
@@ -2600,14 +2602,27 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
               final datasets = snapshot.data ?? [];
 
               if (datasets.isEmpty) {
-                return Text(
-                  // Liste filtrée comme sur le web : jeux où l'utilisateur
-                  // peut saisir des visites de ce module (#257).
-                  'Aucun jeu de données ne vous est ouvert en saisie pour ce '
-                  'protocole. Demandez à l\'administrateur GeoNature les '
-                  'droits de saisie sur un jeu de données du module, puis '
-                  'synchronisez.',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      // Liste filtrée comme sur le web : jeux où l'utilisateur
+                      // peut saisir des visites de ce module (#257).
+                      'Aucun jeu de données ne vous est ouvert en saisie pour '
+                      'ce protocole. Demandez à l\'administrateur GeoNature '
+                      'les droits de saisie sur un jeu de données du module, '
+                      'puis synchronisez.',
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error),
+                    ),
+                    TextButton.icon(
+                      key: const Key('dataset-help'),
+                      icon: const Icon(Icons.help_outline, size: 18),
+                      label: const Text('En savoir plus'),
+                      onPressed: () => HelpPage.open(context,
+                          section: HelpTopics.rights),
+                    ),
+                  ],
                 );
               }
 
