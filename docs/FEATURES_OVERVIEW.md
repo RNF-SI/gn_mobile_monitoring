@@ -6,6 +6,12 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 
 ## 🆕 Dernières Améliorations (Décembre 2026 — `v1.3.1+6`)
 
+### Prochaine version (PR #264)
+- ✅ **Permissions du web** (#257) : l'app ne propose que les créations et les jeux de données que le web autorise au compte connecté (voir [Permissions](#-permissions-257)).
+- ✅ **Plusieurs observateurs** (#230) : choix dans la liste d'observateurs du module, utilisateur connecté coché d'office et pouvant se retirer ; observateur principal et déterminateur choisis dans la liste ; noms affichés (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)).
+- ✅ **Téléversements interrompus** (#263, #265, #267) : bilan qui dit ce qui est parti et ce qui reste sur le téléphone ; une visite créée sans ses observations reste à envoyer ; un site attend que son groupe soit envoyé.
+- ✅ **Pas de doublon ni de confusion** (#261, #262, #266) : un site créé sur le téléphone n'est plus doublé ni confondu avec un site du serveur au téléchargement ; un objet dont la réponse du serveur s'est perdue n'est pas renvoyé (recherche par UUID). Testé sur téléphone en coupant le serveur à chaque étape (2.17.6 et 2.18.0).
+
 ### `v1.3.1`
 - ✅ **Recherche de taxons** : pastille « valide » (verte, nom en gras) ou « synonyme » (orange, nom en gris) devant chaque résultat ; liste des résultats plus haute.
 
@@ -38,7 +44,7 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 - ✅ Désinstallation de modules depuis le menu détail
 - ✅ Refonte des appels d'API de synchronisation (endpoints `/refacto/` du module serveur)
 - ✅ Modules mixtes : onglets **Groupes** + **Sites** (sites sans groupe parent) sur la page module (#157)
-- ✅ Déterminateur (`datalist` + `type_util: "user"` mono) auto-rempli avec l'utilisateur connecté
+- ✅ Déterminateur (`datalist` + `type_util: "user"` mono) auto-rempli avec l'utilisateur connecté (choix dans la liste depuis #230)
 - ✅ `min`/`max` d'un `NumberField` pouvant référencer un autre champ (`"min": "({value}) => value.count_min"`)
 - ✅ Pré-remplissage aligné sur le web : seul `value` pré-remplit un champ (`default` est ignoré)
 
@@ -160,10 +166,10 @@ Comportement selon la configuration :
 | `values` statiques, `multiple: false` | Autocomplete avec recherche | ✅ |
 | `values` statiques, `multiple: true` | Liste de cases à cocher (valeurs stockées en `List<String>`) | ✅ (⚠️ `required` non bloquant, voir limitations) |
 | `api: "nomenclatures/nomenclature/XXX"` ou `type_util: "nomenclature"` | Redirigé vers **NomenclatureSelector** | ✅ |
-| `type_util: "user"` + `multiple: false` | Redirigé vers **CurrentUserField** (auto-rempli) | ✅ |
+| `type_util: "user"` | Choix dans la liste d'observateurs du module, une personne ou plusieurs selon `multiple` (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)) | ✅ |
 | `type_util: "taxonomy"` | Redirigé vers **TaxonSelector** | ✅ |
 | `type_util: "dataset"` | Redirigé vers **DatasetSelector** | ✅ |
-| Autre `api` (ex. `users/menu/…` avec `multiple: true`, habitats, listes monitoring…) | Liste **vide** : les données d'API ne sont pas chargées | ❌ |
+| Autre `api` (habitats, listes monitoring…) | Liste **vide** : les données d'API ne sont pas chargées | ❌ |
 | `values` en objets avec d'autres clés que `value`/`label` (`keyValue`/`keyLabel`) | Libellés vides | ❌ |
 
 #### RadioButton - Boutons radio pour choix unique
@@ -343,45 +349,59 @@ ou avec API :
 - ✅ Pour une visite, si aucun jeu n'est choisi, le premier jeu du module est utilisé à l'enregistrement
 - ℹ️ L'expression `hidden` ci-dessus ne masque pas le champ : `meta.dataset` n'est pas fourni (le web ne le renseigne que par effet de bord de cache). Le champ reste visible et pré-sélectionné s'il n'y a qu'un jeu de données
 
-#### ObserverField - Gestion des observateurs
-⚠️ **Note** : Ce champ n'est **pas éditable** dans cette version : l'utilisateur connecté est automatiquement ajouté aux observateurs.
+#### Champs « personne » : observateurs, observateur principal, déterminateur (#230)
+Tous les champs qui désignent des personnes se choisissent dans la **liste d'observateurs du module**, comme sur le web :
+- `"type_widget": "observers"` (ou champ nommé `observers`) : plusieurs personnes ;
+- `"type_widget": "datalist"` + `"type_util": "user"` : une personne (ex. « Observateur principal » `id_inventor`, « Déterminateur »), ou plusieurs si `multiple` / `multi_select` (ex. « Déterminateurs » des Pelotes de réjection).
 
 ```json
 {
   "observers": {
     "type_widget": "observers",
+    "type_util": "user",
+    "code_list": "obsocctax",
+    "multi_select": true,
     "attribut_label": "Observateurs",
     "required": true
-  }
-}
-```
-
-Comportement réel (tout champ nommé `observers`, quel que soit son `type_widget`) :
-- **Création** : liste vide dans le formulaire, message « Vous êtes automatiquement ajouté comme observateur » ; l'ID de l'utilisateur connecté est ajouté à l'enregistrement de la visite
-- **Édition d'une visite avec plusieurs observateurs** : les observateurs existants sont conservés et affichés en chips « Observateur #<id> » (ID numérique, pas de nom) qu'on peut retirer ; l'utilisateur courant est ré-ajouté à l'enregistrement même s'il a été retiré
-- ❌ Impossible d'ajouter un autre observateur (pas de sélection dans la liste des observateurs)
-- ⚠️ En page de détail d'une visite, seul le nombre d'observateurs est affiché (« N observateur(s) »)
-
-#### CurrentUserField - Datalist mono-utilisateur (ex: déterminateur)
-⚠️ **Note** : Tant que l'API `users/menu/<id_list>` n'est pas câblée localement, tout champ `datalist` ciblant un utilisateur unique (`type_util: "user"`, `multiple: false`) est traité comme `ObserverField` : auto-rempli avec l'utilisateur connecté et affiché en lecture seule (chrome partagé via `_buildAutoFilledUserField`). En édition, une valeur existante (autre utilisateur) est conservée, mais le message affiché reste « Vous êtes automatiquement assigné… ».
-
-```json
-{
-  "determiner": {
+  },
+  "id_inventor": {
     "type_widget": "datalist",
-    "attribut_label": "Déterminateur",
-    "api": "users/menu/__MODULE.ID_LIST_OBSERVER",
     "type_util": "user",
-    "multiple": false,
+    "api": "users/menu/__MODULE.ID_LIST_OBSERVER",
+    "keyValue": "id_role",
+    "attribut_label": "Observateur principal",
     "required": true
   }
 }
 ```
+
+Comportement :
+- **Liste utilisée** : celle du champ, comme le web : `api` (`users/menu/<id>`), sinon `code_list` (`users/menu_from_code/<code>`), sinon la liste du module (`__MODULE.ID_LIST_OBSERVER`). Les listes sont téléchargées avec le module et à chaque « Mettre à jour les données » (étape « Observateurs »), et utilisables hors ligne.
+- **Création** : l'utilisateur connecté est coché d'office ; on ajoute les personnes qui accompagnent (dialogue à cases, recherche au-delà de 8 personnes) et on peut se décocher soi-même (saisie pour un autre). S'il n'est pas dans la liste, l'utilisateur connecté y est ajouté.
+- **Modification et pages de détail** : noms affichés (plus de « Observateur #id »).
+- **Champ obligatoire vidé** : l'enregistrement est bloqué (« Choisissez au moins une personne »).
+- **Visite sans aucun observateur** (champ facultatif) : l'utilisateur connecté est enregistré, comme avant.
+- **Liste pas encore téléchargée** (module téléchargé avec une version précédente) : message invitant à mettre à jour les données ; l'utilisateur connecté reste proposé.
+- **Droits** : le serveur applique les droits « mes données » aux observateurs. Une visite saisie sur le mobile avec un collègue comme observateur est visible et modifiable par ce collègue sur le web s'il a la portée 1 (vérifié par `real_observers_e2e_test`).
+- Non traité : observateurs par défaut réglés dans les paramètres (souhait de l'atelier terrain) ; appareils partagés entre plusieurs personnes.
 
 #### Champs non supportés
 - ❌ **`medias`** : le parseur le mappe vers `MediaUploadField`, mais aucun widget n'existe → il est rendu comme un **simple champ texte** (aucun upload de fichier/photo)
 - ❌ **`html`** : exclu du formulaire (comme sur le web)
 - ℹ️ **Tout `type_widget` inconnu** (ou absent sur un champ `specific`) → champ texte simple
+
+## 🔐 Permissions (#257)
+
+L'app propose les mêmes créations que le web, compte par compte.
+
+- **Droits lus sur le serveur** : à chaque synchronisation des modules, les droits du compte connecté par module et par objet (groupes de sites, sites, visites) sont lus dans `/gn_commons/modules`, la route utilisée par le web, et gardés sur le téléphone (hors ligne).
+- **Boutons de création** (groupe, site, visite, observation, complément, propositions d'enchaîner, carte) : affichés seulement si le droit de création (C) a une portée supérieure à 0, comme le bouton « Ajouter » du web. Droits jamais reçus (serveur ancien, première ouverture hors ligne) : rien n'est masqué, le serveur tranche à l'envoi.
+- **Jeux de données** : seuls ceux où le compte peut saisir des visites du module sont proposés (`POST /meta/datasets` avec `create = <module>.MONITORINGS_VISITES`, la requête du formulaire web). Aucun : message clair au lieu d'un formulaire impossible à enregistrer. Visite modifiée dont le jeu n'est plus ouvert : il faut en choisir un autre.
+- **Lecture** : les groupes et sites listés sont ceux que le serveur renvoie au compte (portées 1, 2, 3, droits hérités d'un groupe d'utilisateurs).
+- **Changement de compte** : les droits du compte précédent sont effacés à la déconnexion.
+- **Modification et suppression** : inchangées, limitées aux objets créés sur le téléphone et pas encore envoyés (choix de synchronisation) ; visites et observations ne sont jamais téléchargées.
+
+**Comparaison au web** : banc `.github/geonature-e2e/permissions/` (13 comptes aux droits différents : lecture seule, « mes données », mon organisme, tout, sans jeu de données, sans module, droits hérités d'un groupe…). `web_reference.py` relève ce que le web autorise et vérifie que le serveur accepte ou refuse comme il l'annonce ; le test sur téléphone `real_permissions_e2e_test` vérifie, compte par compte, que l'app propose les mêmes créations, jeux de données, groupes et sites. Vert sur GeoNature 2.17.6 et 2.18.0. Plusieurs observateurs aux droits différents : `real_observers_e2e_test` (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)). Mode d'emploi dans le README du banc.
 
 ## 🔄 Mapping Configuration → Widget
 
@@ -399,8 +419,8 @@ Comportement réel (tout champ nommé `observers`, quel que soit son `type_widge
 | `"type_widget": "bool_checkbox"` / `"checkbox"` | Checkbox | Valeur booléenne, `false` par défaut |
 | `"type_widget": "nomenclature"` (ou `type_util`/`api` nomenclature) | NomenclatureSelector | Simple (dropdown) ou `multiple` / `multi_select` (cases à cocher) ; liste restreinte par `filters` (datalist) ou `cd_nomenclatures` (nomenclature) |
 | `"type_widget": "taxonomy"` (ou `type_util: "taxonomy"`) | TaxonSelector | Recherche hors-ligne, résultats au format web (`nom = nom valide - [rang - code]`), sélection simple |
-| `"type_widget": "observers"` (ou champ nommé `observers`) | ObserverField | Auto-rempli avec l'utilisateur connecté, non éditable (chips retirables en édition) |
-| `"type_widget": "datalist"` + `"type_util": "user"` (`multiple: false`) | CurrentUserField | Auto-rempli avec l'utilisateur connecté (chrome partagé avec ObserverField) |
+| `"type_widget": "observers"` (ou champ nommé `observers`) | ObserverField | Plusieurs personnes de la liste d'observateurs, utilisateur connecté coché d'office |
+| `"type_widget": "datalist"` + `"type_util": "user"` | CurrentUserField / ObserverField | Une personne (ou plusieurs si `multiple`) de la liste d'observateurs, utilisateur connecté par défaut |
 | `"type_widget": "dataset"` ou `"type_util": "dataset"` | DatasetSelector | Auto-sélection si un seul jeu de données |
 | `"type_widget": "medias"` | ❌ (TextField) | Pas de widget d'upload |
 | `"type_widget": "html"` | — | Champ exclu |
@@ -475,7 +495,7 @@ Comportement réel (tout champ nommé `observers`, quel que soit son `type_widge
 | Groupe de sites (`id_sites_group`) | Nom du groupe | ✅ |
 | Nombre égal à `0` | « Non renseigné » | ⚠️ (un comptage à 0 apparaît comme vide) |
 | Booléen (`bool_checkbox`) | `true` / `false` (seul `type_widget: "checkbox"` est traduit en Oui/Non dans les tableaux) | ⚠️ |
-| Observateurs | Nombre d'observateurs uniquement | ⚠️ |
+| Observateurs et autres champs « personne » | Noms des personnes | ✅ |
 | Autre champ taxonomique que `cd_nom` | `cd_nom` brut | ⚠️ |
 
 ## 📊 Statut de Test des Modules
@@ -496,7 +516,7 @@ Modules validés en conditions de terrain :
 ## ⚠️ Limitations Connues
 
 ### Fonctionnalités applicatives non couvertes
-- ✅ **Permissions de création (#257)** : les droits par module (groupes de sites, sites, visites) sont lus dans `/gn_commons/modules` à chaque synchronisation ; les boutons de création n'apparaissent que si la portée C > 0, comme sur le web, et seuls les jeux de données ouverts à la saisie sont proposés. Modification et suppression restent limitées aux objets créés sur le mobile et pas encore envoyés (choix de synchronisation) ; le serveur refuse toujours ce qui n'est pas permis. Comparé au web profil par profil (8 profils de droits, GeoNature 2.17.6 et 2.18.0, `.github/geonature-e2e/permissions/`). Pas encore couvert : plusieurs observateurs aux droits différents sur une visite, l'app n'en enregistrant qu'un (#230).
+- ✅ **Permissions de création (#257)** : voir [Permissions](#-permissions-257). Modification et suppression restent limitées aux objets créés sur le mobile et pas encore envoyés (choix de synchronisation) ; le serveur refuse toujours ce qui n'est pas permis.
 - ❌ **Formulaire « Individus »** : le formulaire complémentaire de suivi individuel (marquage/recapture) exposé par certains modules monitoring côté web n'est pas pris en charge — ni UI de saisie, ni sync.
 - ⚠️ **Modules mixtes sites + groupes de sites** : depuis `v1.1.0` (#157), la page module affiche deux onglets **Groupes** / **Sites** lorsque le module déclare `site` dans `children_types` ou possède des sites sans groupe parent. Si `children_types` ne contient que `sites_group` et qu'aucun site orphelin n'existe, les sites ne se créent que depuis un groupe. La création de site dépend aussi de `is_editable_on_field`.
 - ⚠️ **Compléments d'observation (`observation_detail`)** : saisie et affichage supportés, mais la navigation depuis une erreur de synchronisation vers un détail d'observation n'est pas implémentée (message « non implémentée »), et la couverture de tests reste inférieure à celle des visites/sites.
@@ -540,8 +560,8 @@ Les 289 expressions `hidden`/`required` (28 modules) de [PnX-SI/protocoles_suivi
 
 ### Types de Widgets Manquants
 - ❌ **Champs de fichiers/médias** : `medias` rendu en champ texte, pas d'upload d'images ou documents
-- ❌ **Datalist alimentées par API** (hors nomenclatures et utilisateur unique) : liste vide ; bloquant quand le champ est obligatoire (« Déterminateurs » de la visite dans micromam_analyse_pelotes_rejection_gmb)
-- ❌ **Sélection multiple de taxons** et **sélection libre d'observateurs**
+- ❌ **Datalist alimentées par API** (hors nomenclatures, personnes et groupes de sites) : liste vide (habitats `habref`, #202)
+- ❌ **Sélection multiple de taxons**
 - ❌ **Champs avancés** : Couleurs, sliders, ranges
 - ❌ **Composants complexes** : Tables dynamiques, formulaires imbriqués
 

@@ -663,13 +663,15 @@ class FormConfigParser {
                 .contains('nomenclatures/nomenclature/')) {
           return 'NomenclatureSelector';
         }
-        // Datalist mono-utilisateur : aligné sur ObserverField (auto-rempli avec
-        // l'utilisateur connecté, en attendant le câblage de l'API users/menu).
-        // Le serveur de la refonte doublonne `multiple` et `multi_select`.
-        if (fieldConfig['type_util'] == 'user' &&
-            fieldConfig['multiple'] != true &&
-            fieldConfig['multi_select'] != true) {
-          return 'CurrentUserField';
+        // Datalist de personnes (`users/menu`) : choix dans la liste
+        // d'observateurs du module (#230), une personne ou plusieurs (ex.
+        // « Déterminateurs » des Pelotes de réjection). Le serveur de la
+        // refonte doublonne `multiple` et `multi_select`.
+        if (fieldConfig['type_util'] == 'user') {
+          return fieldConfig['multiple'] == true ||
+                  fieldConfig['multi_select'] == true
+              ? 'ObserverField'
+              : 'CurrentUserField';
         }
         // Sinon utiliser le widget datalist générique
         return 'DatalistField';

@@ -31,18 +31,18 @@ Ce tableau indique, pour chaque protocole GeoNature Monitoring connu, si l'appli
 | craves | Craves | ✅ | — | — | — |
 | ecrevisses_pattes_blanches | Écrevisses à pattes blanches | ✅ | 🔬 | — | — |
 | flore_biotope | Suivis botaniques de site | ✅ | — | — | — |
-| lichens_bio_indicateurs | Lichens bio-indicateurs | ⚠️ | — | — | Habitat principal / associé (visite) : liste d'habitats vide (facultatifs) ; Descripteur : l'utilisateur connecté, sans choix possible |
+| lichens_bio_indicateurs | Lichens bio-indicateurs | ⚠️ | — | — | Habitat principal / associé (visite) : liste d'habitats vide (facultatifs) |
 | ligne_lecture | Ligne de lecture | ✅ | — | — | — |
-| micromam_analyse_pelotes_rejection_gmb | Pelotes de réjection | ❌ | — | — | Déterminateurs (visite) : liste d'utilisateurs vide alors que le champ est obligatoire, la visite ne peut pas être enregistrée (déduit du code, à confirmer sur téléphone) |
+| micromam_analyse_pelotes_rejection_gmb | Pelotes de réjection | ✅ | — | — | Déterminateurs (visite) : choix multiple dans la liste d'observateurs depuis #230 (liste vide auparavant, visite impossible à enregistrer) ; à confirmer sur téléphone |
 | nidif_gypa | Nidification du Gypaète barbu | ✅ | 🔬 | — | — |
 | oedic | Œdicnèmes | ✅ | — | — | — |
 | osmodermes | Osmodermes | ✅ | — | — | — |
 | petite_chouette_montagne | Petite chouette de montagne | ✅ | 🧪 🔬 | — | Expressions qui comparent le taxon à un entier : même comportement que sur le web, à corriger dans la configuration |
-| piegeages_passifs | Pièges à interception passifs | ⚠️ | — | — | Déterminateur (observation) : l'utilisateur connecté, sans choix possible |
+| piegeages_passifs | Pièges à interception passifs | ✅ | — | — | — |
 | prairies_fleuries | Prairies fleuries | ✅ | — | — | — |
 | pt_ecoute_avifaune | Point d'écoute avifaune | ✅ | 🧪 | — | — |
 | pyrales | Pyrales du buis | ⚠️ | — | — | Habitat du groupe de sites : liste d'habitats vide (facultatif) |
-| sterf | STERF | ⚠️ | — | — | Déterminateur (observation) : l'utilisateur connecté, sans choix possible |
+| sterf | STERF | ✅ | — | — | — |
 | stom | STOM | ✅ | 🧪 🔬 | — | — |
 | suivi_Camphi_gmb | Campagnol amphibie régional | ✅ | — | — | — |
 | suivi_colo_chiro_gmb | Chiroptères au gîte | ✅ | — | — | — |
@@ -52,7 +52,7 @@ Ce tableau indique, pour chaque protocole GeoNature Monitoring connu, si l'appli
 | suivi_phytosocio | Suivi phytosociologique | ✅ | — | — | — |
 | suivi_terriers_blaireau_gmb | Blaireautières | ✅ | 🧪 🔬 | ❌ en v1.1.1 : erreur à l'enregistrement d'une visite (corrigée en 09/2026, à retester) | — |
 
-**Bilan** : sur les 35 protocoles de [PnX-SI/protocoles_suivi](https://github.com/PnX-SI/protocoles_suivi), hors limites communes (photos, observateurs multiples), 29 se saisissent entièrement (83 %), 5 avec réserves (habitats, déterminateur imposé) et 1 ne peut pas encore être saisi (Pelotes de réjection). Seuls POPAmphibien et POPReptile ont un retour terrain positif.
+**Bilan** : sur les 35 protocoles de [PnX-SI/protocoles_suivi](https://github.com/PnX-SI/protocoles_suivi), hors limites communes (photos), 32 se saisissent entièrement (91 %, dont Pelotes de réjection à confirmer sur téléphone) et 3 avec réserves (listes d'habitats vides). Les déterminateurs et observateurs se choisissent dans la liste d'observateurs depuis #230. Seuls POPAmphibien et POPReptile ont un retour terrain positif.
 
 ### Hors dépôt PnX-SI : fork Geomaticien-shf
 
@@ -68,9 +68,8 @@ Ces deux protocoles ne sont pas comptés dans le bilan ci-dessus.
 Elles touchent tous les protocoles, ou presque, et ne sont pas reprises dans le tableau :
 
 - **Photos** (`medias`) : le formulaire web propose un champ Médias sur chaque objet ; 33 protocoles sur 35 l'affichent (pas Pyrales du buis ni Suivi nardaie). L'app ne permet pas d'ajouter de photo ou de document (#232).
-- **Observateurs** : sur le web, la visite accepte plusieurs observateurs (les 35 protocoles). L'app enregistre l'utilisateur connecté, sans en ajouter d'autres (#230).
 - **Fond de carte** : la saisie fonctionne hors ligne, mais le fond de carte OpenStreetMap nécessite une connexion.
-- **Listes chargées depuis une API** autres que nomenclatures, taxons, jeux de données et groupes de sites (habitats `habref`, listes d'utilisateurs `users/menu`) : liste vide (#202).
+- **Listes chargées depuis une API** autres que nomenclatures, taxons, jeux de données et groupes de sites (habitats `habref`) : liste vide (#202).
 
 Le détail des limites et le fonctionnement des champs sont décrits dans [FEATURES_OVERVIEW.md](FEATURES_OVERVIEW.md).
 

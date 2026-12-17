@@ -163,4 +163,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Choisissez au moins une personne'), findsOneWidget);
   });
+
+  testWidgets(
+      'datalist de personnes à choix multiple (Déterminateurs des Pelotes '
+      'de réjection) : plusieurs personnes de la liste', (tester) async {
+    final form = await pumpForm(
+        tester,
+        ObjectConfig(label: 'Visite', specific: {
+          'determinateur': {
+            'type_widget': 'datalist',
+            'attribut_label': 'Déterminateurs',
+            // __MODULE.ID_LIST_OBSERVER déjà substitué par le parseur.
+            'api': 'users/menu/1',
+            'keyValue': 'id_role',
+            'keyLabel': 'nom_complet',
+            'type_util': 'user',
+            'multiple': true,
+            'required': true,
+          },
+        }));
+
+    expect(form.getFormValues()['determinateur'], [4]);
+    await tester.tap(find.byKey(const Key('observer-picker-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('observer-option-5')));
+    await tester.tap(find.byKey(const Key('observer-dialog-ok')));
+    await tester.pumpAndSettle();
+
+    expect(form.getFormValues()['determinateur'], unorderedEquals([4, 5]));
+    expect(find.text('PARTENAIRE test'), findsOneWidget);
+  });
 }
