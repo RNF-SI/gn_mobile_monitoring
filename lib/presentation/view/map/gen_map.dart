@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/module_permissions_provider.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -854,7 +856,9 @@ class _GeometriesMapWidgetState extends ConsumerState<GeometriesMapWidget> {
       BuildContext context, Map<String, dynamic> properties, int siteId) {
     if (!_markersAreSites) {
       // Site group context - add site button
-      if (widget.moduleInfo!.module.complement?.configuration?.site != null) {
+      if (widget.moduleInfo!.module.complement?.configuration?.site != null &&
+          canCreateCached(
+              ref, widget.moduleInfo!.module.id, PermissionObject.site)) {
         return SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
@@ -871,7 +875,9 @@ class _GeometriesMapWidgetState extends ConsumerState<GeometriesMapWidget> {
       }
     } else {
       // Site context - add visit button
-      if (widget.moduleInfo!.module.complement?.configuration?.visit != null) {
+      if (widget.moduleInfo!.module.complement?.configuration?.visit != null &&
+          canCreateCached(
+              ref, widget.moduleInfo!.module.id, PermissionObject.visit)) {
         return SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(

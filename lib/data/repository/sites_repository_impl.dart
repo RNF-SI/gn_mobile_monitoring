@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:gn_mobile_monitoring/core/utils/error_message_helper.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/api/sites_api.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/modules_database.dart';
@@ -46,20 +47,27 @@ class SitesRepositoryImpl implements SitesRepository {
 
         print('=== Synchronisation du module ${module.moduleCode} ===');
 
+        // Groupes créés sur le téléphone : rapprochés de ceux du serveur
+        // avant d'écrire les compléments des sites, qui les référencent.
+        await _reconcileSiteGroupsBeforeSites(module.moduleCode!, token);
+
         // 1. Récupérer les sites LOCAUX pour CE MODULE spécifiquement
-        final localSiteModules =
+        var localSiteModules =
             await database.getSiteModulesByModuleId(module.id);
-        final localSiteIdsForModule =
+        var localSiteIdsForModule =
             localSiteModules.map((sm) => sm.idSite).toSet();
 
         // Récupérer les détails des sites locaux pour ce module
-        final localSitesForModule = <BaseSite>[];
-        for (final siteId in localSiteIdsForModule) {
-          final site = await database.getSiteById(siteId);
-          if (site != null) {
-            localSitesForModule.add(site);
+        Future<List<BaseSite>> loadLocalSites() async {
+          final sites = <BaseSite>[];
+          for (final siteId in localSiteIdsForModule) {
+            final site = await database.getSiteById(siteId);
+            if (site != null) sites.add(site);
           }
+          return sites;
         }
+
+        var localSitesForModule = await loadLocalSites();
 
         print(
             'Sites locaux pour le module ${module.moduleCode}: ${localSitesForModule.length}');
@@ -95,6 +103,26 @@ class SitesRepositoryImpl implements SitesRepository {
 
         // 3. Créer les ensembles d'IDs pour la comparaison
         final remoteSiteIds = remoteSites.map((s) => s.idBaseSite).toSet();
+
+        // Sites créés sur le téléphone : rapprochés du serveur par
+        // l'identifiant qu'il leur a donné, jamais par leur numéro local.
+        // Échec : on ne compare pas ce module, la comparaison écraserait
+        // ou doublerait les sites créés sur le téléphone.
+        final bool reconciled;
+        try {
+          reconciled = await _reconcileLocallyCreatedSites(remoteSiteIds);
+        } catch (e) {
+          print('Sites créés sur le téléphone non rapprochés '
+              '(${module.moduleCode}) : $e');
+          continue;
+        }
+        if (reconciled) {
+          localSiteModules =
+              await database.getSiteModulesByModuleId(module.id);
+          localSiteIdsForModule =
+              localSiteModules.map((sm) => sm.idSite).toSet();
+          localSitesForModule = await loadLocalSites();
+        }
 
         // 4. Identifier les changements pour CE MODULE
 
@@ -463,6 +491,88 @@ class SitesRepositoryImpl implements SitesRepository {
     }
   }
 
+  /// Rapproche les sites créés sur le téléphone de ceux du serveur
+  /// (#261, #262). Un site créé sur le téléphone a un numéro local, qui peut
+  /// être celui d'un autre site du serveur ; seul l'identifiant que le
+  /// serveur lui a donné à l'envoi (serverSiteId) le désigne.
+  ///
+  /// 1. Numéro local porté aussi par un autre site du serveur : le site du
+  ///    téléphone change de numéro, au lieu d'être écrasé par ce site.
+  /// 2. Site envoyé, revenu du serveur : il prend son identifiant serveur,
+  ///    avec ses visites encore à envoyer, au lieu d'apparaître en double
+  ///    avec un faux conflit « supprimé du module ».
+  ///
+  /// Renvoie true si un site a changé de numéro.
+  Future<bool> _reconcileLocallyCreatedSites(Set<int> remoteIds) async {
+    if (remoteIds.isEmpty) return false;
+    final created = await database.getLocallyCreatedSites();
+    if (created.isEmpty) return false;
+    var changed = false;
+    var next = max(await database.maxSiteId(), remoteIds.reduce(max)) + 1;
+    final current = <int, int>{};
+    for (final s in created) {
+      if (remoteIds.contains(s.idBaseSite) && s.serverSiteId != s.idBaseSite) {
+        await database.moveSiteId(s.idBaseSite, next);
+        current[s.idBaseSite] = next++;
+        changed = true;
+      }
+    }
+    for (final s in created) {
+      final serverId = s.serverSiteId;
+      if (serverId == null || !remoteIds.contains(serverId)) continue;
+      final id = current[s.idBaseSite] ?? s.idBaseSite;
+      if (id == serverId) continue;
+      await database.moveSiteId(id, serverId);
+      changed = true;
+    }
+    return changed;
+  }
+
+  /// Même rapprochement pour les groupes de sites.
+  Future<bool> _reconcileLocallyCreatedSiteGroups(Set<int> remoteIds) async {
+    if (remoteIds.isEmpty) return false;
+    final created = await database.getLocallyCreatedSiteGroups();
+    if (created.isEmpty) return false;
+    var changed = false;
+    var next =
+        max(await database.maxSiteGroupId(), remoteIds.reduce(max)) + 1;
+    final current = <int, int>{};
+    for (final g in created) {
+      if (remoteIds.contains(g.idSitesGroup) &&
+          g.serverSiteGroupId != g.idSitesGroup) {
+        await database.moveSiteGroupId(g.idSitesGroup, next);
+        current[g.idSitesGroup] = next++;
+        changed = true;
+      }
+    }
+    for (final g in created) {
+      final serverId = g.serverSiteGroupId;
+      if (serverId == null || !remoteIds.contains(serverId)) continue;
+      final id = current[g.idSitesGroup] ?? g.idSitesGroup;
+      if (id == serverId) continue;
+      await database.moveSiteGroupId(id, serverId);
+      changed = true;
+    }
+    return changed;
+  }
+
+  /// Les compléments des sites du serveur désignent les groupes par leur
+  /// identifiant serveur : les groupes créés sur le téléphone sont
+  /// rapprochés avant, sinon un groupe local qui porte le même numéro
+  /// qu'un groupe du serveur recevrait ses sites.
+  Future<void> _reconcileSiteGroupsBeforeSites(
+      String moduleCode, String token) async {
+    try {
+      if ((await database.getLocallyCreatedSiteGroups()).isEmpty) return;
+      final groups = await api.fetchSiteGroupsForModule(moduleCode, token);
+      await _reconcileLocallyCreatedSiteGroups(
+          groups.map((g) => g.siteGroup.idSitesGroup).toSet());
+    } catch (e) {
+      print('Rapprochement des groupes créés sur le téléphone ($moduleCode) '
+          'reporté : $e');
+    }
+  }
+
   @override
   Future<SyncResult> incrementalSyncSiteGroupsWithConflictHandling(
       String token) async {
@@ -501,9 +611,9 @@ class SitesRepositoryImpl implements SitesRepository {
         // qui précède cette synchronisation des groupes de sites dans le processus complet
 
         // 1. Récupérer les groupes de sites LOCAUX pour CE MODULE spécifiquement
-        final localSiteGroupsForModule =
+        var localSiteGroupsForModule =
             await database.getSiteGroupsByModuleId(module.id);
-        final localSiteGroupIdsForModule =
+        var localSiteGroupIdsForModule =
             localSiteGroupsForModule.map((sg) => sg.idSitesGroup).toSet();
 
         print(
@@ -555,6 +665,22 @@ class SitesRepositoryImpl implements SitesRepository {
         // 3. Créer les ensembles d'IDs pour la comparaison
         final remoteSiteGroupIds =
             remoteSiteGroups.map((sg) => sg.idSitesGroup).toSet();
+
+        final bool reconciled;
+        try {
+          reconciled =
+              await _reconcileLocallyCreatedSiteGroups(remoteSiteGroupIds);
+        } catch (e) {
+          print('Groupes créés sur le téléphone non rapprochés '
+              '(${module.moduleCode}) : $e');
+          continue;
+        }
+        if (reconciled) {
+          localSiteGroupsForModule =
+              await database.getSiteGroupsByModuleId(module.id);
+          localSiteGroupIdsForModule =
+              localSiteGroupsForModule.map((sg) => sg.idSitesGroup).toSet();
+        }
 
         // 4. Identifier les changements pour CE MODULE
 

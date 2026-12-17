@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/module_permissions_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
@@ -439,6 +441,10 @@ class _SiteFormWrapperState extends ConsumerState<SiteFormWrapper> {
       'first_use_date': widget.site!.firstUseDate?.toIso8601String().split('T')[0],
       'altitude_min': widget.site!.altitudeMin,
       'altitude_max': widget.site!.altitudeMax,
+      // Observateur principal choisi à la création (#230) : sans lui, le
+      // formulaire repartirait de l'utilisateur connecté.
+      if (widget.site!.idInventor != null)
+        'id_inventor': widget.site!.idInventor,
     };
 
     // Charger les données complémentaires depuis la base
@@ -704,7 +710,10 @@ class _SiteFormWrapperState extends ConsumerState<SiteFormWrapper> {
           // Naviguer vers la page de détail du site
           if (context.mounted) {
             final newSite = await viewModel.getSiteById(siteId);
-            final createVisit = await _askForVisit(context);
+            final createVisit = await canCreateNow(
+                    ref, widget.moduleInfo?.module.id, PermissionObject.visit) &&
+                context.mounted &&
+                await _askForVisit(context);
             if (createVisit) {
             if (newSite != null && context.mounted) {
               await _navigateToVisitForm(context, newSite, widget.siteGroup, widget.moduleInfo);

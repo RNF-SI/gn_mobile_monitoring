@@ -3,30 +3,32 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i6;
+import 'dart:async' as _i7;
 
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/modules_database.dart'
-    as _i15;
+    as _i16;
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/sites_database.dart'
-    as _i8;
+    as _i9;
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/visites_database.dart'
-    as _i5;
+    as _i6;
 import 'package:gn_mobile_monitoring/data/db/database.dart' as _i2;
-import 'package:gn_mobile_monitoring/data/entity/base_site_entity.dart' as _i14;
-import 'package:gn_mobile_monitoring/domain/model/base_site.dart' as _i9;
-import 'package:gn_mobile_monitoring/domain/model/module.dart' as _i3;
+import 'package:gn_mobile_monitoring/data/entity/base_site_entity.dart' as _i15;
+import 'package:gn_mobile_monitoring/domain/model/base_site.dart' as _i10;
+import 'package:gn_mobile_monitoring/domain/model/module.dart' as _i4;
 import 'package:gn_mobile_monitoring/domain/model/module_complement.dart'
-    as _i17;
+    as _i18;
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart'
+    as _i3;
 import 'package:gn_mobile_monitoring/domain/model/module_uninstall_stats.dart'
-    as _i4;
-import 'package:gn_mobile_monitoring/domain/model/site_complement.dart' as _i10;
-import 'package:gn_mobile_monitoring/domain/model/site_group.dart' as _i11;
-import 'package:gn_mobile_monitoring/domain/model/site_module.dart' as _i13;
-import 'package:gn_mobile_monitoring/domain/model/site_visit_stats.dart' as _i7;
+    as _i5;
+import 'package:gn_mobile_monitoring/domain/model/site_complement.dart' as _i11;
+import 'package:gn_mobile_monitoring/domain/model/site_group.dart' as _i12;
+import 'package:gn_mobile_monitoring/domain/model/site_module.dart' as _i14;
+import 'package:gn_mobile_monitoring/domain/model/site_visit_stats.dart' as _i8;
 import 'package:gn_mobile_monitoring/domain/model/sites_group_module.dart'
-    as _i12;
+    as _i13;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i16;
+import 'package:mockito/src/dummies.dart' as _i17;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -48,36 +50,42 @@ class _FakeTBaseVisit_0 extends _i1.SmartFake implements _i2.TBaseVisit {
     : super(parent, parentInvocation);
 }
 
-class _FakeModule_1 extends _i1.SmartFake implements _i3.Module {
-  _FakeModule_1(Object parent, Invocation parentInvocation)
+class _FakeModulePermissions_1 extends _i1.SmartFake
+    implements _i3.ModulePermissions {
+  _FakeModulePermissions_1(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeModuleUninstallStats_2 extends _i1.SmartFake
-    implements _i4.ModuleUninstallStats {
-  _FakeModuleUninstallStats_2(Object parent, Invocation parentInvocation)
+class _FakeModule_2 extends _i1.SmartFake implements _i4.Module {
+  _FakeModule_2(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeModuleUninstallStats_3 extends _i1.SmartFake
+    implements _i5.ModuleUninstallStats {
+  _FakeModuleUninstallStats_3(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
 /// A class which mocks [VisitesDatabase].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockVisitesDatabase extends _i1.Mock implements _i5.VisitesDatabase {
+class MockVisitesDatabase extends _i1.Mock implements _i6.VisitesDatabase {
   @override
-  _i6.Future<List<_i2.TBaseVisit>> getAllVisits() =>
+  _i7.Future<List<_i2.TBaseVisit>> getAllVisits() =>
       (super.noSuchMethod(
             Invocation.method(#getAllVisits, []),
-            returnValue: _i6.Future<List<_i2.TBaseVisit>>.value(
+            returnValue: _i7.Future<List<_i2.TBaseVisit>>.value(
               <_i2.TBaseVisit>[],
             ),
-            returnValueForMissingStub: _i6.Future<List<_i2.TBaseVisit>>.value(
+            returnValueForMissingStub: _i7.Future<List<_i2.TBaseVisit>>.value(
               <_i2.TBaseVisit>[],
             ),
           )
-          as _i6.Future<List<_i2.TBaseVisit>>);
+          as _i7.Future<List<_i2.TBaseVisit>>);
 
   @override
-  _i6.Future<List<_i2.TBaseVisit>> getVisitsBySiteIdAndModuleId(
+  _i7.Future<List<_i2.TBaseVisit>> getVisitsBySiteIdAndModuleId(
     int? siteId,
     int? moduleId,
   ) =>
@@ -86,348 +94,350 @@ class MockVisitesDatabase extends _i1.Mock implements _i5.VisitesDatabase {
               siteId,
               moduleId,
             ]),
-            returnValue: _i6.Future<List<_i2.TBaseVisit>>.value(
+            returnValue: _i7.Future<List<_i2.TBaseVisit>>.value(
               <_i2.TBaseVisit>[],
             ),
-            returnValueForMissingStub: _i6.Future<List<_i2.TBaseVisit>>.value(
+            returnValueForMissingStub: _i7.Future<List<_i2.TBaseVisit>>.value(
               <_i2.TBaseVisit>[],
             ),
           )
-          as _i6.Future<List<_i2.TBaseVisit>>);
+          as _i7.Future<List<_i2.TBaseVisit>>);
 
   @override
-  _i6.Future<_i2.TBaseVisit> getVisitById(int? id) =>
+  _i7.Future<_i2.TBaseVisit> getVisitById(int? id) =>
       (super.noSuchMethod(
             Invocation.method(#getVisitById, [id]),
-            returnValue: _i6.Future<_i2.TBaseVisit>.value(
+            returnValue: _i7.Future<_i2.TBaseVisit>.value(
               _FakeTBaseVisit_0(this, Invocation.method(#getVisitById, [id])),
             ),
-            returnValueForMissingStub: _i6.Future<_i2.TBaseVisit>.value(
+            returnValueForMissingStub: _i7.Future<_i2.TBaseVisit>.value(
               _FakeTBaseVisit_0(this, Invocation.method(#getVisitById, [id])),
             ),
           )
-          as _i6.Future<_i2.TBaseVisit>);
+          as _i7.Future<_i2.TBaseVisit>);
 
   @override
-  _i6.Future<int> insertVisit(_i2.TBaseVisitsCompanion? visit) =>
+  _i7.Future<int> insertVisit(_i2.TBaseVisitsCompanion? visit) =>
       (super.noSuchMethod(
             Invocation.method(#insertVisit, [visit]),
-            returnValue: _i6.Future<int>.value(0),
-            returnValueForMissingStub: _i6.Future<int>.value(0),
+            returnValue: _i7.Future<int>.value(0),
+            returnValueForMissingStub: _i7.Future<int>.value(0),
           )
-          as _i6.Future<int>);
+          as _i7.Future<int>);
 
   @override
-  _i6.Future<bool> updateVisit(_i2.TBaseVisitsCompanion? visit) =>
+  _i7.Future<bool> updateVisit(_i2.TBaseVisitsCompanion? visit) =>
       (super.noSuchMethod(
             Invocation.method(#updateVisit, [visit]),
-            returnValue: _i6.Future<bool>.value(false),
-            returnValueForMissingStub: _i6.Future<bool>.value(false),
+            returnValue: _i7.Future<bool>.value(false),
+            returnValueForMissingStub: _i7.Future<bool>.value(false),
           )
-          as _i6.Future<bool>);
+          as _i7.Future<bool>);
 
   @override
-  _i6.Future<int> deleteVisit(int? id) =>
+  _i7.Future<int> deleteVisit(int? id) =>
       (super.noSuchMethod(
             Invocation.method(#deleteVisit, [id]),
-            returnValue: _i6.Future<int>.value(0),
-            returnValueForMissingStub: _i6.Future<int>.value(0),
+            returnValue: _i7.Future<int>.value(0),
+            returnValueForMissingStub: _i7.Future<int>.value(0),
           )
-          as _i6.Future<int>);
+          as _i7.Future<int>);
 
   @override
-  _i6.Future<_i2.TVisitComplement?> getVisitComplementById(int? visitId) =>
+  _i7.Future<_i2.TVisitComplement?> getVisitComplementById(int? visitId) =>
       (super.noSuchMethod(
             Invocation.method(#getVisitComplementById, [visitId]),
-            returnValue: _i6.Future<_i2.TVisitComplement?>.value(),
+            returnValue: _i7.Future<_i2.TVisitComplement?>.value(),
             returnValueForMissingStub:
-                _i6.Future<_i2.TVisitComplement?>.value(),
+                _i7.Future<_i2.TVisitComplement?>.value(),
           )
-          as _i6.Future<_i2.TVisitComplement?>);
+          as _i7.Future<_i2.TVisitComplement?>);
 
   @override
-  _i6.Future<int> insertVisitComplement(
+  _i7.Future<int> insertVisitComplement(
     _i2.TVisitComplementsCompanion? complement,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#insertVisitComplement, [complement]),
-            returnValue: _i6.Future<int>.value(0),
-            returnValueForMissingStub: _i6.Future<int>.value(0),
+            returnValue: _i7.Future<int>.value(0),
+            returnValueForMissingStub: _i7.Future<int>.value(0),
           )
-          as _i6.Future<int>);
+          as _i7.Future<int>);
 
   @override
-  _i6.Future<bool> updateVisitComplement(
+  _i7.Future<bool> updateVisitComplement(
     _i2.TVisitComplementsCompanion? complement,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#updateVisitComplement, [complement]),
-            returnValue: _i6.Future<bool>.value(false),
-            returnValueForMissingStub: _i6.Future<bool>.value(false),
+            returnValue: _i7.Future<bool>.value(false),
+            returnValueForMissingStub: _i7.Future<bool>.value(false),
           )
-          as _i6.Future<bool>);
+          as _i7.Future<bool>);
 
   @override
-  _i6.Future<int> deleteVisitComplement(int? visitId) =>
+  _i7.Future<int> deleteVisitComplement(int? visitId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteVisitComplement, [visitId]),
-            returnValue: _i6.Future<int>.value(0),
-            returnValueForMissingStub: _i6.Future<int>.value(0),
+            returnValue: _i7.Future<int>.value(0),
+            returnValueForMissingStub: _i7.Future<int>.value(0),
           )
-          as _i6.Future<int>);
+          as _i7.Future<int>);
 
   @override
-  _i6.Future<void> deleteVisitWithComplement(int? visitId) =>
+  _i7.Future<void> deleteVisitWithComplement(int? visitId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteVisitWithComplement, [visitId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<List<_i2.CorVisitObserverData>> getVisitObservers(int? visitId) =>
+  _i7.Future<List<_i2.CorVisitObserverData>> getVisitObservers(int? visitId) =>
       (super.noSuchMethod(
             Invocation.method(#getVisitObservers, [visitId]),
-            returnValue: _i6.Future<List<_i2.CorVisitObserverData>>.value(
+            returnValue: _i7.Future<List<_i2.CorVisitObserverData>>.value(
               <_i2.CorVisitObserverData>[],
             ),
             returnValueForMissingStub:
-                _i6.Future<List<_i2.CorVisitObserverData>>.value(
+                _i7.Future<List<_i2.CorVisitObserverData>>.value(
                   <_i2.CorVisitObserverData>[],
                 ),
           )
-          as _i6.Future<List<_i2.CorVisitObserverData>>);
+          as _i7.Future<List<_i2.CorVisitObserverData>>);
 
   @override
-  _i6.Future<int> insertVisitObserver(
+  _i7.Future<int> insertVisitObserver(
     _i2.CorVisitObserverCompanion? observer,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#insertVisitObserver, [observer]),
-            returnValue: _i6.Future<int>.value(0),
-            returnValueForMissingStub: _i6.Future<int>.value(0),
+            returnValue: _i7.Future<int>.value(0),
+            returnValueForMissingStub: _i7.Future<int>.value(0),
           )
-          as _i6.Future<int>);
+          as _i7.Future<int>);
 
   @override
-  _i6.Future<int> deleteVisitObservers(int? visitId) =>
+  _i7.Future<int> deleteVisitObservers(int? visitId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteVisitObservers, [visitId]),
-            returnValue: _i6.Future<int>.value(0),
-            returnValueForMissingStub: _i6.Future<int>.value(0),
+            returnValue: _i7.Future<int>.value(0),
+            returnValueForMissingStub: _i7.Future<int>.value(0),
           )
-          as _i6.Future<int>);
+          as _i7.Future<int>);
 
   @override
-  _i6.Future<void> replaceVisitObservers(
+  _i7.Future<void> replaceVisitObservers(
     int? visitId,
     List<_i2.CorVisitObserverCompanion>? observers,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#replaceVisitObservers, [visitId, observers]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<List<_i2.TBaseVisit>> getVisitsBySite(int? siteId) =>
+  _i7.Future<List<_i2.TBaseVisit>> getVisitsBySite(int? siteId) =>
       (super.noSuchMethod(
             Invocation.method(#getVisitsBySite, [siteId]),
-            returnValue: _i6.Future<List<_i2.TBaseVisit>>.value(
+            returnValue: _i7.Future<List<_i2.TBaseVisit>>.value(
               <_i2.TBaseVisit>[],
             ),
-            returnValueForMissingStub: _i6.Future<List<_i2.TBaseVisit>>.value(
+            returnValueForMissingStub: _i7.Future<List<_i2.TBaseVisit>>.value(
               <_i2.TBaseVisit>[],
             ),
           )
-          as _i6.Future<List<_i2.TBaseVisit>>);
+          as _i7.Future<List<_i2.TBaseVisit>>);
 
   @override
-  _i6.Future<bool> updateVisitServerId(int? localVisitId, int? serverId) =>
+  _i7.Future<bool> updateVisitServerId(int? localVisitId, int? serverId) =>
       (super.noSuchMethod(
             Invocation.method(#updateVisitServerId, [localVisitId, serverId]),
-            returnValue: _i6.Future<bool>.value(false),
-            returnValueForMissingStub: _i6.Future<bool>.value(false),
+            returnValue: _i7.Future<bool>.value(false),
+            returnValueForMissingStub: _i7.Future<bool>.value(false),
           )
-          as _i6.Future<bool>);
+          as _i7.Future<bool>);
 
   @override
-  _i6.Future<Set<int>> getModuleIdsWithUnsyncedVisits() =>
+  _i7.Future<Set<int>> getModuleIdsWithUnsyncedVisits() =>
       (super.noSuchMethod(
             Invocation.method(#getModuleIdsWithUnsyncedVisits, []),
-            returnValue: _i6.Future<Set<int>>.value(<int>{}),
-            returnValueForMissingStub: _i6.Future<Set<int>>.value(<int>{}),
+            returnValue: _i7.Future<Set<int>>.value(<int>{}),
+            returnValueForMissingStub: _i7.Future<Set<int>>.value(<int>{}),
           )
-          as _i6.Future<Set<int>>);
+          as _i7.Future<Set<int>>);
 
   @override
-  _i6.Future<Set<int>> getSiteIdsWithUnsyncedVisitsForModule(int? moduleId) =>
+  _i7.Future<Set<int>> getSiteIdsWithUnsyncedVisitsForModule(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteIdsWithUnsyncedVisitsForModule, [
               moduleId,
             ]),
-            returnValue: _i6.Future<Set<int>>.value(<int>{}),
-            returnValueForMissingStub: _i6.Future<Set<int>>.value(<int>{}),
+            returnValue: _i7.Future<Set<int>>.value(<int>{}),
+            returnValueForMissingStub: _i7.Future<Set<int>>.value(<int>{}),
           )
-          as _i6.Future<Set<int>>);
+          as _i7.Future<Set<int>>);
 
   @override
-  _i6.Future<Set<int>> getSiteGroupIdsWithUnsyncedVisitsForModule(
+  _i7.Future<Set<int>> getSiteGroupIdsWithUnsyncedVisitsForModule(
     int? moduleId,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteGroupIdsWithUnsyncedVisitsForModule, [
               moduleId,
             ]),
-            returnValue: _i6.Future<Set<int>>.value(<int>{}),
-            returnValueForMissingStub: _i6.Future<Set<int>>.value(<int>{}),
+            returnValue: _i7.Future<Set<int>>.value(<int>{}),
+            returnValueForMissingStub: _i7.Future<Set<int>>.value(<int>{}),
           )
-          as _i6.Future<Set<int>>);
+          as _i7.Future<Set<int>>);
 
   @override
-  _i6.Future<Map<int, _i7.SiteVisitStats>> getVisitStatsForModule(
+  _i7.Future<Map<int, _i8.SiteVisitStats>> getVisitStatsForModule(
     int? moduleId,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#getVisitStatsForModule, [moduleId]),
-            returnValue: _i6.Future<Map<int, _i7.SiteVisitStats>>.value(
-              <int, _i7.SiteVisitStats>{},
+            returnValue: _i7.Future<Map<int, _i8.SiteVisitStats>>.value(
+              <int, _i8.SiteVisitStats>{},
             ),
             returnValueForMissingStub:
-                _i6.Future<Map<int, _i7.SiteVisitStats>>.value(
-                  <int, _i7.SiteVisitStats>{},
+                _i7.Future<Map<int, _i8.SiteVisitStats>>.value(
+                  <int, _i8.SiteVisitStats>{},
                 ),
           )
-          as _i6.Future<Map<int, _i7.SiteVisitStats>>);
+          as _i7.Future<Map<int, _i8.SiteVisitStats>>);
 
   @override
-  _i6.Future<Map<int, int>> getObservationCountByVisitForModule(
+  _i7.Future<Map<int, int>> getObservationCountByVisitForModule(
     int? moduleId,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#getObservationCountByVisitForModule, [moduleId]),
-            returnValue: _i6.Future<Map<int, int>>.value(<int, int>{}),
-            returnValueForMissingStub: _i6.Future<Map<int, int>>.value(
+            returnValue: _i7.Future<Map<int, int>>.value(<int, int>{}),
+            returnValueForMissingStub: _i7.Future<Map<int, int>>.value(
               <int, int>{},
             ),
           )
-          as _i6.Future<Map<int, int>>);
+          as _i7.Future<Map<int, int>>);
 }
 
 /// A class which mocks [SitesDatabase].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockSitesDatabase extends _i1.Mock implements _i8.SitesDatabase {
+class MockSitesDatabase extends _i1.Mock implements _i9.SitesDatabase {
   @override
-  _i6.Future<void> clearSites() =>
+  _i7.Future<void> clearSites() =>
       (super.noSuchMethod(
             Invocation.method(#clearSites, []),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> insertSites(List<_i9.BaseSite>? sites) =>
+  _i7.Future<void> insertSites(List<_i10.BaseSite>? sites) =>
       (super.noSuchMethod(
             Invocation.method(#insertSites, [sites]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> updateSite(_i9.BaseSite? site) =>
+  _i7.Future<void> updateSite(_i10.BaseSite? site) =>
       (super.noSuchMethod(
             Invocation.method(#updateSite, [site]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> deleteSite(int? siteId) =>
+  _i7.Future<void> deleteSite(int? siteId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteSite, [siteId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<List<_i9.BaseSite>> getAllSites() =>
+  _i7.Future<List<_i10.BaseSite>> getAllSites() =>
       (super.noSuchMethod(
             Invocation.method(#getAllSites, []),
-            returnValue: _i6.Future<List<_i9.BaseSite>>.value(<_i9.BaseSite>[]),
-            returnValueForMissingStub: _i6.Future<List<_i9.BaseSite>>.value(
-              <_i9.BaseSite>[],
+            returnValue: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
+            ),
+            returnValueForMissingStub: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
             ),
           )
-          as _i6.Future<List<_i9.BaseSite>>);
+          as _i7.Future<List<_i10.BaseSite>>);
 
   @override
-  _i6.Future<void> clearSiteComplements() =>
+  _i7.Future<void> clearSiteComplements() =>
       (super.noSuchMethod(
             Invocation.method(#clearSiteComplements, []),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> insertSiteComplements(
-    List<_i10.SiteComplement>? complements,
+  _i7.Future<void> insertSiteComplements(
+    List<_i11.SiteComplement>? complements,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#insertSiteComplements, [complements]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> deleteSiteComplement(int? siteId) =>
+  _i7.Future<void> deleteSiteComplement(int? siteId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteSiteComplement, [siteId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<List<_i10.SiteComplement>> getAllSiteComplements() =>
+  _i7.Future<List<_i11.SiteComplement>> getAllSiteComplements() =>
       (super.noSuchMethod(
             Invocation.method(#getAllSiteComplements, []),
-            returnValue: _i6.Future<List<_i10.SiteComplement>>.value(
-              <_i10.SiteComplement>[],
+            returnValue: _i7.Future<List<_i11.SiteComplement>>.value(
+              <_i11.SiteComplement>[],
             ),
             returnValueForMissingStub:
-                _i6.Future<List<_i10.SiteComplement>>.value(
-                  <_i10.SiteComplement>[],
+                _i7.Future<List<_i11.SiteComplement>>.value(
+                  <_i11.SiteComplement>[],
                 ),
           )
-          as _i6.Future<List<_i10.SiteComplement>>);
+          as _i7.Future<List<_i11.SiteComplement>>);
 
   @override
-  _i6.Future<List<_i10.SiteComplement>> getSiteComplementsByModuleId(
+  _i7.Future<List<_i11.SiteComplement>> getSiteComplementsByModuleId(
     int? moduleId,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteComplementsByModuleId, [moduleId]),
-            returnValue: _i6.Future<List<_i10.SiteComplement>>.value(
-              <_i10.SiteComplement>[],
+            returnValue: _i7.Future<List<_i11.SiteComplement>>.value(
+              <_i11.SiteComplement>[],
             ),
             returnValueForMissingStub:
-                _i6.Future<List<_i10.SiteComplement>>.value(
-                  <_i10.SiteComplement>[],
+                _i7.Future<List<_i11.SiteComplement>>.value(
+                  <_i11.SiteComplement>[],
                 ),
           )
-          as _i6.Future<List<_i10.SiteComplement>>);
+          as _i7.Future<List<_i11.SiteComplement>>);
 
   @override
-  _i6.Future<bool> siteHasOtherModuleReferences(
+  _i7.Future<bool> siteHasOtherModuleReferences(
     int? siteId,
     int? excludeModuleId,
   ) =>
@@ -436,13 +446,13 @@ class MockSitesDatabase extends _i1.Mock implements _i8.SitesDatabase {
               siteId,
               excludeModuleId,
             ]),
-            returnValue: _i6.Future<bool>.value(false),
-            returnValueForMissingStub: _i6.Future<bool>.value(false),
+            returnValue: _i7.Future<bool>.value(false),
+            returnValueForMissingStub: _i7.Future<bool>.value(false),
           )
-          as _i6.Future<bool>);
+          as _i7.Future<bool>);
 
   @override
-  _i6.Future<bool> siteGroupHasOtherModuleReferences(
+  _i7.Future<bool> siteGroupHasOtherModuleReferences(
     int? siteGroupId,
     int? excludeModuleId,
   ) =>
@@ -451,273 +461,281 @@ class MockSitesDatabase extends _i1.Mock implements _i8.SitesDatabase {
               siteGroupId,
               excludeModuleId,
             ]),
-            returnValue: _i6.Future<bool>.value(false),
-            returnValueForMissingStub: _i6.Future<bool>.value(false),
+            returnValue: _i7.Future<bool>.value(false),
+            returnValueForMissingStub: _i7.Future<bool>.value(false),
           )
-          as _i6.Future<bool>);
+          as _i7.Future<bool>);
 
   @override
-  _i6.Future<void> deleteSiteCompletely(int? siteId) =>
+  _i7.Future<void> deleteSiteCompletely(int? siteId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteSiteCompletely, [siteId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> clearSiteGroups() =>
+  _i7.Future<void> clearSiteGroups() =>
       (super.noSuchMethod(
             Invocation.method(#clearSiteGroups, []),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> insertSiteGroups(List<_i11.SiteGroup>? siteGroups) =>
+  _i7.Future<void> insertSiteGroups(List<_i12.SiteGroup>? siteGroups) =>
       (super.noSuchMethod(
             Invocation.method(#insertSiteGroups, [siteGroups]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> updateSiteGroup(_i11.SiteGroup? siteGroup) =>
+  _i7.Future<void> updateSiteGroup(_i12.SiteGroup? siteGroup) =>
       (super.noSuchMethod(
             Invocation.method(#updateSiteGroup, [siteGroup]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> deleteSiteGroup(int? siteGroupId) =>
+  _i7.Future<void> deleteSiteGroup(int? siteGroupId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteSiteGroup, [siteGroupId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<List<_i11.SiteGroup>> getAllSiteGroups() =>
+  _i7.Future<List<_i12.SiteGroup>> getAllSiteGroups() =>
       (super.noSuchMethod(
             Invocation.method(#getAllSiteGroups, []),
-            returnValue: _i6.Future<List<_i11.SiteGroup>>.value(
-              <_i11.SiteGroup>[],
+            returnValue: _i7.Future<List<_i12.SiteGroup>>.value(
+              <_i12.SiteGroup>[],
             ),
-            returnValueForMissingStub: _i6.Future<List<_i11.SiteGroup>>.value(
-              <_i11.SiteGroup>[],
+            returnValueForMissingStub: _i7.Future<List<_i12.SiteGroup>>.value(
+              <_i12.SiteGroup>[],
             ),
           )
-          as _i6.Future<List<_i11.SiteGroup>>);
+          as _i7.Future<List<_i12.SiteGroup>>);
 
   @override
-  _i6.Future<List<_i9.BaseSite>> getSitesForModule(int? moduleId) =>
+  _i7.Future<List<_i10.BaseSite>> getSitesForModule(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getSitesForModule, [moduleId]),
-            returnValue: _i6.Future<List<_i9.BaseSite>>.value(<_i9.BaseSite>[]),
-            returnValueForMissingStub: _i6.Future<List<_i9.BaseSite>>.value(
-              <_i9.BaseSite>[],
+            returnValue: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
+            ),
+            returnValueForMissingStub: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
             ),
           )
-          as _i6.Future<List<_i9.BaseSite>>);
+          as _i7.Future<List<_i10.BaseSite>>);
 
   @override
-  _i6.Future<List<_i11.SiteGroup>> getSiteGroupsForModule(int? moduleId) =>
+  _i7.Future<List<_i12.SiteGroup>> getSiteGroupsForModule(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteGroupsForModule, [moduleId]),
-            returnValue: _i6.Future<List<_i11.SiteGroup>>.value(
-              <_i11.SiteGroup>[],
+            returnValue: _i7.Future<List<_i12.SiteGroup>>.value(
+              <_i12.SiteGroup>[],
             ),
-            returnValueForMissingStub: _i6.Future<List<_i11.SiteGroup>>.value(
-              <_i11.SiteGroup>[],
+            returnValueForMissingStub: _i7.Future<List<_i12.SiteGroup>>.value(
+              <_i12.SiteGroup>[],
             ),
           )
-          as _i6.Future<List<_i11.SiteGroup>>);
+          as _i7.Future<List<_i12.SiteGroup>>);
 
   @override
-  _i6.Future<void> clearAllSiteGroupModules() =>
+  _i7.Future<void> clearAllSiteGroupModules() =>
       (super.noSuchMethod(
             Invocation.method(#clearAllSiteGroupModules, []),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> insertSiteGroupModule(
-    _i12.SitesGroupModule? siteGroupModule,
+  _i7.Future<void> insertSiteGroupModule(
+    _i13.SitesGroupModule? siteGroupModule,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#insertSiteGroupModule, [siteGroupModule]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> insertSiteGroupModules(
-    List<_i12.SitesGroupModule>? modules,
+  _i7.Future<void> insertSiteGroupModules(
+    List<_i13.SitesGroupModule>? modules,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#insertSiteGroupModules, [modules]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> deleteSiteGroupModule(int? siteGroupId, int? moduleId) =>
+  _i7.Future<void> deleteSiteGroupModule(int? siteGroupId, int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteSiteGroupModule, [siteGroupId, moduleId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<List<_i12.SitesGroupModule>> getAllSiteGroupModules() =>
+  _i7.Future<List<_i13.SitesGroupModule>> getAllSiteGroupModules() =>
       (super.noSuchMethod(
             Invocation.method(#getAllSiteGroupModules, []),
-            returnValue: _i6.Future<List<_i12.SitesGroupModule>>.value(
-              <_i12.SitesGroupModule>[],
+            returnValue: _i7.Future<List<_i13.SitesGroupModule>>.value(
+              <_i13.SitesGroupModule>[],
             ),
             returnValueForMissingStub:
-                _i6.Future<List<_i12.SitesGroupModule>>.value(
-                  <_i12.SitesGroupModule>[],
+                _i7.Future<List<_i13.SitesGroupModule>>.value(
+                  <_i13.SitesGroupModule>[],
                 ),
           )
-          as _i6.Future<List<_i12.SitesGroupModule>>);
+          as _i7.Future<List<_i13.SitesGroupModule>>);
 
   @override
-  _i6.Future<List<_i11.SiteGroup>> getSiteGroupsByModuleId(int? moduleId) =>
+  _i7.Future<List<_i12.SiteGroup>> getSiteGroupsByModuleId(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteGroupsByModuleId, [moduleId]),
-            returnValue: _i6.Future<List<_i11.SiteGroup>>.value(
-              <_i11.SiteGroup>[],
+            returnValue: _i7.Future<List<_i12.SiteGroup>>.value(
+              <_i12.SiteGroup>[],
             ),
-            returnValueForMissingStub: _i6.Future<List<_i11.SiteGroup>>.value(
-              <_i11.SiteGroup>[],
+            returnValueForMissingStub: _i7.Future<List<_i12.SiteGroup>>.value(
+              <_i12.SiteGroup>[],
             ),
           )
-          as _i6.Future<List<_i11.SiteGroup>>);
+          as _i7.Future<List<_i12.SiteGroup>>);
 
   @override
-  _i6.Future<Set<int>> getModuleIdsWithUnsyncedSitesOrGroups() =>
+  _i7.Future<Set<int>> getModuleIdsWithUnsyncedSitesOrGroups() =>
       (super.noSuchMethod(
             Invocation.method(#getModuleIdsWithUnsyncedSitesOrGroups, []),
-            returnValue: _i6.Future<Set<int>>.value(<int>{}),
-            returnValueForMissingStub: _i6.Future<Set<int>>.value(<int>{}),
+            returnValue: _i7.Future<Set<int>>.value(<int>{}),
+            returnValueForMissingStub: _i7.Future<Set<int>>.value(<int>{}),
           )
-          as _i6.Future<Set<int>>);
+          as _i7.Future<Set<int>>);
 
   @override
-  _i6.Future<List<_i12.SitesGroupModule>> getSiteGroupModulesBySiteGroupId(
+  _i7.Future<List<_i13.SitesGroupModule>> getSiteGroupModulesBySiteGroupId(
     int? siteGroupId,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteGroupModulesBySiteGroupId, [siteGroupId]),
-            returnValue: _i6.Future<List<_i12.SitesGroupModule>>.value(
-              <_i12.SitesGroupModule>[],
+            returnValue: _i7.Future<List<_i13.SitesGroupModule>>.value(
+              <_i13.SitesGroupModule>[],
             ),
             returnValueForMissingStub:
-                _i6.Future<List<_i12.SitesGroupModule>>.value(
-                  <_i12.SitesGroupModule>[],
+                _i7.Future<List<_i13.SitesGroupModule>>.value(
+                  <_i13.SitesGroupModule>[],
                 ),
           )
-          as _i6.Future<List<_i12.SitesGroupModule>>);
+          as _i7.Future<List<_i13.SitesGroupModule>>);
 
   @override
-  _i6.Future<void> clearAllSiteModules() =>
+  _i7.Future<void> clearAllSiteModules() =>
       (super.noSuchMethod(
             Invocation.method(#clearAllSiteModules, []),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> insertSiteModules(List<_i13.SiteModule>? modules) =>
+  _i7.Future<void> insertSiteModules(List<_i14.SiteModule>? modules) =>
       (super.noSuchMethod(
             Invocation.method(#insertSiteModules, [modules]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> deleteSiteModule(int? siteId, int? moduleId) =>
+  _i7.Future<void> deleteSiteModule(int? siteId, int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteSiteModule, [siteId, moduleId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<List<_i13.SiteModule>> getAllSiteModules() =>
+  _i7.Future<List<_i14.SiteModule>> getAllSiteModules() =>
       (super.noSuchMethod(
             Invocation.method(#getAllSiteModules, []),
-            returnValue: _i6.Future<List<_i13.SiteModule>>.value(
-              <_i13.SiteModule>[],
+            returnValue: _i7.Future<List<_i14.SiteModule>>.value(
+              <_i14.SiteModule>[],
             ),
-            returnValueForMissingStub: _i6.Future<List<_i13.SiteModule>>.value(
-              <_i13.SiteModule>[],
+            returnValueForMissingStub: _i7.Future<List<_i14.SiteModule>>.value(
+              <_i14.SiteModule>[],
             ),
           )
-          as _i6.Future<List<_i13.SiteModule>>);
+          as _i7.Future<List<_i14.SiteModule>>);
 
   @override
-  _i6.Future<List<_i9.BaseSite>> getSitesByModuleId(int? moduleId) =>
+  _i7.Future<List<_i10.BaseSite>> getSitesByModuleId(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getSitesByModuleId, [moduleId]),
-            returnValue: _i6.Future<List<_i9.BaseSite>>.value(<_i9.BaseSite>[]),
-            returnValueForMissingStub: _i6.Future<List<_i9.BaseSite>>.value(
-              <_i9.BaseSite>[],
+            returnValue: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
+            ),
+            returnValueForMissingStub: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
             ),
           )
-          as _i6.Future<List<_i9.BaseSite>>);
+          as _i7.Future<List<_i10.BaseSite>>);
 
   @override
-  _i6.Future<List<_i9.BaseSite>> getOrphanSitesByModuleId(int? moduleId) =>
+  _i7.Future<List<_i10.BaseSite>> getOrphanSitesByModuleId(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getOrphanSitesByModuleId, [moduleId]),
-            returnValue: _i6.Future<List<_i9.BaseSite>>.value(<_i9.BaseSite>[]),
-            returnValueForMissingStub: _i6.Future<List<_i9.BaseSite>>.value(
-              <_i9.BaseSite>[],
+            returnValue: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
+            ),
+            returnValueForMissingStub: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
             ),
           )
-          as _i6.Future<List<_i9.BaseSite>>);
+          as _i7.Future<List<_i10.BaseSite>>);
 
   @override
-  _i6.Future<List<_i13.SiteModule>> getSiteModulesBySiteId(int? siteId) =>
+  _i7.Future<List<_i14.SiteModule>> getSiteModulesBySiteId(int? siteId) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteModulesBySiteId, [siteId]),
-            returnValue: _i6.Future<List<_i13.SiteModule>>.value(
-              <_i13.SiteModule>[],
+            returnValue: _i7.Future<List<_i14.SiteModule>>.value(
+              <_i14.SiteModule>[],
             ),
-            returnValueForMissingStub: _i6.Future<List<_i13.SiteModule>>.value(
-              <_i13.SiteModule>[],
+            returnValueForMissingStub: _i7.Future<List<_i14.SiteModule>>.value(
+              <_i14.SiteModule>[],
             ),
           )
-          as _i6.Future<List<_i13.SiteModule>>);
+          as _i7.Future<List<_i14.SiteModule>>);
 
   @override
-  _i6.Future<List<_i9.BaseSite>> getSitesBySiteGroup(int? siteGroupId) =>
+  _i7.Future<List<_i10.BaseSite>> getSitesBySiteGroup(int? siteGroupId) =>
       (super.noSuchMethod(
             Invocation.method(#getSitesBySiteGroup, [siteGroupId]),
-            returnValue: _i6.Future<List<_i9.BaseSite>>.value(<_i9.BaseSite>[]),
-            returnValueForMissingStub: _i6.Future<List<_i9.BaseSite>>.value(
-              <_i9.BaseSite>[],
+            returnValue: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
+            ),
+            returnValueForMissingStub: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
             ),
           )
-          as _i6.Future<List<_i9.BaseSite>>);
+          as _i7.Future<List<_i10.BaseSite>>);
 
   @override
-  _i6.Future<List<_i9.BaseSite>> getSitesBySiteGroupAndModule(
+  _i7.Future<List<_i10.BaseSite>> getSitesBySiteGroupAndModule(
     int? siteGroupId,
     int? moduleId,
   ) =>
@@ -726,91 +744,93 @@ class MockSitesDatabase extends _i1.Mock implements _i8.SitesDatabase {
               siteGroupId,
               moduleId,
             ]),
-            returnValue: _i6.Future<List<_i9.BaseSite>>.value(<_i9.BaseSite>[]),
-            returnValueForMissingStub: _i6.Future<List<_i9.BaseSite>>.value(
-              <_i9.BaseSite>[],
+            returnValue: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
+            ),
+            returnValueForMissingStub: _i7.Future<List<_i10.BaseSite>>.value(
+              <_i10.BaseSite>[],
             ),
           )
-          as _i6.Future<List<_i9.BaseSite>>);
+          as _i7.Future<List<_i10.BaseSite>>);
 
   @override
-  _i6.Future<int> insertSite(_i9.BaseSite? site) =>
+  _i7.Future<int> insertSite(_i10.BaseSite? site) =>
       (super.noSuchMethod(
             Invocation.method(#insertSite, [site]),
-            returnValue: _i6.Future<int>.value(0),
-            returnValueForMissingStub: _i6.Future<int>.value(0),
+            returnValue: _i7.Future<int>.value(0),
+            returnValueForMissingStub: _i7.Future<int>.value(0),
           )
-          as _i6.Future<int>);
+          as _i7.Future<int>);
 
   @override
-  _i6.Future<int> insertSiteGroup(_i11.SiteGroup? siteGroup) =>
+  _i7.Future<int> insertSiteGroup(_i12.SiteGroup? siteGroup) =>
       (super.noSuchMethod(
             Invocation.method(#insertSiteGroup, [siteGroup]),
-            returnValue: _i6.Future<int>.value(0),
-            returnValueForMissingStub: _i6.Future<int>.value(0),
+            returnValue: _i7.Future<int>.value(0),
+            returnValueForMissingStub: _i7.Future<int>.value(0),
           )
-          as _i6.Future<int>);
+          as _i7.Future<int>);
 
   @override
-  _i6.Future<List<_i13.SiteModule>> getSiteModulesByModuleId(int? moduleId) =>
+  _i7.Future<List<_i14.SiteModule>> getSiteModulesByModuleId(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteModulesByModuleId, [moduleId]),
-            returnValue: _i6.Future<List<_i13.SiteModule>>.value(
-              <_i13.SiteModule>[],
+            returnValue: _i7.Future<List<_i14.SiteModule>>.value(
+              <_i14.SiteModule>[],
             ),
-            returnValueForMissingStub: _i6.Future<List<_i13.SiteModule>>.value(
-              <_i13.SiteModule>[],
+            returnValueForMissingStub: _i7.Future<List<_i14.SiteModule>>.value(
+              <_i14.SiteModule>[],
             ),
           )
-          as _i6.Future<List<_i13.SiteModule>>);
+          as _i7.Future<List<_i14.SiteModule>>);
 
   @override
-  _i6.Future<void> insertSiteModule(_i13.SiteModule? siteModule) =>
+  _i7.Future<void> insertSiteModule(_i14.SiteModule? siteModule) =>
       (super.noSuchMethod(
             Invocation.method(#insertSiteModule, [siteModule]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<_i14.BaseSiteEntity?> getSiteEntityById(int? siteId) =>
+  _i7.Future<_i15.BaseSiteEntity?> getSiteEntityById(int? siteId) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteEntityById, [siteId]),
-            returnValue: _i6.Future<_i14.BaseSiteEntity?>.value(),
-            returnValueForMissingStub: _i6.Future<_i14.BaseSiteEntity?>.value(),
+            returnValue: _i7.Future<_i15.BaseSiteEntity?>.value(),
+            returnValueForMissingStub: _i7.Future<_i15.BaseSiteEntity?>.value(),
           )
-          as _i6.Future<_i14.BaseSiteEntity?>);
+          as _i7.Future<_i15.BaseSiteEntity?>);
 
   @override
-  _i6.Future<_i9.BaseSite?> getSiteById(int? siteId) =>
+  _i7.Future<_i10.BaseSite?> getSiteById(int? siteId) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteById, [siteId]),
-            returnValue: _i6.Future<_i9.BaseSite?>.value(),
-            returnValueForMissingStub: _i6.Future<_i9.BaseSite?>.value(),
+            returnValue: _i7.Future<_i10.BaseSite?>.value(),
+            returnValueForMissingStub: _i7.Future<_i10.BaseSite?>.value(),
           )
-          as _i6.Future<_i9.BaseSite?>);
+          as _i7.Future<_i10.BaseSite?>);
 
   @override
-  _i6.Future<_i11.SiteGroup?> getSiteGroupById(int? siteGroupId) =>
+  _i7.Future<_i12.SiteGroup?> getSiteGroupById(int? siteGroupId) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteGroupById, [siteGroupId]),
-            returnValue: _i6.Future<_i11.SiteGroup?>.value(),
-            returnValueForMissingStub: _i6.Future<_i11.SiteGroup?>.value(),
+            returnValue: _i7.Future<_i12.SiteGroup?>.value(),
+            returnValueForMissingStub: _i7.Future<_i12.SiteGroup?>.value(),
           )
-          as _i6.Future<_i11.SiteGroup?>);
+          as _i7.Future<_i12.SiteGroup?>);
 
   @override
-  _i6.Future<void> updateSiteServerId(int? localSiteId, int? serverSiteId) =>
+  _i7.Future<void> updateSiteServerId(int? localSiteId, int? serverSiteId) =>
       (super.noSuchMethod(
             Invocation.method(#updateSiteServerId, [localSiteId, serverSiteId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> updateSiteGroupServerId(
+  _i7.Future<void> updateSiteGroupServerId(
     int? localSiteGroupId,
     int? serverSiteGroupId,
   ) =>
@@ -819,13 +839,13 @@ class MockSitesDatabase extends _i1.Mock implements _i8.SitesDatabase {
               localSiteGroupId,
               serverSiteGroupId,
             ]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> updateSiteComplementsGroupId(
+  _i7.Future<void> updateSiteComplementsGroupId(
     int? oldGroupId,
     int? newGroupId,
   ) =>
@@ -834,151 +854,151 @@ class MockSitesDatabase extends _i1.Mock implements _i8.SitesDatabase {
               oldGroupId,
               newGroupId,
             ]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<_i10.SiteComplement?> getSiteComplementBySiteId(int? siteId) =>
+  _i7.Future<_i11.SiteComplement?> getSiteComplementBySiteId(int? siteId) =>
       (super.noSuchMethod(
             Invocation.method(#getSiteComplementBySiteId, [siteId]),
-            returnValue: _i6.Future<_i10.SiteComplement?>.value(),
-            returnValueForMissingStub: _i6.Future<_i10.SiteComplement?>.value(),
+            returnValue: _i7.Future<_i11.SiteComplement?>.value(),
+            returnValueForMissingStub: _i7.Future<_i11.SiteComplement?>.value(),
           )
-          as _i6.Future<_i10.SiteComplement?>);
+          as _i7.Future<_i11.SiteComplement?>);
 }
 
 /// A class which mocks [ModulesDatabase].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockModulesDatabase extends _i1.Mock implements _i15.ModulesDatabase {
+class MockModulesDatabase extends _i1.Mock implements _i16.ModulesDatabase {
   @override
-  _i6.Future<void> clearModules() =>
+  _i7.Future<void> clearModules() =>
       (super.noSuchMethod(
             Invocation.method(#clearModules, []),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> insertModules(List<_i3.Module>? modules) =>
+  _i7.Future<void> insertModules(List<_i4.Module>? modules) =>
       (super.noSuchMethod(
             Invocation.method(#insertModules, [modules]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> updateModule(_i3.Module? module) =>
+  _i7.Future<void> updateModule(_i4.Module? module) =>
       (super.noSuchMethod(
             Invocation.method(#updateModule, [module]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<List<_i3.Module>> getAllModules() =>
+  _i7.Future<List<_i4.Module>> getAllModules() =>
       (super.noSuchMethod(
             Invocation.method(#getAllModules, []),
-            returnValue: _i6.Future<List<_i3.Module>>.value(<_i3.Module>[]),
-            returnValueForMissingStub: _i6.Future<List<_i3.Module>>.value(
-              <_i3.Module>[],
+            returnValue: _i7.Future<List<_i4.Module>>.value(<_i4.Module>[]),
+            returnValueForMissingStub: _i7.Future<List<_i4.Module>>.value(
+              <_i4.Module>[],
             ),
           )
-          as _i6.Future<List<_i3.Module>>);
+          as _i7.Future<List<_i4.Module>>);
 
   @override
-  _i6.Future<String> getModuleCodeFromIdModule(int? moduleId) =>
+  _i7.Future<String> getModuleCodeFromIdModule(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getModuleCodeFromIdModule, [moduleId]),
-            returnValue: _i6.Future<String>.value(
-              _i16.dummyValue<String>(
+            returnValue: _i7.Future<String>.value(
+              _i17.dummyValue<String>(
                 this,
                 Invocation.method(#getModuleCodeFromIdModule, [moduleId]),
               ),
             ),
-            returnValueForMissingStub: _i6.Future<String>.value(
-              _i16.dummyValue<String>(
+            returnValueForMissingStub: _i7.Future<String>.value(
+              _i17.dummyValue<String>(
                 this,
                 Invocation.method(#getModuleCodeFromIdModule, [moduleId]),
               ),
             ),
           )
-          as _i6.Future<String>);
+          as _i7.Future<String>);
 
   @override
-  _i6.Future<void> markModuleAsDownloaded(int? moduleId) =>
+  _i7.Future<void> markModuleAsDownloaded(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#markModuleAsDownloaded, [moduleId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> insertModuleComplements(
-    List<_i17.ModuleComplement>? moduleComplements,
+  _i7.Future<void> insertModuleComplements(
+    List<_i18.ModuleComplement>? moduleComplements,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#insertModuleComplements, [moduleComplements]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<_i17.ModuleComplement?> getModuleComplementById(int? moduleId) =>
+  _i7.Future<_i18.ModuleComplement?> getModuleComplementById(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getModuleComplementById, [moduleId]),
-            returnValue: _i6.Future<_i17.ModuleComplement?>.value(),
+            returnValue: _i7.Future<_i18.ModuleComplement?>.value(),
             returnValueForMissingStub:
-                _i6.Future<_i17.ModuleComplement?>.value(),
+                _i7.Future<_i18.ModuleComplement?>.value(),
           )
-          as _i6.Future<_i17.ModuleComplement?>);
+          as _i7.Future<_i18.ModuleComplement?>);
 
   @override
-  _i6.Future<_i17.ModuleComplement?> getModuleComplementByModuleCode(
+  _i7.Future<_i18.ModuleComplement?> getModuleComplementByModuleCode(
     String? moduleCode,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#getModuleComplementByModuleCode, [moduleCode]),
-            returnValue: _i6.Future<_i17.ModuleComplement?>.value(),
+            returnValue: _i7.Future<_i18.ModuleComplement?>.value(),
             returnValueForMissingStub:
-                _i6.Future<_i17.ModuleComplement?>.value(),
+                _i7.Future<_i18.ModuleComplement?>.value(),
           )
-          as _i6.Future<_i17.ModuleComplement?>);
+          as _i7.Future<_i18.ModuleComplement?>);
 
   @override
-  _i6.Future<List<_i17.ModuleComplement>> getAllModuleComplements() =>
+  _i7.Future<List<_i18.ModuleComplement>> getAllModuleComplements() =>
       (super.noSuchMethod(
             Invocation.method(#getAllModuleComplements, []),
-            returnValue: _i6.Future<List<_i17.ModuleComplement>>.value(
-              <_i17.ModuleComplement>[],
+            returnValue: _i7.Future<List<_i18.ModuleComplement>>.value(
+              <_i18.ModuleComplement>[],
             ),
             returnValueForMissingStub:
-                _i6.Future<List<_i17.ModuleComplement>>.value(
-                  <_i17.ModuleComplement>[],
+                _i7.Future<List<_i18.ModuleComplement>>.value(
+                  <_i18.ModuleComplement>[],
                 ),
           )
-          as _i6.Future<List<_i17.ModuleComplement>>);
+          as _i7.Future<List<_i18.ModuleComplement>>);
 
   @override
-  _i6.Future<void> updateModuleComplement(
-    _i17.ModuleComplement? moduleComplement,
+  _i7.Future<void> updateModuleComplement(
+    _i18.ModuleComplement? moduleComplement,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#updateModuleComplement, [moduleComplement]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> updateModuleComplementConfiguration(
+  _i7.Future<void> updateModuleComplementConfiguration(
     int? moduleId,
     String? configuration,
   ) =>
@@ -987,200 +1007,230 @@ class MockModulesDatabase extends _i1.Mock implements _i15.ModulesDatabase {
               moduleId,
               configuration,
             ]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> clearAllData() =>
+  _i7.Future<void> clearAllData() =>
       (super.noSuchMethod(
             Invocation.method(#clearAllData, []),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> deleteModuleWithComplement(int? moduleId) =>
+  _i7.Future<void> replaceModulePermissions(
+    Map<int, Map<_i3.PermissionObject, _i3.PermissionScopes>>? byModule,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#replaceModulePermissions, [byModule]),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
+          )
+          as _i7.Future<void>);
+
+  @override
+  _i7.Future<_i3.ModulePermissions> getModulePermissions(int? moduleId) =>
+      (super.noSuchMethod(
+            Invocation.method(#getModulePermissions, [moduleId]),
+            returnValue: _i7.Future<_i3.ModulePermissions>.value(
+              _FakeModulePermissions_1(
+                this,
+                Invocation.method(#getModulePermissions, [moduleId]),
+              ),
+            ),
+            returnValueForMissingStub: _i7.Future<_i3.ModulePermissions>.value(
+              _FakeModulePermissions_1(
+                this,
+                Invocation.method(#getModulePermissions, [moduleId]),
+              ),
+            ),
+          )
+          as _i7.Future<_i3.ModulePermissions>);
+
+  @override
+  _i7.Future<void> deleteModuleWithComplement(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteModuleWithComplement, [moduleId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> clearCorSiteModules(int? moduleId) =>
+  _i7.Future<void> clearCorSiteModules(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#clearCorSiteModules, [moduleId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> clearSitesGroupModules(int? moduleId) =>
+  _i7.Future<void> clearSitesGroupModules(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#clearSitesGroupModules, [moduleId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> insertSitesGroupModules(
-    List<_i12.SitesGroupModule>? siteGroups,
+  _i7.Future<void> insertSitesGroupModules(
+    List<_i13.SitesGroupModule>? siteGroups,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#insertSitesGroupModules, [siteGroups]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> associateModuleWithDataset(int? moduleId, int? datasetId) =>
+  _i7.Future<void> associateModuleWithDataset(int? moduleId, int? datasetId) =>
       (super.noSuchMethod(
             Invocation.method(#associateModuleWithDataset, [
               moduleId,
               datasetId,
             ]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> clearDatasetAssociationsForModule(int? moduleId) =>
+  _i7.Future<void> clearDatasetAssociationsForModule(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#clearDatasetAssociationsForModule, [moduleId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<List<int>> getDatasetIdsForModule(int? moduleId) =>
+  _i7.Future<List<int>> getDatasetIdsForModule(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getDatasetIdsForModule, [moduleId]),
-            returnValue: _i6.Future<List<int>>.value(<int>[]),
-            returnValueForMissingStub: _i6.Future<List<int>>.value(<int>[]),
+            returnValue: _i7.Future<List<int>>.value(<int>[]),
+            returnValueForMissingStub: _i7.Future<List<int>>.value(<int>[]),
           )
-          as _i6.Future<List<int>>);
+          as _i7.Future<List<int>>);
 
   @override
-  _i6.Future<int?> getModuleTaxonomyListId(int? moduleId) =>
+  _i7.Future<int?> getModuleTaxonomyListId(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getModuleTaxonomyListId, [moduleId]),
-            returnValue: _i6.Future<int?>.value(),
-            returnValueForMissingStub: _i6.Future<int?>.value(),
+            returnValue: _i7.Future<int?>.value(),
+            returnValueForMissingStub: _i7.Future<int?>.value(),
           )
-          as _i6.Future<int?>);
+          as _i7.Future<int?>);
 
   @override
-  _i6.Future<List<_i3.Module>> getModules() =>
+  _i7.Future<List<_i4.Module>> getModules() =>
       (super.noSuchMethod(
             Invocation.method(#getModules, []),
-            returnValue: _i6.Future<List<_i3.Module>>.value(<_i3.Module>[]),
-            returnValueForMissingStub: _i6.Future<List<_i3.Module>>.value(
-              <_i3.Module>[],
+            returnValue: _i7.Future<List<_i4.Module>>.value(<_i4.Module>[]),
+            returnValueForMissingStub: _i7.Future<List<_i4.Module>>.value(
+              <_i4.Module>[],
             ),
           )
-          as _i6.Future<List<_i3.Module>>);
+          as _i7.Future<List<_i4.Module>>);
 
   @override
-  _i6.Future<_i3.Module?> getModuleById(int? moduleId) =>
+  _i7.Future<_i4.Module?> getModuleById(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getModuleById, [moduleId]),
-            returnValue: _i6.Future<_i3.Module?>.value(),
-            returnValueForMissingStub: _i6.Future<_i3.Module?>.value(),
+            returnValue: _i7.Future<_i4.Module?>.value(),
+            returnValueForMissingStub: _i7.Future<_i4.Module?>.value(),
           )
-          as _i6.Future<_i3.Module?>);
+          as _i7.Future<_i4.Module?>);
 
   @override
-  _i6.Future<_i3.Module> getModuleWithRelationsById(int? moduleId) =>
+  _i7.Future<_i4.Module> getModuleWithRelationsById(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getModuleWithRelationsById, [moduleId]),
-            returnValue: _i6.Future<_i3.Module>.value(
-              _FakeModule_1(
+            returnValue: _i7.Future<_i4.Module>.value(
+              _FakeModule_2(
                 this,
                 Invocation.method(#getModuleWithRelationsById, [moduleId]),
               ),
             ),
-            returnValueForMissingStub: _i6.Future<_i3.Module>.value(
-              _FakeModule_1(
+            returnValueForMissingStub: _i7.Future<_i4.Module>.value(
+              _FakeModule_2(
                 this,
                 Invocation.method(#getModuleWithRelationsById, [moduleId]),
               ),
             ),
           )
-          as _i6.Future<_i3.Module>);
+          as _i7.Future<_i4.Module>);
 
   @override
-  _i6.Future<List<_i3.Module>> getDownloadedModules() =>
+  _i7.Future<List<_i4.Module>> getDownloadedModules() =>
       (super.noSuchMethod(
             Invocation.method(#getDownloadedModules, []),
-            returnValue: _i6.Future<List<_i3.Module>>.value(<_i3.Module>[]),
-            returnValueForMissingStub: _i6.Future<List<_i3.Module>>.value(
-              <_i3.Module>[],
+            returnValue: _i7.Future<List<_i4.Module>>.value(<_i4.Module>[]),
+            returnValueForMissingStub: _i7.Future<List<_i4.Module>>.value(
+              <_i4.Module>[],
             ),
           )
-          as _i6.Future<List<_i3.Module>>);
+          as _i7.Future<List<_i4.Module>>);
 
   @override
-  _i6.Future<_i3.Module?> getModuleIdByLabel(String? moduleLabel) =>
+  _i7.Future<_i4.Module?> getModuleIdByLabel(String? moduleLabel) =>
       (super.noSuchMethod(
             Invocation.method(#getModuleIdByLabel, [moduleLabel]),
-            returnValue: _i6.Future<_i3.Module?>.value(),
-            returnValueForMissingStub: _i6.Future<_i3.Module?>.value(),
+            returnValue: _i7.Future<_i4.Module?>.value(),
+            returnValueForMissingStub: _i7.Future<_i4.Module?>.value(),
           )
-          as _i6.Future<_i3.Module?>);
+          as _i7.Future<_i4.Module?>);
 
   @override
-  _i6.Future<_i3.Module?> getModuleByCode(String? moduleCode) =>
+  _i7.Future<_i4.Module?> getModuleByCode(String? moduleCode) =>
       (super.noSuchMethod(
             Invocation.method(#getModuleByCode, [moduleCode]),
-            returnValue: _i6.Future<_i3.Module?>.value(),
-            returnValueForMissingStub: _i6.Future<_i3.Module?>.value(),
+            returnValue: _i7.Future<_i4.Module?>.value(),
+            returnValueForMissingStub: _i7.Future<_i4.Module?>.value(),
           )
-          as _i6.Future<_i3.Module?>);
+          as _i7.Future<_i4.Module?>);
 
   @override
-  _i6.Future<int> countExclusiveSitesForModule(int? moduleId) =>
+  _i7.Future<int> countExclusiveSitesForModule(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#countExclusiveSitesForModule, [moduleId]),
-            returnValue: _i6.Future<int>.value(0),
-            returnValueForMissingStub: _i6.Future<int>.value(0),
+            returnValue: _i7.Future<int>.value(0),
+            returnValueForMissingStub: _i7.Future<int>.value(0),
           )
-          as _i6.Future<int>);
+          as _i7.Future<int>);
 
   @override
-  _i6.Future<_i4.ModuleUninstallStats> getUninstallStats(int? moduleId) =>
+  _i7.Future<_i5.ModuleUninstallStats> getUninstallStats(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#getUninstallStats, [moduleId]),
-            returnValue: _i6.Future<_i4.ModuleUninstallStats>.value(
-              _FakeModuleUninstallStats_2(
+            returnValue: _i7.Future<_i5.ModuleUninstallStats>.value(
+              _FakeModuleUninstallStats_3(
                 this,
                 Invocation.method(#getUninstallStats, [moduleId]),
               ),
             ),
             returnValueForMissingStub:
-                _i6.Future<_i4.ModuleUninstallStats>.value(
-                  _FakeModuleUninstallStats_2(
+                _i7.Future<_i5.ModuleUninstallStats>.value(
+                  _FakeModuleUninstallStats_3(
                     this,
                     Invocation.method(#getUninstallStats, [moduleId]),
                   ),
                 ),
           )
-          as _i6.Future<_i4.ModuleUninstallStats>);
+          as _i7.Future<_i5.ModuleUninstallStats>);
 
   @override
-  _i6.Future<void> uninstallModule(int? moduleId) =>
+  _i7.Future<void> uninstallModule(int? moduleId) =>
       (super.noSuchMethod(
             Invocation.method(#uninstallModule, [moduleId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 }

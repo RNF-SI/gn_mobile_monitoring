@@ -193,6 +193,7 @@ class FormConfigParser {
       if (config.multiSelect != null) 'multi_select': config.multiSelect,
       if (config.api != null) 'api': config.api,
       if (config.application != null) 'application': config.application,
+      if (config.codeList != null) 'code_list': config.codeList,
       if (config.keyLabel != null) 'keyLabel': config.keyLabel,
       if (config.keyValue != null) 'keyValue': config.keyValue,
       if (config.multiple != null) 'multiple': config.multiple,
@@ -662,13 +663,15 @@ class FormConfigParser {
                 .contains('nomenclatures/nomenclature/')) {
           return 'NomenclatureSelector';
         }
-        // Datalist mono-utilisateur : aligné sur ObserverField (auto-rempli avec
-        // l'utilisateur connecté, en attendant le câblage de l'API users/menu).
-        // Le serveur de la refonte doublonne `multiple` et `multi_select`.
-        if (fieldConfig['type_util'] == 'user' &&
-            fieldConfig['multiple'] != true &&
-            fieldConfig['multi_select'] != true) {
-          return 'CurrentUserField';
+        // Datalist de personnes (`users/menu`) : choix dans la liste
+        // d'observateurs du module (#230), une personne ou plusieurs (ex.
+        // « Déterminateurs » des Pelotes de réjection). Le serveur de la
+        // refonte doublonne `multiple` et `multi_select`.
+        if (fieldConfig['type_util'] == 'user') {
+          return fieldConfig['multiple'] == true ||
+                  fieldConfig['multi_select'] == true
+              ? 'ObserverField'
+              : 'CurrentUserField';
         }
         // Sinon utiliser le widget datalist générique
         return 'DatalistField';
@@ -791,9 +794,9 @@ class FormConfigParser {
     ];
 
     // Liste des champs à exclure spécifiquement pour les groupes de sites
-    final sitesGroupSpecificFieldsToExclude = [
-      'id_inventor', // Le champ id_inventor n'existe pas dans la configuration des groupes de sites
-    ];
+    // `id_inventor` (« Observateur principal ») existe dans certaines
+    // configurations de groupes (POPAmphibien) : il est gardé (#230).
+    final sitesGroupSpecificFieldsToExclude = <String>[];
 
     // Récupérer display_form, display_properties et display_list de la configuration pour filtrer les champs
     // display_form a la priorité sur display_properties (comme dans la version web)
@@ -955,6 +958,8 @@ class FormConfigParser {
           if (fieldConfig['code_nomenclature_type'] != null)
             'code_nomenclature_type': fieldConfig['code_nomenclature_type'],
           if (fieldConfig['id_list'] != null) 'id_list': fieldConfig['id_list'],
+          // Liste d'observateurs par code UsersHub (#230)
+          if (fieldConfig['code_list'] != null) 'code_list': fieldConfig['code_list'],
           if (fieldConfig['type_util'] != null)
             'type_util': fieldConfig['type_util'],
           // Ajouter la propriété multiple pour les sélections multiples
@@ -1028,6 +1033,8 @@ class FormConfigParser {
               if (fieldConfig['code_nomenclature_type'] != null)
                 'code_nomenclature_type': fieldConfig['code_nomenclature_type'],
               if (fieldConfig['id_list'] != null) 'id_list': fieldConfig['id_list'],
+              // Liste d'observateurs par code UsersHub (#230)
+              if (fieldConfig['code_list'] != null) 'code_list': fieldConfig['code_list'],
               if (fieldConfig['type_util'] != null)
                 'type_util': fieldConfig['type_util'],
               if (fieldConfig['multiple'] != null) 'multiple': fieldConfig['multiple'],

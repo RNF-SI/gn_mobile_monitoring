@@ -2381,7 +2381,8 @@ mixin _$GenericFieldConfig {
 
 @JsonKey(name: 'attribut_label') String? get attributLabel; String? get definition; dynamic get hidden;// Booléen ou expression `({value}) => …` évaluée par le formulaire,
 // comme `hidden` (#206).
- dynamic get required; String? get typeWidget; String? get typeUtil; bool? get multiSelect; String? get api; String? get application; String? get keyLabel; String? get keyValue; bool? get multiple; dynamic get values; dynamic get value; dynamic get default_; String? get designStyle; String? get dataPath;@JsonKey(name: 'id_list') dynamic get idList;/// Configuration des règles de changement automatique
+ dynamic get required; String? get typeWidget; String? get typeUtil; bool? get multiSelect; String? get api; String? get application; String? get keyLabel; String? get keyValue; bool? get multiple; dynamic get values; dynamic get value; dynamic get default_; String? get designStyle; String? get dataPath;@JsonKey(name: 'id_list') dynamic get idList;/// Liste d'observateurs par code UsersHub (`users/menu_from_code`).
+@JsonKey(name: 'code_list') String? get codeList;/// Configuration des règles de changement automatique
 /// Format: {"rules": [{"when": "...", "set": {...}}, ...]}
  dynamic get change;
 /// Create a copy of GenericFieldConfig
@@ -2394,16 +2395,16 @@ $GenericFieldConfigCopyWith<GenericFieldConfig> get copyWith => _$GenericFieldCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GenericFieldConfig&&(identical(other.attributLabel, attributLabel) || other.attributLabel == attributLabel)&&(identical(other.definition, definition) || other.definition == definition)&&const DeepCollectionEquality().equals(other.hidden, hidden)&&const DeepCollectionEquality().equals(other.required, required)&&(identical(other.typeWidget, typeWidget) || other.typeWidget == typeWidget)&&(identical(other.typeUtil, typeUtil) || other.typeUtil == typeUtil)&&(identical(other.multiSelect, multiSelect) || other.multiSelect == multiSelect)&&(identical(other.api, api) || other.api == api)&&(identical(other.application, application) || other.application == application)&&(identical(other.keyLabel, keyLabel) || other.keyLabel == keyLabel)&&(identical(other.keyValue, keyValue) || other.keyValue == keyValue)&&(identical(other.multiple, multiple) || other.multiple == multiple)&&const DeepCollectionEquality().equals(other.values, values)&&const DeepCollectionEquality().equals(other.value, value)&&const DeepCollectionEquality().equals(other.default_, default_)&&(identical(other.designStyle, designStyle) || other.designStyle == designStyle)&&(identical(other.dataPath, dataPath) || other.dataPath == dataPath)&&const DeepCollectionEquality().equals(other.idList, idList)&&const DeepCollectionEquality().equals(other.change, change));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GenericFieldConfig&&(identical(other.attributLabel, attributLabel) || other.attributLabel == attributLabel)&&(identical(other.definition, definition) || other.definition == definition)&&const DeepCollectionEquality().equals(other.hidden, hidden)&&const DeepCollectionEquality().equals(other.required, required)&&(identical(other.typeWidget, typeWidget) || other.typeWidget == typeWidget)&&(identical(other.typeUtil, typeUtil) || other.typeUtil == typeUtil)&&(identical(other.multiSelect, multiSelect) || other.multiSelect == multiSelect)&&(identical(other.api, api) || other.api == api)&&(identical(other.application, application) || other.application == application)&&(identical(other.keyLabel, keyLabel) || other.keyLabel == keyLabel)&&(identical(other.keyValue, keyValue) || other.keyValue == keyValue)&&(identical(other.multiple, multiple) || other.multiple == multiple)&&const DeepCollectionEquality().equals(other.values, values)&&const DeepCollectionEquality().equals(other.value, value)&&const DeepCollectionEquality().equals(other.default_, default_)&&(identical(other.designStyle, designStyle) || other.designStyle == designStyle)&&(identical(other.dataPath, dataPath) || other.dataPath == dataPath)&&const DeepCollectionEquality().equals(other.idList, idList)&&(identical(other.codeList, codeList) || other.codeList == codeList)&&const DeepCollectionEquality().equals(other.change, change));
 }
 
 
 @override
-int get hashCode => Object.hashAll([runtimeType,attributLabel,definition,const DeepCollectionEquality().hash(hidden),const DeepCollectionEquality().hash(required),typeWidget,typeUtil,multiSelect,api,application,keyLabel,keyValue,multiple,const DeepCollectionEquality().hash(values),const DeepCollectionEquality().hash(value),const DeepCollectionEquality().hash(default_),designStyle,dataPath,const DeepCollectionEquality().hash(idList),const DeepCollectionEquality().hash(change)]);
+int get hashCode => Object.hashAll([runtimeType,attributLabel,definition,const DeepCollectionEquality().hash(hidden),const DeepCollectionEquality().hash(required),typeWidget,typeUtil,multiSelect,api,application,keyLabel,keyValue,multiple,const DeepCollectionEquality().hash(values),const DeepCollectionEquality().hash(value),const DeepCollectionEquality().hash(default_),designStyle,dataPath,const DeepCollectionEquality().hash(idList),codeList,const DeepCollectionEquality().hash(change)]);
 
 @override
 String toString() {
-  return 'GenericFieldConfig(attributLabel: $attributLabel, definition: $definition, hidden: $hidden, required: $required, typeWidget: $typeWidget, typeUtil: $typeUtil, multiSelect: $multiSelect, api: $api, application: $application, keyLabel: $keyLabel, keyValue: $keyValue, multiple: $multiple, values: $values, value: $value, default_: $default_, designStyle: $designStyle, dataPath: $dataPath, idList: $idList, change: $change)';
+  return 'GenericFieldConfig(attributLabel: $attributLabel, definition: $definition, hidden: $hidden, required: $required, typeWidget: $typeWidget, typeUtil: $typeUtil, multiSelect: $multiSelect, api: $api, application: $application, keyLabel: $keyLabel, keyValue: $keyValue, multiple: $multiple, values: $values, value: $value, default_: $default_, designStyle: $designStyle, dataPath: $dataPath, idList: $idList, codeList: $codeList, change: $change)';
 }
 
 
@@ -2414,7 +2415,7 @@ abstract mixin class $GenericFieldConfigCopyWith<$Res>  {
   factory $GenericFieldConfigCopyWith(GenericFieldConfig value, $Res Function(GenericFieldConfig) _then) = _$GenericFieldConfigCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'attribut_label') String? attributLabel, String? definition, dynamic hidden, dynamic required, String? typeWidget, String? typeUtil, bool? multiSelect, String? api, String? application, String? keyLabel, String? keyValue, bool? multiple, dynamic values, dynamic value, dynamic default_, String? designStyle, String? dataPath,@JsonKey(name: 'id_list') dynamic idList, dynamic change
+@JsonKey(name: 'attribut_label') String? attributLabel, String? definition, dynamic hidden, dynamic required, String? typeWidget, String? typeUtil, bool? multiSelect, String? api, String? application, String? keyLabel, String? keyValue, bool? multiple, dynamic values, dynamic value, dynamic default_, String? designStyle, String? dataPath,@JsonKey(name: 'id_list') dynamic idList,@JsonKey(name: 'code_list') String? codeList, dynamic change
 });
 
 
@@ -2431,7 +2432,7 @@ class _$GenericFieldConfigCopyWithImpl<$Res>
 
 /// Create a copy of GenericFieldConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? attributLabel = freezed,Object? definition = freezed,Object? hidden = freezed,Object? required = freezed,Object? typeWidget = freezed,Object? typeUtil = freezed,Object? multiSelect = freezed,Object? api = freezed,Object? application = freezed,Object? keyLabel = freezed,Object? keyValue = freezed,Object? multiple = freezed,Object? values = freezed,Object? value = freezed,Object? default_ = freezed,Object? designStyle = freezed,Object? dataPath = freezed,Object? idList = freezed,Object? change = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? attributLabel = freezed,Object? definition = freezed,Object? hidden = freezed,Object? required = freezed,Object? typeWidget = freezed,Object? typeUtil = freezed,Object? multiSelect = freezed,Object? api = freezed,Object? application = freezed,Object? keyLabel = freezed,Object? keyValue = freezed,Object? multiple = freezed,Object? values = freezed,Object? value = freezed,Object? default_ = freezed,Object? designStyle = freezed,Object? dataPath = freezed,Object? idList = freezed,Object? codeList = freezed,Object? change = freezed,}) {
   return _then(_self.copyWith(
 attributLabel: freezed == attributLabel ? _self.attributLabel : attributLabel // ignore: cast_nullable_to_non_nullable
 as String?,definition: freezed == definition ? _self.definition : definition // ignore: cast_nullable_to_non_nullable
@@ -2451,7 +2452,8 @@ as dynamic,default_: freezed == default_ ? _self.default_ : default_ // ignore: 
 as dynamic,designStyle: freezed == designStyle ? _self.designStyle : designStyle // ignore: cast_nullable_to_non_nullable
 as String?,dataPath: freezed == dataPath ? _self.dataPath : dataPath // ignore: cast_nullable_to_non_nullable
 as String?,idList: freezed == idList ? _self.idList : idList // ignore: cast_nullable_to_non_nullable
-as dynamic,change: freezed == change ? _self.change : change // ignore: cast_nullable_to_non_nullable
+as dynamic,codeList: freezed == codeList ? _self.codeList : codeList // ignore: cast_nullable_to_non_nullable
+as String?,change: freezed == change ? _self.change : change // ignore: cast_nullable_to_non_nullable
 as dynamic,
   ));
 }
@@ -2537,10 +2539,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'attribut_label')  String? attributLabel,  String? definition,  dynamic hidden,  dynamic required,  String? typeWidget,  String? typeUtil,  bool? multiSelect,  String? api,  String? application,  String? keyLabel,  String? keyValue,  bool? multiple,  dynamic values,  dynamic value,  dynamic default_,  String? designStyle,  String? dataPath, @JsonKey(name: 'id_list')  dynamic idList,  dynamic change)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'attribut_label')  String? attributLabel,  String? definition,  dynamic hidden,  dynamic required,  String? typeWidget,  String? typeUtil,  bool? multiSelect,  String? api,  String? application,  String? keyLabel,  String? keyValue,  bool? multiple,  dynamic values,  dynamic value,  dynamic default_,  String? designStyle,  String? dataPath, @JsonKey(name: 'id_list')  dynamic idList, @JsonKey(name: 'code_list')  String? codeList,  dynamic change)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GenericFieldConfig() when $default != null:
-return $default(_that.attributLabel,_that.definition,_that.hidden,_that.required,_that.typeWidget,_that.typeUtil,_that.multiSelect,_that.api,_that.application,_that.keyLabel,_that.keyValue,_that.multiple,_that.values,_that.value,_that.default_,_that.designStyle,_that.dataPath,_that.idList,_that.change);case _:
+return $default(_that.attributLabel,_that.definition,_that.hidden,_that.required,_that.typeWidget,_that.typeUtil,_that.multiSelect,_that.api,_that.application,_that.keyLabel,_that.keyValue,_that.multiple,_that.values,_that.value,_that.default_,_that.designStyle,_that.dataPath,_that.idList,_that.codeList,_that.change);case _:
   return orElse();
 
 }
@@ -2558,10 +2560,10 @@ return $default(_that.attributLabel,_that.definition,_that.hidden,_that.required
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'attribut_label')  String? attributLabel,  String? definition,  dynamic hidden,  dynamic required,  String? typeWidget,  String? typeUtil,  bool? multiSelect,  String? api,  String? application,  String? keyLabel,  String? keyValue,  bool? multiple,  dynamic values,  dynamic value,  dynamic default_,  String? designStyle,  String? dataPath, @JsonKey(name: 'id_list')  dynamic idList,  dynamic change)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'attribut_label')  String? attributLabel,  String? definition,  dynamic hidden,  dynamic required,  String? typeWidget,  String? typeUtil,  bool? multiSelect,  String? api,  String? application,  String? keyLabel,  String? keyValue,  bool? multiple,  dynamic values,  dynamic value,  dynamic default_,  String? designStyle,  String? dataPath, @JsonKey(name: 'id_list')  dynamic idList, @JsonKey(name: 'code_list')  String? codeList,  dynamic change)  $default,) {final _that = this;
 switch (_that) {
 case _GenericFieldConfig():
-return $default(_that.attributLabel,_that.definition,_that.hidden,_that.required,_that.typeWidget,_that.typeUtil,_that.multiSelect,_that.api,_that.application,_that.keyLabel,_that.keyValue,_that.multiple,_that.values,_that.value,_that.default_,_that.designStyle,_that.dataPath,_that.idList,_that.change);case _:
+return $default(_that.attributLabel,_that.definition,_that.hidden,_that.required,_that.typeWidget,_that.typeUtil,_that.multiSelect,_that.api,_that.application,_that.keyLabel,_that.keyValue,_that.multiple,_that.values,_that.value,_that.default_,_that.designStyle,_that.dataPath,_that.idList,_that.codeList,_that.change);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2578,10 +2580,10 @@ return $default(_that.attributLabel,_that.definition,_that.hidden,_that.required
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'attribut_label')  String? attributLabel,  String? definition,  dynamic hidden,  dynamic required,  String? typeWidget,  String? typeUtil,  bool? multiSelect,  String? api,  String? application,  String? keyLabel,  String? keyValue,  bool? multiple,  dynamic values,  dynamic value,  dynamic default_,  String? designStyle,  String? dataPath, @JsonKey(name: 'id_list')  dynamic idList,  dynamic change)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'attribut_label')  String? attributLabel,  String? definition,  dynamic hidden,  dynamic required,  String? typeWidget,  String? typeUtil,  bool? multiSelect,  String? api,  String? application,  String? keyLabel,  String? keyValue,  bool? multiple,  dynamic values,  dynamic value,  dynamic default_,  String? designStyle,  String? dataPath, @JsonKey(name: 'id_list')  dynamic idList, @JsonKey(name: 'code_list')  String? codeList,  dynamic change)?  $default,) {final _that = this;
 switch (_that) {
 case _GenericFieldConfig() when $default != null:
-return $default(_that.attributLabel,_that.definition,_that.hidden,_that.required,_that.typeWidget,_that.typeUtil,_that.multiSelect,_that.api,_that.application,_that.keyLabel,_that.keyValue,_that.multiple,_that.values,_that.value,_that.default_,_that.designStyle,_that.dataPath,_that.idList,_that.change);case _:
+return $default(_that.attributLabel,_that.definition,_that.hidden,_that.required,_that.typeWidget,_that.typeUtil,_that.multiSelect,_that.api,_that.application,_that.keyLabel,_that.keyValue,_that.multiple,_that.values,_that.value,_that.default_,_that.designStyle,_that.dataPath,_that.idList,_that.codeList,_that.change);case _:
   return null;
 
 }
@@ -2593,7 +2595,7 @@ return $default(_that.attributLabel,_that.definition,_that.hidden,_that.required
 
 
 class _GenericFieldConfig implements GenericFieldConfig {
-  const _GenericFieldConfig({@JsonKey(name: 'attribut_label') this.attributLabel, this.definition, this.hidden, this.required, this.typeWidget, this.typeUtil, this.multiSelect, this.api, this.application, this.keyLabel, this.keyValue, this.multiple, this.values, this.value, this.default_, this.designStyle, this.dataPath, @JsonKey(name: 'id_list') this.idList, this.change});
+  const _GenericFieldConfig({@JsonKey(name: 'attribut_label') this.attributLabel, this.definition, this.hidden, this.required, this.typeWidget, this.typeUtil, this.multiSelect, this.api, this.application, this.keyLabel, this.keyValue, this.multiple, this.values, this.value, this.default_, this.designStyle, this.dataPath, @JsonKey(name: 'id_list') this.idList, @JsonKey(name: 'code_list') this.codeList, this.change});
   
 
 @override@JsonKey(name: 'attribut_label') final  String? attributLabel;
@@ -2616,6 +2618,8 @@ class _GenericFieldConfig implements GenericFieldConfig {
 @override final  String? designStyle;
 @override final  String? dataPath;
 @override@JsonKey(name: 'id_list') final  dynamic idList;
+/// Liste d'observateurs par code UsersHub (`users/menu_from_code`).
+@override@JsonKey(name: 'code_list') final  String? codeList;
 /// Configuration des règles de changement automatique
 /// Format: {"rules": [{"when": "...", "set": {...}}, ...]}
 @override final  dynamic change;
@@ -2630,16 +2634,16 @@ _$GenericFieldConfigCopyWith<_GenericFieldConfig> get copyWith => __$GenericFiel
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GenericFieldConfig&&(identical(other.attributLabel, attributLabel) || other.attributLabel == attributLabel)&&(identical(other.definition, definition) || other.definition == definition)&&const DeepCollectionEquality().equals(other.hidden, hidden)&&const DeepCollectionEquality().equals(other.required, required)&&(identical(other.typeWidget, typeWidget) || other.typeWidget == typeWidget)&&(identical(other.typeUtil, typeUtil) || other.typeUtil == typeUtil)&&(identical(other.multiSelect, multiSelect) || other.multiSelect == multiSelect)&&(identical(other.api, api) || other.api == api)&&(identical(other.application, application) || other.application == application)&&(identical(other.keyLabel, keyLabel) || other.keyLabel == keyLabel)&&(identical(other.keyValue, keyValue) || other.keyValue == keyValue)&&(identical(other.multiple, multiple) || other.multiple == multiple)&&const DeepCollectionEquality().equals(other.values, values)&&const DeepCollectionEquality().equals(other.value, value)&&const DeepCollectionEquality().equals(other.default_, default_)&&(identical(other.designStyle, designStyle) || other.designStyle == designStyle)&&(identical(other.dataPath, dataPath) || other.dataPath == dataPath)&&const DeepCollectionEquality().equals(other.idList, idList)&&const DeepCollectionEquality().equals(other.change, change));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GenericFieldConfig&&(identical(other.attributLabel, attributLabel) || other.attributLabel == attributLabel)&&(identical(other.definition, definition) || other.definition == definition)&&const DeepCollectionEquality().equals(other.hidden, hidden)&&const DeepCollectionEquality().equals(other.required, required)&&(identical(other.typeWidget, typeWidget) || other.typeWidget == typeWidget)&&(identical(other.typeUtil, typeUtil) || other.typeUtil == typeUtil)&&(identical(other.multiSelect, multiSelect) || other.multiSelect == multiSelect)&&(identical(other.api, api) || other.api == api)&&(identical(other.application, application) || other.application == application)&&(identical(other.keyLabel, keyLabel) || other.keyLabel == keyLabel)&&(identical(other.keyValue, keyValue) || other.keyValue == keyValue)&&(identical(other.multiple, multiple) || other.multiple == multiple)&&const DeepCollectionEquality().equals(other.values, values)&&const DeepCollectionEquality().equals(other.value, value)&&const DeepCollectionEquality().equals(other.default_, default_)&&(identical(other.designStyle, designStyle) || other.designStyle == designStyle)&&(identical(other.dataPath, dataPath) || other.dataPath == dataPath)&&const DeepCollectionEquality().equals(other.idList, idList)&&(identical(other.codeList, codeList) || other.codeList == codeList)&&const DeepCollectionEquality().equals(other.change, change));
 }
 
 
 @override
-int get hashCode => Object.hashAll([runtimeType,attributLabel,definition,const DeepCollectionEquality().hash(hidden),const DeepCollectionEquality().hash(required),typeWidget,typeUtil,multiSelect,api,application,keyLabel,keyValue,multiple,const DeepCollectionEquality().hash(values),const DeepCollectionEquality().hash(value),const DeepCollectionEquality().hash(default_),designStyle,dataPath,const DeepCollectionEquality().hash(idList),const DeepCollectionEquality().hash(change)]);
+int get hashCode => Object.hashAll([runtimeType,attributLabel,definition,const DeepCollectionEquality().hash(hidden),const DeepCollectionEquality().hash(required),typeWidget,typeUtil,multiSelect,api,application,keyLabel,keyValue,multiple,const DeepCollectionEquality().hash(values),const DeepCollectionEquality().hash(value),const DeepCollectionEquality().hash(default_),designStyle,dataPath,const DeepCollectionEquality().hash(idList),codeList,const DeepCollectionEquality().hash(change)]);
 
 @override
 String toString() {
-  return 'GenericFieldConfig(attributLabel: $attributLabel, definition: $definition, hidden: $hidden, required: $required, typeWidget: $typeWidget, typeUtil: $typeUtil, multiSelect: $multiSelect, api: $api, application: $application, keyLabel: $keyLabel, keyValue: $keyValue, multiple: $multiple, values: $values, value: $value, default_: $default_, designStyle: $designStyle, dataPath: $dataPath, idList: $idList, change: $change)';
+  return 'GenericFieldConfig(attributLabel: $attributLabel, definition: $definition, hidden: $hidden, required: $required, typeWidget: $typeWidget, typeUtil: $typeUtil, multiSelect: $multiSelect, api: $api, application: $application, keyLabel: $keyLabel, keyValue: $keyValue, multiple: $multiple, values: $values, value: $value, default_: $default_, designStyle: $designStyle, dataPath: $dataPath, idList: $idList, codeList: $codeList, change: $change)';
 }
 
 
@@ -2650,7 +2654,7 @@ abstract mixin class _$GenericFieldConfigCopyWith<$Res> implements $GenericField
   factory _$GenericFieldConfigCopyWith(_GenericFieldConfig value, $Res Function(_GenericFieldConfig) _then) = __$GenericFieldConfigCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'attribut_label') String? attributLabel, String? definition, dynamic hidden, dynamic required, String? typeWidget, String? typeUtil, bool? multiSelect, String? api, String? application, String? keyLabel, String? keyValue, bool? multiple, dynamic values, dynamic value, dynamic default_, String? designStyle, String? dataPath,@JsonKey(name: 'id_list') dynamic idList, dynamic change
+@JsonKey(name: 'attribut_label') String? attributLabel, String? definition, dynamic hidden, dynamic required, String? typeWidget, String? typeUtil, bool? multiSelect, String? api, String? application, String? keyLabel, String? keyValue, bool? multiple, dynamic values, dynamic value, dynamic default_, String? designStyle, String? dataPath,@JsonKey(name: 'id_list') dynamic idList,@JsonKey(name: 'code_list') String? codeList, dynamic change
 });
 
 
@@ -2667,7 +2671,7 @@ class __$GenericFieldConfigCopyWithImpl<$Res>
 
 /// Create a copy of GenericFieldConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? attributLabel = freezed,Object? definition = freezed,Object? hidden = freezed,Object? required = freezed,Object? typeWidget = freezed,Object? typeUtil = freezed,Object? multiSelect = freezed,Object? api = freezed,Object? application = freezed,Object? keyLabel = freezed,Object? keyValue = freezed,Object? multiple = freezed,Object? values = freezed,Object? value = freezed,Object? default_ = freezed,Object? designStyle = freezed,Object? dataPath = freezed,Object? idList = freezed,Object? change = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? attributLabel = freezed,Object? definition = freezed,Object? hidden = freezed,Object? required = freezed,Object? typeWidget = freezed,Object? typeUtil = freezed,Object? multiSelect = freezed,Object? api = freezed,Object? application = freezed,Object? keyLabel = freezed,Object? keyValue = freezed,Object? multiple = freezed,Object? values = freezed,Object? value = freezed,Object? default_ = freezed,Object? designStyle = freezed,Object? dataPath = freezed,Object? idList = freezed,Object? codeList = freezed,Object? change = freezed,}) {
   return _then(_GenericFieldConfig(
 attributLabel: freezed == attributLabel ? _self.attributLabel : attributLabel // ignore: cast_nullable_to_non_nullable
 as String?,definition: freezed == definition ? _self.definition : definition // ignore: cast_nullable_to_non_nullable
@@ -2687,7 +2691,8 @@ as dynamic,default_: freezed == default_ ? _self.default_ : default_ // ignore: 
 as dynamic,designStyle: freezed == designStyle ? _self.designStyle : designStyle // ignore: cast_nullable_to_non_nullable
 as String?,dataPath: freezed == dataPath ? _self.dataPath : dataPath // ignore: cast_nullable_to_non_nullable
 as String?,idList: freezed == idList ? _self.idList : idList // ignore: cast_nullable_to_non_nullable
-as dynamic,change: freezed == change ? _self.change : change // ignore: cast_nullable_to_non_nullable
+as dynamic,codeList: freezed == codeList ? _self.codeList : codeList // ignore: cast_nullable_to_non_nullable
+as String?,change: freezed == change ? _self.change : change // ignore: cast_nullable_to_non_nullable
 as dynamic,
   ));
 }

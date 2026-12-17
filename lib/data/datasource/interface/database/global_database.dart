@@ -18,4 +18,11 @@ abstract class GlobalDatabase {
   
   /// Sauvegarde les paramètres de configuration globaux
   Future<SyncResult> saveConfiguration(Map<String, dynamic> configData);
+
+  /// Créations envoyées au serveur sans réponse reçue (#266), par clé
+  /// « type:uuid ». Gardées jusqu'à la réponse, pour vérifier à la reprise
+  /// si le serveur les a enregistrées.
+  Future<bool> isCreationInFlight(String key);
+  Future<void> markCreationInFlight(String key);
+  Future<void> clearCreationInFlight(String key);
 }

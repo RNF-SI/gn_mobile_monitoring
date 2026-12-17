@@ -139,8 +139,16 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
         }
       }
 
+      // Comme le champ « Jeu de données » du formulaire de visite web
+      // (`creatable_in_module` de la config générique) : seulement les jeux
+      // où l'utilisateur peut saisir des visites de ce module (#257, #255,
+      // #256). À défaut de réponse exploitable, tous les jeux du module.
+      final creatable = await _fetchCreatableDatasetIds(
+          dioInstance, moduleCode, headers);
       try {
-        if (moduleData['datasets'] is List) {
+        if (creatable != null) {
+          datasetIds.addAll(creatable);
+        } else if (moduleData['datasets'] is List) {
           addDatasetIds(moduleData['datasets']);
         } else {
           final objectResponse = await dioInstance.get(
@@ -369,6 +377,66 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
     }
   }
 
+  @override
+  Future<int?> findCreatedId(
+      String token, String moduleCode, String objectType, String uuid,
+      {int? parentVisitId}) async {
+    final type = MonitoringObjectType.values
+        .firstWhere((t) => t.legacyName == objectType);
+    final uuidField = {
+      MonitoringObjectType.site: 'uuid_base_site',
+      MonitoringObjectType.sitesGroup: 'uuid_sites_group',
+      MonitoringObjectType.visit: 'uuid_base_visit',
+      MonitoringObjectType.observation: 'uuid_observation',
+      MonitoringObjectType.observationDetail: 'uuid_observation_detail',
+    }[type]!;
+    final routes = await _modeResolver.resolve(dio, token, moduleCode);
+    final response = await dio.get(
+      '${routes.readBase}/$moduleCode/${type.currentName}',
+      queryParameters: {uuidField: uuid},
+      options: Options(
+        headers: {'Authorization': 'Bearer $token'},
+        validateStatus: (status) => status == 200 || status == 404,
+      ),
+    );
+    if (response.statusCode == 200 && response.data is Map) {
+      final items = (response.data['items'] as List?) ?? const [];
+      for (final item in items) {
+        if (item is Map && item[uuidField] == uuid) {
+          return (item[type.pk] as num?)?.toInt();
+        }
+      }
+      return null;
+    }
+    // Monitoring 1.3 : pas de liste des observations, on regarde celles de
+    // la visite.
+    if (type == MonitoringObjectType.observation && parentVisitId != null) {
+      final visit = await dio.get(
+        '/monitorings/object/$moduleCode/visit/$parentVisitId',
+        queryParameters: {'depth': 1},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      // Les observations de la visite n'y portent pas leur UUID : on lit
+      // chacune (peu nombreuses par visite).
+      final children =
+          (visit.data['children']?['observation'] as List?) ?? const [];
+      for (final child in children) {
+        if (child is! Map) continue;
+        final id = ((child['id'] ?? child['properties']?[type.pk]) as num?)
+            ?.toInt();
+        if (id == null) continue;
+        final observation = await dio.get(
+          '/monitorings/object/$moduleCode/observation/$id',
+          options: Options(headers: {'Authorization': 'Bearer $token'}),
+        );
+        if (observation.data['properties']?[uuidField] == uuid) return id;
+      }
+      return null;
+    }
+    throw Exception('Impossible de vérifier sur le serveur si '
+        '$objectType $uuid existe déjà (${response.statusCode})');
+  }
+
   /// Configuration d'un module : nouvelle API si le serveur l'expose (format
   /// `fields`, gn_module_monitoring#748), sinon route legacy `/config/<module>`.
   /// Le corps est ramené au format historique ([normalizeModuleConfig]).
@@ -463,8 +531,9 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
       }
 
       // Utiliser l'endpoint des types de sites pour vérifier si le serveur est
-      // accessible. Délais courts, connexion comprise (60 s par défaut).
-      const timeout = Duration(seconds: 5);
+      // accessible. Délais courts, connexion comprise (60 s par défaut) ; 15 s
+      // car 5 s ne suffisaient pas derrière un proxy d'entreprise.
+      const timeout = Duration(seconds: 15);
       final response = await createDio(
         connectTimeout: timeout,
         sendTimeout: timeout,
@@ -740,5 +809,36 @@ class GlobalApiImpl extends BaseApi implements GlobalApi {
   Future<Map<String, dynamic>> sendSiteGroup(
       String token, String moduleCode, SiteGroup siteGroup, {int? moduleId}) async {
     return _sitesApi.sendSiteGroup(token, moduleCode, siteGroup, moduleId: moduleId);
+  }
+
+  /// Jeux de données dans lesquels l'utilisateur peut créer des visites du
+  /// module : `POST /meta/datasets` avec `create = <module>.MONITORINGS_VISITES`,
+  /// la requête du formulaire web. Refus du serveur (401/403) : aucun jeu,
+  /// comme sur le web. `null` si le serveur ne répond pas exploitablement
+  /// (on retombe alors sur les jeux du module).
+  Future<List<int>?> _fetchCreatableDatasetIds(
+      Dio dio, String moduleCode, Map<String, dynamic>? headers) async {
+    try {
+      final response = await dio.post(
+        '/meta/datasets',
+        data: {'create': '$moduleCode.MONITORINGS_VISITES'},
+        options: Options(
+          headers: headers,
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        return const [];
+      }
+      if (response.statusCode != 200 || response.data is! List) return null;
+      return [
+        for (final d in response.data as List)
+          if (d is Map && d['id_dataset'] is int) d['id_dataset'] as int,
+      ];
+    } catch (e) {
+      AppLogger().w('Jeux de données ouverts à la saisie indisponibles pour '
+          '$moduleCode : $e', tag: 'sync');
+      return null;
+    }
   }
 }

@@ -103,4 +103,14 @@ abstract class GlobalApi {
   /// Envoie un groupe de sites au serveur (POST)
   /// Returns the created site group's server response if successful
   Future<Map<String, dynamic>> sendSiteGroup(String token, String moduleCode, SiteGroup siteGroup, {int? moduleId});
+
+  /// Identifiant serveur d'un objet créé depuis le téléphone, retrouvé par
+  /// son UUID ([objectType] : site, sites_group, visit, observation), ou
+  /// null s'il n'existe pas sur le serveur. Pour une observation,
+  /// [parentVisitId] (identifiant serveur de sa visite) sert de repli sur
+  /// les serveurs sans liste des observations. Lève une exception si le
+  /// serveur ne répond pas : dans le doute, ne pas recréer (#266).
+  Future<int?> findCreatedId(
+      String token, String moduleCode, String objectType, String uuid,
+      {int? parentVisitId});
 }

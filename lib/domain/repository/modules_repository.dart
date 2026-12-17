@@ -1,6 +1,7 @@
 import 'package:gn_mobile_monitoring/domain/model/dataset.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_uninstall_stats.dart';
 import 'package:gn_mobile_monitoring/domain/model/nomenclature.dart';
 
@@ -13,6 +14,10 @@ abstract class ModulesRepository {
 
   /// Fetches modules from the API and adds only new modules without clearing existing ones
   Future<void> incrementalSyncModulesFromApi(String token);
+
+  /// Droits de l'utilisateur connecté sur un module, reçus à la dernière
+  /// synchronisation des modules (#257).
+  Future<ModulePermissions> getModulePermissions(int moduleId);
 
   /// Télécharge toutes les données d'un module depuis le serveur.
   ///

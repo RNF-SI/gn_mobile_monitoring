@@ -347,6 +347,7 @@ class SitesApiImpl extends BaseApi implements SitesApi {
       final Map<String, dynamic> requestBody = {
         'type': 'Feature',
         'properties': {
+          if (site.uuidBaseSite != null) 'uuid_base_site': site.uuidBaseSite,
           'base_site_name': site.baseSiteName,
           'base_site_code': site.baseSiteCode,
           'base_site_description': site.baseSiteDescription,
@@ -733,12 +734,19 @@ class SitesApiImpl extends BaseApi implements SitesApi {
       final Map<String, dynamic> requestBody = {
         'type': 'Feature',
         'properties': {
+          if (siteGroup.uuidSitesGroup != null)
+            'uuid_sites_group': siteGroup.uuidSitesGroup,
           'sites_group_name': siteGroup.sitesGroupName,
           'sites_group_code': siteGroup.sitesGroupCode,
           'sites_group_description': siteGroup.sitesGroupDescription,
           'comments': siteGroup.comments,
           'altitude_min': siteGroup.altitudeMin,
           'altitude_max': siteGroup.altitudeMax,
+          // Comme le formulaire web (champ caché requis) : sans saisisseur,
+          // un utilisateur limité à « mes données » ne voit ni ne modifie
+          // ensuite sur le web le groupe qu'il a créé (#257).
+          if (siteGroup.idDigitiser != null)
+            'id_digitiser': siteGroup.idDigitiser,
         },
       };
 

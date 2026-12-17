@@ -112,6 +112,22 @@ Les autres fichiers de `scenarios_real/` ne passent que par `all` (ou
   groupe (#169) ; dépend d'un jeu de données de recette (`plaquesreptiles`)
   absent de la base Docker, donc ignoré sans
   `TEST_MODULE_CODES=plaquesreptiles,POPReptile`
+- `real_permissions` (#257) : l'app propose, profil par profil, les mêmes
+  créations et jeux de données que le web ; banc des comptes `perm_*`
+  (`.github/geonature-e2e/permissions/`), actif avec
+  `TEST_PERMISSION_PROFILES=perm_lecteur,perm_moi,…`
+- `real_observers` (#230) : perm_moi choisit perm_moi_seul dans le menu
+  « Observateurs par défaut », crée une visite où tous deux sont cochés
+  d'office, la téléverse ; sur le serveur, la visite a les deux
+  observateurs et perm_moi_seul (portée 1) peut la modifier. Actif avec
+  `TEST_PERMISSION_PROFILES` contenant `perm_moi_seul`, module POPAmphibien
+- `real_upload_interrupted` et `real_upload_interrupted_sites` (#263, #265,
+  #266, #267) : téléversement coupé à chaque étape (visites et
+  observations ; groupes et sites) par `integration_test/tools/flaky_proxy.py`,
+  puis reprise : rien de perdu, rien en double
+- `real_download_after_partial_upload` (#261) : site envoyé, visite coupée,
+  puis « Mettre à jour les données » : site affiché une fois, sans faux
+  conflit, et reprise complète
 
 `all_scenarios_test.dart` regroupe tous les scénarios dans un seul binaire,
 ce qui évite de recompiler l'app pour chaque fichier ; c'est lui que lancent

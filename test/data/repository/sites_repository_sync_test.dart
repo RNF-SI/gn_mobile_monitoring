@@ -42,6 +42,11 @@ void main() {
     mockSitesDatabase = MockSitesDatabase();
     mockModulesDatabase = MockModulesDatabase();
     mockVisitesDatabase = MockVisitesDatabase();
+    // Aucun site ni groupe créé sur le téléphone (#261, #262).
+    when(() => mockSitesDatabase.getLocallyCreatedSites())
+        .thenAnswer((_) async => []);
+    when(() => mockSitesDatabase.getLocallyCreatedSiteGroups())
+        .thenAnswer((_) async => []);
     
     repository = SitesRepositoryImpl(
       mockSitesApi,

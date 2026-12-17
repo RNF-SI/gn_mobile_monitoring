@@ -24,6 +24,9 @@ import 'package:gn_mobile_monitoring/data/db/migrations/027_add_is_local_to_site
 import 'package:gn_mobile_monitoring/data/db/migrations/028_add_server_site_group_id_to_sites_groups.dart';
 import 'package:gn_mobile_monitoring/data/db/migrations/029_fix_visit_meta_dates.dart';
 import 'package:gn_mobile_monitoring/data/db/migrations/030_nullable_dataset_objectif.dart';
+import 'package:gn_mobile_monitoring/data/db/migrations/031_module_permissions.dart';
+import 'package:gn_mobile_monitoring/data/db/migrations/032_observers.dart';
+import 'package:gn_mobile_monitoring/data/db/dao/observers_dao.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/app_metadata.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/bib_listes.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/bib_nomenclatures_types.dart';
@@ -49,6 +52,8 @@ import 'package:gn_mobile_monitoring/data/db/tables/t_observations.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/t_observations_complements.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/t_permissions.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/t_permissions_available.dart';
+import 'package:gn_mobile_monitoring/data/db/tables/t_module_permissions.dart';
+import 'package:gn_mobile_monitoring/data/db/tables/t_observers.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/t_sites_complements.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/t_sites_groups.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/t_taxrefs.dart';
@@ -95,6 +100,8 @@ part 'database.g.dart';
   TActions,
   TPermissionsAvailable,
   TPermissions,
+  TModulePermissions,
+  TObservers,
   CorSiteModuleTable,
   CorSitesGroupModuleTable,
   CorObjectModuleTable,
@@ -117,6 +124,7 @@ part 'database.g.dart';
   BibNomenclaturesTypesDao,
   TaxonDao,
   AppMetadataDao,
+  ObserversDao,
 ])
 class AppDatabase extends _$AppDatabase {
   // DAO qui peuvent être remplacés par des mocks pour les tests
@@ -174,7 +182,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 30;
+  int get schemaVersion => 32;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -209,6 +217,8 @@ class AppDatabase extends _$AppDatabase {
           await migration28(m, this);
           await migration29(m, this);
           await migration30(m, this);
+          await migration31(m, this);
+          await migration32(m, this);
         },
         onUpgrade: (Migrator m, int from, int to) async {
           final db = this; // Access the database instance
@@ -300,6 +310,12 @@ class AppDatabase extends _$AppDatabase {
                 break;
               case 30:
                 await migration30(m, db);
+                break;
+              case 31:
+                await migration31(m, db);
+                break;
+              case 32:
+                await migration32(m, db);
                 break;
               default:
                 throw Exception("Unexpected schema version: $i");

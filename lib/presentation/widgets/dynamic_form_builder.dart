@@ -1,3 +1,5 @@
+import 'package:gn_mobile_monitoring/domain/model/observer.dart';
+import 'package:gn_mobile_monitoring/presentation/widgets/observer_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
@@ -146,13 +148,18 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
     });
   }
 
-  /// Pré-remplit les champs `CurrentUserField` (datalist + type_util:user mono)
-  /// avec l'utilisateur connecté, sauf si une valeur a déjà été chargée
-  /// (cas d'une édition d'observation existante avec un déterminateur défini).
+  /// Champs « personne » remplis d'office avec l'utilisateur connecté : les
+  /// observateurs (quel que soit leur widget) et l'observateur principal,
+  /// comme le web pour `id_inventor`. Déterminateur, descripteur, opérateur…
+  /// restent vides, à choisir (le web ne les pré-remplit pas non plus).
+  static const _prefilledUserFields = {'observers', 'id_inventor'};
+
+  /// Pré-remplit ces champs avec l'utilisateur connecté, sauf si une valeur
+  /// a déjà été chargée (modification) ou reprise d'une saisie enchaînée
+  /// (`keep`).
   Future<void> _initializeCurrentUserFields() async {
-    final userFields = _unifiedSchema.entries
-        .where((e) => e.value['widget_type'] == 'CurrentUserField')
-        .map((e) => e.key)
+    final userFields = _unifiedSchema.keys
+        .where((name) => _prefilledUserFields.contains(name))
         .toList();
     if (userFields.isEmpty) return;
 
@@ -160,18 +167,52 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
         .read(getUserIdFromLocalStorageUseCaseProvider)
         .execute();
     if (userId <= 0) return;
+    final defaults = await _defaultObserversFor(userFields);
     if (!mounted) return;
 
     var changed = false;
+    // Utilisateur connecté choisi d'office ; il peut se retirer (#230). Les
+    // observateurs y ajoutent les observateurs par défaut du menu.
     for (final fieldName in userFields) {
-      final current = _formValues[fieldName];
-      if (current == null || current == 0) {
-        _formValues[fieldName] = userId;
-        _baselineValues[fieldName] = userId;
-        changed = true;
-      }
+      if (_userIds(_formValues[fieldName]).isNotEmpty) continue;
+      final config = _unifiedSchema[fieldName]!;
+      final multiple = config['widget_type'] != 'CurrentUserField' &&
+          (fieldName == 'observers' || _isMultipleUserField(config));
+      List<int> ids() => [
+            userId,
+            if (fieldName == 'observers')
+              for (final id in defaults)
+                if (id != userId) id,
+          ];
+      _formValues[fieldName] = multiple ? ids() : userId;
+      _baselineValues[fieldName] = multiple ? ids() : userId;
+      changed = true;
     }
     if (changed) setState(() {});
+  }
+
+  /// Observateurs par défaut (menu « Observateurs par défaut ») que la
+  /// liste du champ `observers` propose : une personne absente de la liste
+  /// du protocole n'est pas ajoutée. Liste pas encore téléchargée : tous.
+  Future<List<int>> _defaultObserversFor(List<String> userFields) async {
+    if (!userFields.contains('observers')) return const [];
+    try {
+      final defaults =
+          await ref.read(getDefaultObserversUseCaseProvider).execute();
+      if (defaults.isEmpty) return const [];
+      final path = ObserverLists.pathFor(
+        {..._unifiedSchema['observers']!, 'type_util': 'user'},
+        idListObserver: widget.customConfig?.idListObserver,
+      );
+      if (path == null) return defaults;
+      final list =
+          await ref.read(getObserverListUseCaseProvider).execute(path);
+      if (list.isEmpty) return defaults;
+      final allowed = {for (final o in list) o.idRole};
+      return [for (final id in defaults) if (allowed.contains(id)) id];
+    } catch (_) {
+      return const [];
+    }
   }
 
   @override
@@ -1168,7 +1209,7 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
 
     // Vérifier si c'est le champ des observateurs par son nom
     if (fieldName == 'observers') {
-      return _buildObserverField(fieldName, label, isRequired,
+      return _buildObserverField(fieldName, label, isRequired, fieldConfig,
           description: description);
     }
 
@@ -1204,11 +1245,11 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
             fieldName, label, isRequired, fieldConfig,
             description: description);
       case 'ObserverField':
-        return _buildObserverField(fieldName, label, isRequired,
+        return _buildObserverField(fieldName, label, isRequired, fieldConfig,
             description: description);
       case 'CurrentUserField':
-        return _buildCurrentUserField(fieldName, label, isRequired,
-            description: description);
+        return _buildObserverField(fieldName, label, isRequired, fieldConfig,
+            description: description, forceSingle: true);
       case 'NomenclatureSelector':
         return _buildNomenclatureField(
             fieldName, label, isRequired, fieldConfig,
@@ -2129,187 +2170,72 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
     );
   }
 
-  /// Encadré commun aux champs auto-remplis avec l'utilisateur connecté
-  /// (observers et determiner). Affiche le label, l'éventuelle description,
-  /// un bloc enfant optionnel (par ex. les chips d'observateurs supplémentaires),
-  /// puis un container en lecture seule avec un message explicatif.
-  Widget _buildAutoFilledUserField({
-    required String label,
-    required bool required,
-    required String autoMessage,
-    String? description,
-    Widget? extraContent,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 13.0),
-      child: Column(
+  /// Le champ prend-il plusieurs personnes ? (`observers` des visites)
+  static bool _isMultipleUserField(Map<String, dynamic> fieldConfig) =>
+      fieldConfig['multi_select'] == true || fieldConfig['multiple'] == true;
+
+  /// Personnes choisies, quelle que soit la forme de la valeur (liste
+  /// d'identifiants, identifiant seul, chaînes).
+  static List<int> _userIds(dynamic value) {
+    int? asInt(dynamic v) =>
+        v is int ? v : (v is num ? v.toInt() : int.tryParse('${v ?? ''}'));
+    if (value is List) return [for (final v in value) ?asInt(v)];
+    final id = asInt(value);
+    return id == null || id == 0 ? <int>[] : <int>[id];
+  }
+
+  /// Champs « personne » : observateurs d'une visite (plusieurs), observateur
+  /// principal d'un site ou d'une aire, déterminateur (une seule), choisis
+  /// dans la liste d'observateurs du module (#230).
+  Widget _buildObserverField(String fieldName, String label, bool required,
+      Map<String, dynamic> fieldConfig,
+      {String? description, bool forceSingle = false}) {
+    final multiple = !forceSingle &&
+        (fieldName == 'observers' || _isMultipleUserField(fieldConfig));
+    final selected = _userIds(_formValues[fieldName]);
+    _formValues[fieldName] =
+        multiple ? selected : (selected.isEmpty ? null : selected.first);
+    // FormField : un champ requis vidé bloque l'enregistrement comme les
+    // autres champs (l'ancien champ, en lecture seule, ne pouvait pas l'être).
+    return FormField<List<int>>(
+      key: ValueKey('observer-formfield-$fieldName'),
+      validator: (_) =>
+          required && _userIds(_formValues[fieldName]).isEmpty
+              ? 'Choisissez au moins une personne'
+              : null,
+      builder: (state) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            required ? '$label *' : label,
-            style: const TextStyle(fontWeight: FontWeight.w500),
+          ObserverPicker(
+            key: ValueKey('observer-field-$fieldName'),
+            label: label,
+            required: required,
+            description: description,
+            listPath: ObserverLists.pathFor(
+              {...fieldConfig, 'type_util': 'user'},
+              idListObserver: widget.customConfig?.idListObserver,
+            ),
+            multiple: multiple,
+            selected: selected,
+            onChanged: (ids) {
+              setState(() {
+                _formValues[fieldName] =
+                    multiple ? ids : (ids.isEmpty ? null : ids.first);
+              });
+              if (state.hasError) state.validate();
+            },
           ),
-          if (description != null)
+          if (state.hasError)
             Padding(
-              padding: const EdgeInsets.only(bottom: 4.0),
+              padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                description,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontStyle: FontStyle.italic,
-                  color: Colors.grey,
-                ),
+                state.errorText!,
+                style: TextStyle(
+                    fontSize: 12, color: Theme.of(context).colorScheme.error),
               ),
             ),
-          const SizedBox(height: 4),
-          if (extraContent != null) ...[
-            extraContent,
-            const SizedBox(height: 4),
-          ],
-          Container(
-            padding: const EdgeInsets.all(12.0),
-            decoration: BoxDecoration(
-              color: Theme.of(context)
-                  .colorScheme
-                  .surfaceContainerHighest
-                  .withOpacity(0.3),
-              borderRadius: BorderRadius.circular(4.0),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.5),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.person,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    autoMessage,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
-    );
-  }
-
-  /// Champ datalist mono-utilisateur (par ex. `determiner` dans Pièges IA).
-  /// Tant que l'API `users/menu` n'est pas câblée, on aligne le comportement
-  /// sur ObserverField : auto-remplissage avec l'utilisateur connecté et
-  /// affichage en lecture seule.
-  Widget _buildCurrentUserField(String fieldName, String label, bool required,
-      {String? description}) {
-    return _buildAutoFilledUserField(
-      label: label,
-      required: required,
-      description: description,
-      autoMessage: 'Vous êtes automatiquement assigné comme $label',
-    );
-  }
-
-  // Pour les champs de type "observers"
-  Widget _buildObserverField(String fieldName, String label, bool required,
-      {String? description}) {
-    // Gérer le cas où la valeur initiale est un entier (pour id_inventor par exemple)
-    // et la convertir en liste si nécessaire
-    if (_formValues[fieldName] != null && _formValues[fieldName] is! List) {
-      final value = _formValues[fieldName];
-      if (value is int) {
-        _formValues[fieldName] = <int>[value];
-      } else if (value is String) {
-        final intValue = int.tryParse(value);
-        if (intValue != null) {
-          _formValues[fieldName] = <int>[intValue];
-        } else {
-          _formValues[fieldName] = <int>[];
-        }
-      } else if (value is num) {
-        _formValues[fieldName] = <int>[value.toInt()];
-      } else {
-        _formValues[fieldName] = <int>[];
-      }
-    }
-
-    // Initialiser la valeur si elle n'existe pas
-    if (_formValues[fieldName] == null) {
-      _formValues[fieldName] = <int>[];
-    }
-
-    // S'assurer que tous les éléments de la liste sont des entiers
-    if (_formValues[fieldName] is List) {
-      final List originalList = _formValues[fieldName] as List;
-      final List<int> safeList = [];
-
-      for (final item in originalList) {
-        if (item is int) {
-          safeList.add(item);
-        } else if (item is String) {
-          // Tenter de convertir les chaînes en entiers
-          final intValue = int.tryParse(item);
-          if (intValue != null) {
-            safeList.add(intValue);
-          }
-        } else if (item is num) {
-          // Convertir les nombres en entiers
-          safeList.add(item.toInt());
-        }
-      }
-
-      _formValues[fieldName] = safeList;
-    }
-
-    // Déterminer si on doit afficher les chips ou seulement le message
-    // En mode création, on n'affiche pas les chips car l'utilisateur sera ajouté automatiquement
-    // On affiche les chips uniquement si la liste contient plusieurs observateurs
-    // (ce qui indique qu'on est en mode édition avec des observateurs supplémentaires)
-    final List<int> observersList = _formValues[fieldName] is List 
-        ? List<int>.from(_formValues[fieldName] as List) 
-        : <int>[];
-    
-    // Ne pas afficher les chips si la liste ne contient qu'un seul observateur
-    // (probablement l'utilisateur courant qui sera ajouté automatiquement)
-    // Afficher les chips uniquement si la liste contient plusieurs observateurs
-    final bool shouldShowChips = observersList.length > 1;
-
-    final Widget? chips = shouldShowChips
-        ? Wrap(
-            spacing: 8.0,
-            runSpacing: 4.0,
-            children: observersList.map<Widget>((observer) {
-              return Chip(
-                label: Text('Observateur #$observer'),
-                backgroundColor:
-                    Theme.of(context).colorScheme.primaryContainer,
-                labelStyle: TextStyle(
-                    color: Theme.of(context).colorScheme.onPrimaryContainer),
-                deleteIcon: Icon(Icons.close,
-                    size: 18,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer),
-                onDeleted: () {
-                  setState(() {
-                    (_formValues[fieldName] as List).remove(observer);
-                  });
-                },
-              );
-            }).toList(),
-          )
-        : null;
-
-    return _buildAutoFilledUserField(
-      label: label,
-      required: required,
-      description: description,
-      autoMessage: 'Vous êtes automatiquement ajouté comme observateur',
-      extraContent: chips,
     );
   }
 
@@ -2675,7 +2601,12 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
 
               if (datasets.isEmpty) {
                 return Text(
-                  'Aucun dataset disponible pour ce module',
+                  // Liste filtrée comme sur le web : jeux où l'utilisateur
+                  // peut saisir des visites de ce module (#257).
+                  'Aucun jeu de données ne vous est ouvert en saisie pour ce '
+                  'protocole. Demandez à l\'administrateur GeoNature les '
+                  'droits de saisie sur un jeu de données du module, puis '
+                  'synchronisez.',
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 );
               }
@@ -2686,9 +2617,16 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
                   ? initialValue
                   : null;
 
+              // Jeu déjà choisi (visite en cours de modification) qui ne
+              // vous est plus ouvert en saisie (#257) : on le signale au lieu
+              // d'en changer sans prévenir.
+              final lostDataset =
+                  initialValue != null && validInitialValue == null;
+
               // Si nous avons une seule valeur et aucune valeur initiale valide,
               // sélectionner automatiquement cette valeur
-              if (datasets.length == 1 && validInitialValue == null) {
+              if (datasets.length == 1 && validInitialValue == null &&
+                  !lostDataset) {
                 // Mettre à jour après la construction du widget pour éviter des erreurs
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (mounted) {
@@ -2701,8 +2639,13 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
               }
 
               return DropdownButtonFormField<int>(
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  helperText: lostDataset
+                      ? 'Le jeu de données choisi ne vous est plus ouvert en '
+                          'saisie : choisissez-en un autre.'
+                      : null,
+                  helperMaxLines: 3,
                 ),
                 // Les noms de JDD sont souvent longs : sans isExpanded, ils
                 // débordent sur les téléphones étroits.
