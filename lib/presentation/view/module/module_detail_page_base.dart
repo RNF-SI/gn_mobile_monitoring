@@ -28,6 +28,7 @@ import 'package:gn_mobile_monitoring/presentation/view/site/site_form_page.dart'
 import 'package:gn_mobile_monitoring/presentation/view/site_group_detail_page.dart';
 import 'package:gn_mobile_monitoring/presentation/widgets/breadcrumb_navigation.dart';
 import 'package:gn_mobile_monitoring/presentation/widgets/list_toolbar_widget.dart';
+import 'package:gn_mobile_monitoring/presentation/widgets/distance_badge_widget.dart';
 import 'package:latlong2/latlong.dart';
 
 /// Widget personnalisé pour le breadcrumb avec description du module dans les détails
@@ -1570,9 +1571,8 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
                     ),
                   ),
                 ),
-                // Afficher la distance à droite
-                if (_userPosition != null && group.geom != null)
-                  _buildGroupDistanceBadge(group),
+                // Distance à droite, « Calcul… » ou « Position inconnue »
+                _buildGroupDistanceBadge(group),
               ],
             ),
             initiallyExpanded: isExpanded,
@@ -2284,103 +2284,17 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     }
   }
 
-  /// Formate la distance pour l'affichage
-  String _formatDistance(double distanceInMeters) {
-    if (distanceInMeters < 1000) {
-      return '${distanceInMeters.toStringAsFixed(0)} m';
-    } else {
-      return '${(distanceInMeters / 1000).toStringAsFixed(2)} km';
-    }
-  }
-
-  /// Construit le badge de distance pour le header
+  /// Badge de distance d'une aire (#260) :
+  /// - aire située (géométrie propre ou déduite de ses sites) : la distance,
+  ///   ou « Calcul… » tant que la position GPS n'est pas connue ;
+  /// - aire sans géométrie : « Calcul… » tant que les géométries se
+  ///   chargent, puis « Position inconnue » ;
+  /// - géométrie illisible : « Position inconnue ».
   Widget _buildGroupDistanceBadge(SiteGroup group) {
-    if (group.geom == null) {
-      return const SizedBox.shrink();
-    }
-    if (_userPosition == null) {
-      return _buildPendingDistanceBadge();
-    }
-
-    final distance = _calculateGroupDistance(group);
-    if (distance == null) {
-      return const SizedBox.shrink();
-    }
-
-    // Couleur verte si la distance est 0m (utilisateur à l'intérieur), bleue sinon
-    final isInside = distance == 0.0;
-    final badgeColor = isInside ? Colors.green : Colors.blue;
-
-    return Container(
-      margin: const EdgeInsets.only(left: 8.0),
-      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-      decoration: BoxDecoration(
-        color: badgeColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: badgeColor.withValues(alpha: 0.3),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.location_on,
-            color: badgeColor,
-            size: 16,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            _formatDistance(distance),
-            style: TextStyle(
-              fontSize: 12,
-              color: badgeColor,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Badge affiché pendant l'attente du GPS : CircularProgressIndicator
-  /// + texte "Calcul…" pour signaler que la distance est en cours et non
-  /// définitivement absente.
-  Widget _buildPendingDistanceBadge() {
-    return Container(
-      margin: const EdgeInsets.only(left: 8.0),
-      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-      decoration: BoxDecoration(
-        color: Colors.grey.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.grey.withValues(alpha: 0.3),
-          width: 1,
-        ),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 12,
-            height: 12,
-            child: CircularProgressIndicator(
-              strokeWidth: 1.5,
-              color: Colors.grey,
-            ),
-          ),
-          SizedBox(width: 6),
-          Text(
-            'Calcul…',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ],
-      ),
+    final hasGeom = group.geom != null && group.geom!.isNotEmpty;
+    return DistanceBadgeWidget(
+      distanceInMeters: _calculateGroupDistance(group),
+      locating: hasGeom ? _userPosition == null : _cachedGroups == null,
     );
   }
 

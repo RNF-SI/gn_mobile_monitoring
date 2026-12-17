@@ -59,6 +59,7 @@ L'app gère désormais la création et l'édition de géométries de site direct
 - ✅ Aire sans contour propre située d'après ses sites du protocole, tous types de géométrie compris (transects POPReptile, issue #259)
 - ✅ Marker bleu `Icons.my_location` superposé sur le picker et les mini-cartes pour situer l'utilisateur
 - ✅ Indicateur « Calcul… » avec spinner pendant l'acquisition GPS (au lieu d'un badge qui disparaît)
+- ✅ Liste des aires : badge « Calcul… » tant que la position GPS ou les géométries se chargent, puis la distance, ou « Position inconnue » pour une aire sans contour ni site du protocole (issue #260)
 
 ### Synchronisation plus robuste
 - ✅ Remapping à la volée des `id_sites_group` lors du push d'un site pour éviter les conflits serveur
