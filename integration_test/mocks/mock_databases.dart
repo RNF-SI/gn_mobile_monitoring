@@ -52,6 +52,16 @@ class MockGlobalDatabase implements GlobalDatabase {
         itemsUpdated: 0,
         itemsSkipped: 0,
       );
+
+  // Créations en cours d'envoi (#266)
+  final Set<String> _inFlight = {};
+  @override
+  Future<bool> isCreationInFlight(String key) async => _inFlight.contains(key);
+  @override
+  Future<void> markCreationInFlight(String key) async => _inFlight.add(key);
+  @override
+  Future<void> clearCreationInFlight(String key) async =>
+      _inFlight.remove(key);
 }
 
 // ============================================================================
@@ -215,6 +225,41 @@ class MockSitesDatabase implements SitesDatabase {
   void seedGroups(List<SiteGroup> groups) {
     _groups.clear();
     _groups.addAll(groups);
+  }
+
+  // Rapprochement des objets créés sur le téléphone (#261, #262)
+  @override
+  Future<List<BaseSite>> getLocallyCreatedSites() async =>
+      _sites.where((s) => s.isLocal == true).toList();
+  @override
+  Future<List<SiteGroup>> getLocallyCreatedSiteGroups() async =>
+      _groups.where((g) => g.isLocal == true).toList();
+  @override
+  Future<int> maxSiteId() async => _sites.fold<int>(
+      0, (m, s) => s.idBaseSite > m ? s.idBaseSite : m);
+  @override
+  Future<int> maxSiteGroupId() async => _groups.fold<int>(
+      0, (m, g) => g.idSitesGroup > m ? g.idSitesGroup : m);
+  @override
+  Future<void> moveSiteId(int from, int to) async {
+    final i = _sites.indexWhere((s) => s.idBaseSite == from);
+    if (i < 0) return;
+    if (_sites.any((s) => s.idBaseSite == to)) {
+      _sites.removeAt(i);
+    } else {
+      _sites[i] = _sites[i].copyWith(idBaseSite: to);
+    }
+  }
+
+  @override
+  Future<void> moveSiteGroupId(int from, int to) async {
+    final i = _groups.indexWhere((g) => g.idSitesGroup == from);
+    if (i < 0) return;
+    if (_groups.any((g) => g.idSitesGroup == to)) {
+      _groups.removeAt(i);
+    } else {
+      _groups[i] = _groups[i].copyWith(idSitesGroup: to);
+    }
   }
 
   @override
