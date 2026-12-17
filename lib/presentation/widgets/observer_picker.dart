@@ -92,7 +92,7 @@ class _ObserverPickerState extends ConsumerState<ObserverPicker> {
   Future<void> _openDialog() async {
     final result = await showDialog<List<int>>(
       context: context,
-      builder: (_) => _ObserverDialog(
+      builder: (_) => ObserverDialog(
         title: widget.label,
         choices: _choices,
         selected: widget.selected,
@@ -160,24 +160,31 @@ class _ObserverPickerState extends ConsumerState<ObserverPicker> {
   }
 }
 
-class _ObserverDialog extends StatefulWidget {
+/// Choix d'une ou plusieurs personnes dans une liste, avec recherche
+/// au-delà de 8 personnes. Renvoie les identifiants choisis, ou `null`.
+class ObserverDialog extends StatefulWidget {
   final String title;
   final List<Observer> choices;
   final List<int> selected;
   final bool multiple;
 
-  const _ObserverDialog({
+  /// Explication affichée au-dessus de la liste.
+  final String? message;
+
+  const ObserverDialog({
+    super.key,
     required this.title,
     required this.choices,
     required this.selected,
     required this.multiple,
+    this.message,
   });
 
   @override
-  State<_ObserverDialog> createState() => _ObserverDialogState();
+  State<ObserverDialog> createState() => ObserverDialogState();
 }
 
-class _ObserverDialogState extends State<_ObserverDialog> {
+class ObserverDialogState extends State<ObserverDialog> {
   late final List<int> _selected = [...widget.selected];
   String _filter = '';
 
@@ -195,6 +202,11 @@ class _ObserverDialogState extends State<_ObserverDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (widget.message != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: Text(widget.message!),
+              ),
             if (widget.choices.length > 8)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),

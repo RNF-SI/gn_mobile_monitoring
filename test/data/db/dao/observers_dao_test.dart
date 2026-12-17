@@ -43,4 +43,14 @@ void main() {
         'users/menu/2', const [Observer(idRole: 4, name: 'B')]);
     expect(await db.observersDao.getNames([3, 4, 99]), {3: 'A', 4: 'B'});
   });
+
+  test('toutes les personnes, une fois chacune, par nom (observateurs par '
+      'défaut)', () async {
+    await db.observersDao.replaceList('users/menu/1',
+        const [Observer(idRole: 4, name: 'B'), Observer(idRole: 3, name: 'A')]);
+    await db.observersDao.replaceList(
+        'users/menu/2', const [Observer(idRole: 4, name: 'B')]);
+    expect(await db.observersDao.getAll(),
+        const [Observer(idRole: 3, name: 'A'), Observer(idRole: 4, name: 'B')]);
+  });
 }

@@ -10,4 +10,12 @@ abstract class ObserversRepository {
 
   /// Noms connus des personnes [ids] (affichage).
   Future<Map<int, String>> getNames(Iterable<int> ids);
+
+  /// Toutes les personnes des listes téléchargées, une fois chacune.
+  Future<List<Observer>> getAll();
+
+  /// Personnes cochées d'office, avec l'utilisateur connecté, dans les
+  /// observateurs d'une nouvelle saisie (réglage de l'appareil).
+  Future<List<int>> getDefaultObservers();
+  Future<void> setDefaultObservers(List<int> ids);
 }

@@ -34,6 +34,18 @@ class ObserversDao extends DatabaseAccessor<AppDatabase>
     return [for (final r in rows) Observer(idRole: r.idRole, name: r.name)];
   }
 
+  /// Toutes les personnes des listes téléchargées, une fois chacune, par nom.
+  Future<List<Observer>> getAll() async {
+    final rows = await (select(tObservers)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .get();
+    final seen = <int>{};
+    return [
+      for (final r in rows)
+        if (seen.add(r.idRole)) Observer(idRole: r.idRole, name: r.name),
+    ];
+  }
+
   /// Noms connus des personnes [ids], toutes listes confondues.
   Future<Map<int, String>> getNames(Iterable<int> ids) async {
     final wanted = ids.toSet();

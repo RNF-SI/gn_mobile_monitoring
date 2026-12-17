@@ -2,6 +2,12 @@ import 'package:gn_mobile_monitoring/domain/usecase/get_observer_list_use_case.d
 import 'package:gn_mobile_monitoring/domain/usecase/get_observer_list_use_case_impl.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_observer_names_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_observer_names_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_default_observers_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_default_observers_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_known_observers_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_known_observers_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/set_default_observers_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/set_default_observers_use_case_impl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/data/data_module.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/check_app_update_use_case.dart';
@@ -306,6 +312,18 @@ final getObserverListUseCaseProvider = Provider<GetObserverListUseCase>(
 final getObserverNamesUseCaseProvider = Provider<GetObserverNamesUseCase>(
     (ref) =>
         GetObserverNamesUseCaseImpl(ref.watch(observersRepositoryProvider)));
+
+final getKnownObserversUseCaseProvider = Provider<GetKnownObserversUseCase>(
+    (ref) =>
+        GetKnownObserversUseCaseImpl(ref.watch(observersRepositoryProvider)));
+
+final getDefaultObserversUseCaseProvider =
+    Provider<GetDefaultObserversUseCase>((ref) =>
+        GetDefaultObserversUseCaseImpl(ref.watch(observersRepositoryProvider)));
+
+final setDefaultObserversUseCaseProvider =
+    Provider<SetDefaultObserversUseCase>((ref) =>
+        SetDefaultObserversUseCaseImpl(ref.watch(observersRepositoryProvider)));
 
 final getModulePermissionsUseCaseProvider =
     Provider<GetModulePermissionsUseCase>((ref) =>

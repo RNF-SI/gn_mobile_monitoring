@@ -10,8 +10,9 @@ import 'helpers/real_test_helpers.dart';
 
 /// Plusieurs observateurs sur une visite (#230), et leurs droits (#257).
 ///
-/// perm_moi saisit sur le mobile une visite dont perm_moi_seul est aussi
-/// observateur, puis l'envoie. Sur le serveur :
+/// perm_moi choisit perm_moi_seul dans le menu « Observateurs par défaut »,
+/// saisit une visite où tous deux sont cochés d'office, puis l'envoie. Sur
+/// le serveur :
 /// - la visite a bien les deux observateurs ;
 /// - perm_moi_seul, qui ne peut modifier que « ses » visites (portée 1 :
 ///   saisisseur ou observateur), la voit et peut la modifier, comme sur le
@@ -58,6 +59,21 @@ void main() {
     // ----- Saisie sur le mobile -----
     await RealTestHelpers.loginAndReachHome(tester, app, config);
     await RealTestHelpers.downloadAndOpenModule(tester, module);
+
+    // Observateurs par défaut : la liste du module est maintenant téléchargée.
+    await RealTestHelpers.navigateBackToHome(tester);
+    await tester.tap(find.byIcon(Icons.menu));
+    await RealTestHelpers.pumpFor(tester, const Duration(seconds: 2));
+    await tester.tap(find.byKey(const Key('menu-default_observers')));
+    await RealTestHelpers.pumpFor(tester, const Duration(seconds: 2));
+    final option = find.byKey(Key('observer-option-$idSecond'));
+    expect(option, findsOneWidget,
+        reason: 'perm_moi_seul doit être proposé (liste d\'observateurs)');
+    await tester.tap(option);
+    await tester.tap(find.byKey(const Key('observer-dialog-ok')));
+    await RealTestHelpers.pumpFor(tester, const Duration(seconds: 2));
+    await RealTestHelpers.downloadAndOpenModule(tester, module);
+
     await RealTestHelpers.openListItemByName(tester, 'Groupe perm perm_moi');
     await RealTestHelpers.openListItemByName(tester, 'Site perm perm_moi');
     await RealTestHelpers.tapTab(tester, 'Visites');
@@ -69,16 +85,8 @@ void main() {
     await RealTestHelpers.enterFormField(tester, 'comments', marker,
         isRequired: false);
 
-    final picker = find.byKey(const Key('observer-picker-button'));
-    await tester.ensureVisible(picker.first);
-    await tester.tap(picker.first);
-    await RealTestHelpers.pumpFor(tester, const Duration(seconds: 2));
-    final option = find.byKey(Key('observer-option-$idSecond'));
-    expect(option, findsOneWidget,
-        reason: 'perm_moi_seul doit être dans la liste d\'observateurs');
-    await tester.tap(option);
-    await tester.tap(find.byKey(const Key('observer-dialog-ok')));
-    await RealTestHelpers.pumpFor(tester, const Duration(seconds: 1));
+    expect(find.byKey(Key('observer-chip-$idSecond')), findsOneWidget,
+        reason: 'observateur par défaut coché d\'office');
     expect(find.text('PERM_MOI_SEUL Test'), findsWidgets,
         reason: 'le second observateur s\'affiche par son nom');
 

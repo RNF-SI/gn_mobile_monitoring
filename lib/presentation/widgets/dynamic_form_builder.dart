@@ -167,21 +167,52 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
         .read(getUserIdFromLocalStorageUseCaseProvider)
         .execute();
     if (userId <= 0) return;
+    final defaults = await _defaultObserversFor(userFields);
     if (!mounted) return;
 
     var changed = false;
-    // Utilisateur connecté choisi d'office ; il peut se retirer (#230).
+    // Utilisateur connecté choisi d'office ; il peut se retirer (#230). Les
+    // observateurs y ajoutent les observateurs par défaut du menu.
     for (final fieldName in userFields) {
       if (_userIds(_formValues[fieldName]).isNotEmpty) continue;
       final config = _unifiedSchema[fieldName]!;
       final multiple = config['widget_type'] != 'CurrentUserField' &&
           (fieldName == 'observers' || _isMultipleUserField(config));
-      final value = multiple ? <int>[userId] : userId;
-      _formValues[fieldName] = value;
-      _baselineValues[fieldName] = multiple ? <int>[userId] : userId;
+      List<int> ids() => [
+            userId,
+            if (fieldName == 'observers')
+              for (final id in defaults)
+                if (id != userId) id,
+          ];
+      _formValues[fieldName] = multiple ? ids() : userId;
+      _baselineValues[fieldName] = multiple ? ids() : userId;
       changed = true;
     }
     if (changed) setState(() {});
+  }
+
+  /// Observateurs par défaut (menu « Observateurs par défaut ») que la
+  /// liste du champ `observers` propose : une personne absente de la liste
+  /// du protocole n'est pas ajoutée. Liste pas encore téléchargée : tous.
+  Future<List<int>> _defaultObserversFor(List<String> userFields) async {
+    if (!userFields.contains('observers')) return const [];
+    try {
+      final defaults =
+          await ref.read(getDefaultObserversUseCaseProvider).execute();
+      if (defaults.isEmpty) return const [];
+      final path = ObserverLists.pathFor(
+        {..._unifiedSchema['observers']!, 'type_util': 'user'},
+        idListObserver: widget.customConfig?.idListObserver,
+      );
+      if (path == null) return defaults;
+      final list =
+          await ref.read(getObserverListUseCaseProvider).execute(path);
+      if (list.isEmpty) return defaults;
+      final allowed = {for (final o in list) o.idRole};
+      return [for (final id in defaults) if (allowed.contains(id)) id];
+    } catch (_) {
+      return const [];
+    }
   }
 
   @override

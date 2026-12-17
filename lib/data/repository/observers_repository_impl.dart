@@ -32,4 +32,14 @@ class ObserversRepositoryImpl implements ObserversRepository {
   @override
   Future<Map<int, String>> getNames(Iterable<int> ids) =>
       _database.getNames(ids);
+
+  @override
+  Future<List<Observer>> getAll() => _database.getAll();
+
+  @override
+  Future<List<int>> getDefaultObservers() => _database.getDefaultObservers();
+
+  @override
+  Future<void> setDefaultObservers(List<int> ids) =>
+      _database.setDefaultObservers(ids);
 }

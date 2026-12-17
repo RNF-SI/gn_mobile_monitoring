@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
 import 'package:gn_mobile_monitoring/domain/model/observer.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_default_observers_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_observer_list_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_observer_names_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_user_id_from_local_storage_use_case.dart';
@@ -36,6 +37,13 @@ class _Names implements GetObserverNamesUseCase {
 class _UserId implements GetUserIdFromLocalStorageUseCase {
   @override
   Future<int> execute() async => 4;
+}
+
+class _Defaults implements GetDefaultObserversUseCase {
+  final List<int> ids;
+  _Defaults(this.ids);
+  @override
+  Future<List<int>> execute() async => ids;
 }
 
 class _UserName implements GetUserNameFromLocalStorageUseCase {
@@ -76,12 +84,16 @@ void main() {
       );
 
   Future<DynamicFormBuilderState> pumpForm(WidgetTester tester,
-      ObjectConfig config, {Map<String, dynamic>? initialValues}) async {
+      ObjectConfig config,
+      {Map<String, dynamic>? initialValues,
+      List<int> defaults = const []}) async {
     listUseCase = _List();
     await tester.pumpWidget(ProviderScope(
       overrides: [
         getObserverListUseCaseProvider.overrideWithValue(listUseCase),
         getObserverNamesUseCaseProvider.overrideWithValue(_Names()),
+        getDefaultObserversUseCaseProvider
+            .overrideWithValue(_Defaults(defaults)),
         getUserIdFromLocalStorageUseCaseProvider.overrideWithValue(_UserId()),
         getUserNameFromLocalStorageUseCaseProvider
             .overrideWithValue(_UserName()),
@@ -269,5 +281,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(form.getFormValues()['determiner'], isNull);
     expect(form.getFormValues()['observers'], [4]);
+  });
+
+  group('observateurs par défaut (menu)', () {
+    testWidgets(
+        'ajoutés à l\'utilisateur connecté s\'ils sont dans la liste du '
+        'protocole', (tester) async {
+      final form =
+          await pumpForm(tester, visitConfig(), defaults: [5, 99, 4]);
+      expect(form.getFormValues()['observers'], [4, 5]);
+      expect(find.text('PARTENAIRE test'), findsOneWidget);
+    });
+
+    testWidgets('ni pour le déterminateur ni pour l\'observateur principal',
+        (tester) async {
+      final form =
+          await pumpForm(tester, observationConfig(), defaults: [5]);
+      expect(form.getFormValues()['observers'], [4, 5]);
+      expect(form.getFormValues()['determiner'], isNull);
+    });
+
+    testWidgets('observateur principal : l\'utilisateur connecté seul',
+        (tester) async {
+      final group = await pumpForm(tester, groupConfig(), defaults: [5]);
+      expect(group.getFormValues()['id_inventor'], 4);
+    });
+
+    testWidgets('modification : les observateurs enregistrés restent',
+        (tester) async {
+      final form = await pumpForm(tester, visitConfig(),
+          initialValues: {'observers': [3]}, defaults: [5]);
+      expect(form.getFormValues()['observers'], [3]);
+    });
+
+    testWidgets('saisie enchaînée sans `keep` : de nouveau cochés',
+        (tester) async {
+      final form = await pumpForm(tester, visitConfig(), defaults: [5]);
+      await pick(tester, 'observers', [5, 3]);
+      expect(form.getFormValues()['observers'], [4, 3]);
+      form.resetForm();
+      await tester.pumpAndSettle();
+      expect(form.getFormValues()['observers'], [4, 5]);
+    });
   });
 }

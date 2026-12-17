@@ -27,4 +27,16 @@ void main() {
         'users/menu/1', const [Observer(idRole: 3, name: 'A')])).called(1);
     verifyNever(() => db.replaceList('users/menu/9', any()));
   });
+
+  test('observateurs par défaut : lus et enregistrés dans la base locale',
+      () async {
+    final db = _Db();
+    when(() => db.getDefaultObservers()).thenAnswer((_) async => [5, 7]);
+    when(() => db.setDefaultObservers(any())).thenAnswer((_) async {});
+    final repo = ObserversRepositoryImpl(_Api(), db);
+
+    expect(await repo.getDefaultObservers(), [5, 7]);
+    await repo.setDefaultObservers([3]);
+    verify(() => db.setDefaultObservers([3])).called(1);
+  });
 }
