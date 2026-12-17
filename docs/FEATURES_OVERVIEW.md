@@ -8,7 +8,7 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 
 ### Prochaine version (PR #264)
 - ✅ **Permissions du web** (#257) : l'app ne propose que les créations et les jeux de données que le web autorise au compte connecté (voir [Permissions](#-permissions-257)).
-- ✅ **Plusieurs observateurs** (#230) : choix dans la liste d'observateurs du module, utilisateur connecté coché d'office et pouvant se retirer ; observateur principal et déterminateur choisis dans la liste ; noms affichés (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)).
+- ✅ **Plusieurs observateurs** (#230) : choix dans la liste d'observateurs du module, utilisateur connecté coché d'office et pouvant se retirer, personnes reprises d'une saisie enchaînée selon `keep` ; observateur principal et déterminateur choisis dans la liste ; noms affichés (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)).
 - ✅ **Téléversements interrompus** (#263, #265, #267) : bilan qui dit ce qui est parti et ce qui reste sur le téléphone ; une visite créée sans ses observations reste à envoyer ; un site attend que son groupe soit envoyé.
 - ✅ **Pas de doublon ni de confusion** (#261, #262, #266) : un site créé sur le téléphone n'est plus doublé ni confondu avec un site du serveur au téléchargement ; un objet dont la réponse du serveur s'est perdue n'est pas renvoyé (recherche par UUID). Testé sur téléphone en coupant le serveur à chaque étape (2.17.6 et 2.18.0).
 
@@ -44,7 +44,7 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 - ✅ Désinstallation de modules depuis le menu détail
 - ✅ Refonte des appels d'API de synchronisation (endpoints `/refacto/` du module serveur)
 - ✅ Modules mixtes : onglets **Groupes** + **Sites** (sites sans groupe parent) sur la page module (#157)
-- ✅ Déterminateur (`datalist` + `type_util: "user"` mono) auto-rempli avec l'utilisateur connecté (choix dans la liste depuis #230)
+- ✅ Déterminateur (`datalist` + `type_util: "user"` mono) choisi dans la liste d'observateurs, vide au départ comme sur le web (#230)
 - ✅ `min`/`max` d'un `NumberField` pouvant référencer un autre champ (`"min": "({value}) => value.count_min"`)
 - ✅ Pré-remplissage aligné sur le web : seul `value` pré-remplit un champ (`default` est ignoré)
 
@@ -377,10 +377,12 @@ Tous les champs qui désignent des personnes se choisissent dans la **liste d'ob
 
 Comportement :
 - **Liste utilisée** : celle du champ, comme le web : `api` (`users/menu/<id>`), sinon `code_list` (`users/menu_from_code/<code>`), sinon la liste du module (`__MODULE.ID_LIST_OBSERVER`). Les listes sont téléchargées avec le module et à chaque « Mettre à jour les données » (étape « Observateurs »), et utilisables hors ligne.
-- **Création** : l'utilisateur connecté est coché d'office ; on ajoute les personnes qui accompagnent (dialogue à cases, recherche au-delà de 8 personnes) et on peut se décocher soi-même (saisie pour un autre). S'il n'est pas dans la liste, l'utilisateur connecté y est ajouté.
+- **Création** : les **observateurs** (quel que soit leur widget) et l'**observateur principal** (`id_inventor`) partent de l'utilisateur connecté, coché d'office ; on ajoute les personnes qui accompagnent (dialogue à cases, recherche au-delà de 8 personnes) et on peut se décocher soi-même (saisie pour un autre). S'il n'est pas dans la liste, l'utilisateur connecté y est ajouté. Les autres champs « personne » (déterminateur, descripteur, opérateur…) restent **vides, à choisir**, comme sur le web.
+- **Saisies enchaînées** (« Enchaîner les saisies ») : comme sur le web, les champs listés dans `keep` de la configuration sont repris d'une saisie à la suivante (ex. `observers` des visites de POPAmphibien, `determiner` des observations STERF) ; les autres repartent de zéro (observateurs : utilisateur connecté).
 - **Modification et pages de détail** : noms affichés (plus de « Observateur #id »).
 - **Champ obligatoire vidé** : l'enregistrement est bloqué (« Choisissez au moins une personne »).
-- **Visite sans aucun observateur** (champ facultatif) : l'utilisateur connecté est enregistré, comme avant.
+- **Observateurs facultatifs vidés** (ex. Craves) : la visite est enregistrée sans observateur, comme sur le web. Observateurs absents du formulaire (champ caché) : l'utilisateur connecté.
+- **Écart volontaire avec le web** : GeoNature 2.18 (monitoring 1.4) ne coche plus l'utilisateur connecté dans les observateurs d'une nouvelle visite (2.17 le faisait) ; l'app continue de le cocher. Écrevisses et Osmodermes donnent un numéro de liste dans `code_list` : le web n'y trouve aucune personne, l'app prend la liste du module.
 - **Liste pas encore téléchargée** (module téléchargé avec une version précédente) : message invitant à mettre à jour les données ; l'utilisateur connecté reste proposé.
 - **Droits** : le serveur applique les droits « mes données » aux observateurs. Une visite saisie sur le mobile avec un collègue comme observateur est visible et modifiable par ce collègue sur le web s'il a la portée 1 (vérifié par `real_observers_e2e_test`).
 - Non traité : observateurs par défaut réglés dans les paramètres (souhait de l'atelier terrain) ; appareils partagés entre plusieurs personnes.
@@ -420,7 +422,7 @@ L'app propose les mêmes créations que le web, compte par compte.
 | `"type_widget": "nomenclature"` (ou `type_util`/`api` nomenclature) | NomenclatureSelector | Simple (dropdown) ou `multiple` / `multi_select` (cases à cocher) ; liste restreinte par `filters` (datalist) ou `cd_nomenclatures` (nomenclature) |
 | `"type_widget": "taxonomy"` (ou `type_util: "taxonomy"`) | TaxonSelector | Recherche hors-ligne, résultats au format web (`nom = nom valide - [rang - code]`), sélection simple |
 | `"type_widget": "observers"` (ou champ nommé `observers`) | ObserverField | Plusieurs personnes de la liste d'observateurs, utilisateur connecté coché d'office |
-| `"type_widget": "datalist"` + `"type_util": "user"` | CurrentUserField / ObserverField | Une personne (ou plusieurs si `multiple`) de la liste d'observateurs, utilisateur connecté par défaut |
+| `"type_widget": "datalist"` + `"type_util": "user"` | CurrentUserField / ObserverField | Une personne (ou plusieurs si `multiple`) de la liste d'observateurs ; utilisateur connecté par défaut seulement pour `observers` et `id_inventor` |
 | `"type_widget": "dataset"` ou `"type_util": "dataset"` | DatasetSelector | Auto-sélection si un seul jeu de données |
 | `"type_widget": "medias"` | ❌ (TextField) | Pas de widget d'upload |
 | `"type_widget": "html"` | — | Champ exclu |

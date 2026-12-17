@@ -183,14 +183,91 @@ void main() {
           },
         }));
 
-    expect(form.getFormValues()['determinateur'], [4]);
+    // Pas pré-rempli : le web non plus, la personne est à choisir.
+    expect(form.getFormValues()['determinateur'], anyOf(isNull, isEmpty));
     await tester.tap(find.byKey(const Key('observer-picker-button')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('observer-option-4')));
     await tester.tap(find.byKey(const Key('observer-option-5')));
     await tester.tap(find.byKey(const Key('observer-dialog-ok')));
     await tester.pumpAndSettle();
 
     expect(form.getFormValues()['determinateur'], unorderedEquals([4, 5]));
     expect(find.text('PARTENAIRE test'), findsOneWidget);
+  });
+
+  ObjectConfig observationConfig({List<String>? keep}) => ObjectConfig(
+        label: 'Observation',
+        keep: keep,
+        specific: {
+          'determiner': {
+            'type_widget': 'datalist',
+            'attribut_label': 'Déterminateur',
+            'api': 'users/menu/1',
+            'keyValue': 'id_role',
+            'type_util': 'user',
+            'required': true,
+          },
+          'observers': {
+            'type_widget': 'datalist',
+            'attribut_label': 'Opérateurs',
+            'api': 'users/menu/1',
+            'keyValue': 'id_role',
+            'type_util': 'user',
+            'multiple': true,
+            'required': true,
+          },
+        },
+      );
+
+  Future<void> pick(WidgetTester tester, String fieldName, List<int> ids) async {
+    await tester.tap(find.descendant(
+        of: find.byKey(ValueKey('observer-field-$fieldName')),
+        matching: find.byKey(const Key('observer-picker-button'))));
+    await tester.pumpAndSettle();
+    for (final id in ids) {
+      await tester.tap(find.byKey(Key('observer-option-$id')));
+      await tester.pumpAndSettle();
+    }
+    // Choix unique : le dialogue se ferme au choix.
+    final ok = find.byKey(const Key('observer-dialog-ok'));
+    if (ok.evaluate().isNotEmpty) await tester.tap(ok);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+      'déterminateur pas pré-rempli ; observateurs pré-remplis même en liste '
+      'déroulante', (tester) async {
+    final form = await pumpForm(tester, observationConfig());
+    expect(form.getFormValues()['determiner'], isNull);
+    expect(form.getFormValues()['observers'], [4]);
+    expect(form.validate(), isFalse, reason: 'déterminateur à choisir');
+  });
+
+  testWidgets(
+      'saisies enchaînées : les personnes de `keep` sont reprises, les '
+      'autres repartent de zéro', (tester) async {
+    final form = await pumpForm(
+        tester, observationConfig(keep: ['determiner', 'observers']));
+    await pick(tester, 'determiner', [5]);
+    await pick(tester, 'observers', [3]);
+    expect(form.getFormValues()['observers'], unorderedEquals([4, 3]));
+
+    form.resetForm();
+    await tester.pumpAndSettle();
+    expect(form.getFormValues()['determiner'], 5);
+    expect(form.getFormValues()['observers'], unorderedEquals([4, 3]));
+  });
+
+  testWidgets('saisies enchaînées sans `keep` : observateurs = utilisateur '
+      'connecté, déterminateur vide', (tester) async {
+    final form = await pumpForm(tester, observationConfig());
+    await pick(tester, 'determiner', [5]);
+    await pick(tester, 'observers', [3]);
+
+    form.resetForm();
+    await tester.pumpAndSettle();
+    expect(form.getFormValues()['determiner'], isNull);
+    expect(form.getFormValues()['observers'], [4]);
   });
 }

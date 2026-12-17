@@ -168,9 +168,11 @@ class SiteVisitsViewModel extends StateNotifier<AsyncValue<List<BaseVisit>>> {
       final userId = await _getUserIdUseCase.execute();
 
       // Observateurs choisis dans le formulaire ; l'utilisateur connecté peut
-      // s'en retirer (#230). À défaut, lui seul (champ requis sur le web).
+      // s'en retirer (#230). Champ facultatif vidé : la visite reste sans
+      // observateur, comme sur le web. Champ absent du formulaire (caché) :
+      // l'utilisateur connecté.
       final observers = List<int>.from(formData['observers'] ?? []);
-      if (observers.isEmpty && userId > 0) {
+      if (!formData.containsKey('observers') && userId > 0) {
         observers.add(userId);
       }
 
@@ -208,9 +210,11 @@ class SiteVisitsViewModel extends StateNotifier<AsyncValue<List<BaseVisit>>> {
       final userId = await _getUserIdUseCase.execute();
 
       // Observateurs choisis dans le formulaire ; l'utilisateur connecté peut
-      // s'en retirer (#230). À défaut, lui seul (champ requis sur le web).
+      // s'en retirer (#230). Champ facultatif vidé : la visite reste sans
+      // observateur, comme sur le web. Champ absent du formulaire (caché) :
+      // l'utilisateur connecté.
       final observers = List<int>.from(formData['observers'] ?? []);
-      if (observers.isEmpty && userId > 0) {
+      if (!formData.containsKey('observers') && userId > 0) {
         observers.add(userId);
       }
 
@@ -421,8 +425,8 @@ class SiteVisitsViewModel extends StateNotifier<AsyncValue<List<BaseVisit>>> {
       }
     }
 
-    // À défaut d'observateur choisi, l'utilisateur connecté (#230).
-    if (userId > 0 && observers.isEmpty) {
+    // Champ absent du formulaire : l'utilisateur connecté (#230).
+    if (userId > 0 && !formData.containsKey('observers')) {
       observers.add(userId);
     }
 

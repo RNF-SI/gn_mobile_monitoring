@@ -148,16 +148,18 @@ class DynamicFormBuilderState extends ConsumerState<DynamicFormBuilder> {
     });
   }
 
-  /// Pré-remplit les champs « personne » (observateurs, observateur principal,
-  /// déterminateur) avec l'utilisateur connecté, sauf si une valeur a déjà
-  /// été chargée (modification).
+  /// Champs « personne » remplis d'office avec l'utilisateur connecté : les
+  /// observateurs (quel que soit leur widget) et l'observateur principal,
+  /// comme le web pour `id_inventor`. Déterminateur, descripteur, opérateur…
+  /// restent vides, à choisir (le web ne les pré-remplit pas non plus).
+  static const _prefilledUserFields = {'observers', 'id_inventor'};
+
+  /// Pré-remplit ces champs avec l'utilisateur connecté, sauf si une valeur
+  /// a déjà été chargée (modification) ou reprise d'une saisie enchaînée
+  /// (`keep`).
   Future<void> _initializeCurrentUserFields() async {
-    final userFields = _unifiedSchema.entries
-        .where((e) =>
-            e.value['widget_type'] == 'CurrentUserField' ||
-            e.value['widget_type'] == 'ObserverField' ||
-            e.key == 'observers')
-        .map((e) => e.key)
+    final userFields = _unifiedSchema.keys
+        .where((name) => _prefilledUserFields.contains(name))
         .toList();
     if (userFields.isEmpty) return;
 
