@@ -82,6 +82,41 @@ class _GeometriesMapWidgetState extends ConsumerState<GeometriesMapWidget> {
     super.dispose();
   }
 
+  // Couches construites à partir des géométries. La carte se reconstruit à
+  // chaque position GPS reçue : refaire ces listes à chaque fois forçait la
+  // couche de regroupement à recalculer tous ses marqueurs (24 000 sites
+  // sur un gros protocole, #243). On les garde tant que les géométries
+  // sont les mêmes objets.
+  List<MapFeature>? _layersSource;
+  List<Marker> _siteMarkers = const [];
+  List<Marker> _geometryLabelMarkers = const [];
+  List<Polyline> _polylines = const [];
+  List<Polygon> _polygons = const [];
+
+  void _updateFeatureLayers(MapState mapState, MapViewModel viewModel) {
+    final features = mapState.features;
+    final previous = _layersSource;
+    if (previous != null && previous.length == features.length) {
+      var same = true;
+      for (var i = 0; i < features.length && same; i++) {
+        same = identical(previous[i], features[i]);
+      }
+      if (same) return;
+    }
+    _layersSource = features;
+    _siteMarkers = _buildSiteMarkers(mapState);
+    _geometryLabelMarkers = _buildGeometryLabelMarkers(mapState, viewModel);
+    _polylines = _buildPolylines(mapState);
+    _polygons = _buildPolygons(mapState);
+  }
+
+  @override
+  void didUpdateWidget(covariant GeometriesMapWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Libellés et configuration viennent du widget : tout reconstruire.
+    _layersSource = null;
+  }
+
   /// Retourne les paramètres pour le ViewModel
   MapViewModelParams get _viewModelParams => MapViewModelParams(
         geoJsonData: widget.geojsonData,
@@ -109,14 +144,13 @@ class _GeometriesMapWidgetState extends ConsumerState<GeometriesMapWidget> {
       });
     }
 
-    // Build markers from features
-    final siteMarkers = _buildSiteMarkers(mapState);
-    final geometryLabelMarkers = _buildGeometryLabelMarkers(mapState, viewModel);
+    // Couches des géométries, reconstruites seulement si elles changent
+    _updateFeatureLayers(mapState, viewModel);
+    final siteMarkers = _siteMarkers;
+    final geometryLabelMarkers = _geometryLabelMarkers;
+    final polylines = _polylines;
+    final polygons = _polygons;
     final userLocationMarkers = _buildUserLocationMarkers(mapState);
-
-    // Build polylines and polygons
-    final polylines = _buildPolylines(mapState);
-    final polygons = _buildPolygons(mapState);
 
     // Build accuracy circle
     final accuracyCircle = mapState.userPosition != null && mapState.userAccuracy != null
