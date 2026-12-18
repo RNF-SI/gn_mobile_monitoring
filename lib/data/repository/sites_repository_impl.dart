@@ -391,34 +391,29 @@ class SitesRepositoryImpl implements SitesRepository {
       // Récupérer les groupes de sites pour ce module
       final siteGroups = await api.fetchSiteGroupsForModule(moduleCode, token);
 
+      // Groupes déjà présents, lus une seule fois : relire tous les groupes
+      // pour chacun rendait l'enregistrement quadratique (2 000 groupes :
+      // 4 millions de lignes lues, #243). Écritures groupées ensuite.
+      final knownIds = (await database.getAllSiteGroups())
+          .map((g) => g.idSitesGroup)
+          .toSet();
+      final toInsert = <SiteGroup>[];
+      final links = <SitesGroupModule>[];
       for (final siteGroup in siteGroups) {
         final domainSiteGroup = siteGroup.siteGroup.toDomain();
-
-        // Vérifier si le groupe existe déjà
-        final existingGroups = await database.getAllSiteGroups();
-        final existingGroup = existingGroups.firstWhere(
-          (g) => g.idSitesGroup == domainSiteGroup.idSitesGroup,
-          orElse: () => const SiteGroup(
-            idSitesGroup: -1,
-          ),
-        );
-
-        if (existingGroup.idSitesGroup == -1) {
-          // Le groupe n'existe pas, l'ajouter
-          await database.insertSiteGroups([domainSiteGroup]);
+        if (knownIds.add(domainSiteGroup.idSitesGroup)) {
+          toInsert.add(domainSiteGroup);
         } else {
-          // Le groupe existe, le mettre à jour
+          // Le groupe existe (partagé avec un autre module) : mise à jour
           await database.updateSiteGroup(domainSiteGroup);
         }
-
-        // Créer la relation groupe-module
-        await database.insertSiteGroupModules([
-          SitesGroupModule(
-            idSitesGroup: domainSiteGroup.idSitesGroup,
-            idModule: module.id,
-          )
-        ]);
+        links.add(SitesGroupModule(
+          idSitesGroup: domainSiteGroup.idSitesGroup,
+          idModule: module.id,
+        ));
       }
+      await database.insertSiteGroups(toInsert);
+      await database.insertSiteGroupModules(links);
 
       print('Fetched ${siteGroups.length} site groups for module $moduleCode');
     } catch (error) {
