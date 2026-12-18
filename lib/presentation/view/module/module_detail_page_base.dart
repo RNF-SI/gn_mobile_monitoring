@@ -1357,28 +1357,25 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
       );
     }
 
-    // Trier les groupes selon le mode sélectionné
+    // Trier les groupes selon le mode sélectionné. La clé de tri de chaque
+    // groupe (distance, libellé) est calculée une seule fois et non à
+    // chaque comparaison : avec 2 000 groupes (#243), relire la géométrie
+    // dans le comparateur coûtait ~70 ms (PC) à chaque reconstruction.
     List<SiteGroup> sortedGroups = List.from(groups);
 
     if (_sortGroupsByDistance && _userPosition != null) {
-      // Tri par distance
+      // Tri par distance ; les groupes sans distance à la fin, dans l'ordre.
+      final distances = <int, double?>{
+        for (final g in groups) g.idSitesGroup: _calculateGroupDistance(g),
+      };
       sortedGroups.sort((a, b) {
-        final distanceA = _calculateGroupDistance(a);
-        final distanceB = _calculateGroupDistance(b);
-
-        // Si les deux distances sont disponibles, trier par distance
+        final distanceA = distances[a.idSitesGroup];
+        final distanceB = distances[b.idSitesGroup];
         if (distanceA != null && distanceB != null) {
           return distanceA.compareTo(distanceB);
         }
-        // Si seule la distance A est disponible, A vient en premier
-        if (distanceA != null && distanceB == null) {
-          return -1;
-        }
-        // Si seule la distance B est disponible, B vient en premier
-        if (distanceA == null && distanceB != null) {
-          return 1;
-        }
-        // Si aucune distance n'est disponible, conserver l'ordre original
+        if (distanceA != null) return -1;
+        if (distanceB != null) return 1;
         return 0;
       });
     } else {
@@ -1388,16 +1385,13 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
 
       if (displayProperties != null && displayProperties.isNotEmpty) {
         final firstProperty = displayProperties.first;
-
-        sortedGroups.sort((a, b) {
-          // Récupérer les valeurs pour le tri
-          String valueA = _getGroupPropertyValue(a, firstProperty,
-              sitesGroupConfig, customConfig, parsedGroupConfig);
-          String valueB = _getGroupPropertyValue(b, firstProperty,
-              sitesGroupConfig, customConfig, parsedGroupConfig);
-
-          return valueA.compareTo(valueB);
-        });
+        final labels = <int, String>{
+          for (final g in groups)
+            g.idSitesGroup: _getGroupPropertyValue(g, firstProperty,
+                sitesGroupConfig, customConfig, parsedGroupConfig),
+        };
+        sortedGroups.sort((a, b) =>
+            labels[a.idSitesGroup]!.compareTo(labels[b.idSitesGroup]!));
       }
     }
 
