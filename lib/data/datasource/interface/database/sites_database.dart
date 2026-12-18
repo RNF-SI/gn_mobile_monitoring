@@ -10,6 +10,8 @@ abstract class SitesDatabase {
   Future<void> clearSites();
   Future<void> insertSites(List<BaseSite> sites);
   Future<void> updateSite(BaseSite site);
+  /// Met à jour plusieurs sites en une seule transaction.
+  Future<void> updateSites(List<BaseSite> sites);
   Future<void> deleteSite(int siteId);
   Future<List<BaseSite>> getAllSites();
 

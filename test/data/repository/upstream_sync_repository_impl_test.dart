@@ -534,7 +534,7 @@ void main() {
 
   test(
       'syncSitesToServer : un site dont le groupe créé sur le téléphone n\'est '
-      'pas encore envoyé attend son groupe', () async {
+      'pas encore envoyé attend son groupe (#267)', () async {
     when(() => mockGlobalApi.checkConnectivity()).thenAnswer((_) async =>
         const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
     when(() => mockModulesDatabase.getModuleByCode('MOD_TEST')).thenAnswer(

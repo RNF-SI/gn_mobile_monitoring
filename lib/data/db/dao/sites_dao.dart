@@ -87,6 +87,14 @@ class SitesDao extends DatabaseAccessor<AppDatabase> with _$SitesDaoMixin {
     await update(tBaseSites).replace(dbEntity);
   }
 
+  // Update several sites in one batch
+  Future<void> updateSites(List<BaseSite> sites) async {
+    final dbEntities = sites.map((e) => e.toDatabaseEntity()).toList();
+    await batch((batch) {
+      batch.replaceAll(tBaseSites, dbEntities);
+    });
+  }
+
   // Delete a single site
   Future<void> deleteSite(int siteId) async {
     await (delete(tBaseSites)..where((tbl) => tbl.idBaseSite.equals(siteId)))

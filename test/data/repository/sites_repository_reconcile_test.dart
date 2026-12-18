@@ -89,6 +89,17 @@ void main() {
     });
     when(() => db.insertSiteModule(any())).thenAnswer((i) async =>
         inModule.add((i.positionalArguments[0] as SiteModule).idSite));
+    when(() => db.getAllSites()).thenAnswer((_) async => sites.values.toList());
+    when(() => db.updateSites(any())).thenAnswer((i) async {
+      for (final s in i.positionalArguments[0] as List<BaseSite>) {
+        sites[s.idBaseSite] = s;
+      }
+    });
+    when(() => db.insertSiteModules(any())).thenAnswer((i) async {
+      for (final l in i.positionalArguments[0] as List<SiteModule>) {
+        inModule.add(l.idSite);
+      }
+    });
     when(() => db.getSiteComplementsByModuleId(1)).thenAnswer((_) async => []);
     when(() => db.insertSiteComplements(any())).thenAnswer((_) async {});
     when(() => visits.getVisitsBySite(any())).thenAnswer((_) async => []);

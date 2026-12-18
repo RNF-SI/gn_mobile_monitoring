@@ -1284,116 +1284,41 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
   /// Utilise la même logique que site_group_detail_page.dart pour charger depuis la base de données
   Future<List<SiteGroup>> _loadGroupsWithGeometry(
       List<SiteGroup> groupsFromModule) async {
-    debugPrint('=== DÉBUT CHARGEMENT GROUPES AVEC GÉOMÉTRIE ===');
-    debugPrint(
-        'Nombre de groupes depuis le module: ${groupsFromModule.length}');
+    if (widget.ref == null) return groupsFromModule;
 
-    if (widget.ref == null) {
-      debugPrint(
-          '⚠️ Pas de ref disponible, retour des groupes du module sans géométrie');
-      return groupsFromModule;
-    }
-
+    // Pas de journal par groupe : sur un gros protocole (2 000 groupes,
+    // #243) il en sortait des dizaines de milliers de lignes.
     try {
-      // Charger tous les groupes depuis la base de données (comme dans site_group_detail_page)
-      debugPrint('Chargement des groupes depuis la base de données...');
+      final watch = Stopwatch()..start();
       final getSitesOfGroup =
           widget.ref!.read(getSitesBySiteGroupAndModuleUseCaseProvider);
       final allDbGroups =
           await widget.ref!.read(getSiteGroupsUseCaseProvider).execute();
-      debugPrint(
-          '✓ ${allDbGroups.length} groupes chargés depuis la base de données');
-
-      // Log pour vérifier les géométries dans les groupes de la base de données
-      debugPrint('=== VÉRIFICATION GÉOMÉTRIES DANS LA BASE DE DONNÉES ===');
-      for (var dbGroup in allDbGroups) {
-        debugPrint(
-            'Groupe DB ${dbGroup.idSitesGroup} (${dbGroup.sitesGroupName ?? dbGroup.sitesGroupCode ?? "sans nom"}):');
-        if (dbGroup.geom != null && dbGroup.geom!.isNotEmpty) {
-          debugPrint(
-              '  ✓ geom non null et non vide (longueur: ${dbGroup.geom!.length})');
-          try {
-            final geomData = jsonDecode(dbGroup.geom!);
-            debugPrint('  Type: ${geomData['type'] ?? "non défini"}');
-          } catch (e) {
-            debugPrint('  ⚠️ Erreur parsing: $e');
-          }
-        } else {
-          debugPrint('  ✗ geom est null ou vide');
-        }
-      }
-      debugPrint('=== FIN VÉRIFICATION GÉOMÉTRIES ===');
-
-      // Créer un map pour un accès rapide par ID
       final Map<int, SiteGroup> dbGroupsMap = {
         for (var group in allDbGroups) group.idSitesGroup: group
       };
 
-      // Enrichir les groupes filtrés avec leur géométrie depuis la base de données
-      // ou calculer la géométrie à partir des sites enfants
+      // Géométrie de la base si le groupe en a une, sinon déduite de ses
+      // sites ; à défaut, le groupe du module tel quel.
       final enrichedGroups = await Future.wait(
         groupsFromModule.map((group) async {
           final dbGroup = dbGroupsMap[group.idSitesGroup];
-          if (dbGroup != null) {
-            debugPrint(
-                'Groupe ${group.idSitesGroup} (${group.sitesGroupName ?? group.sitesGroupCode ?? "sans nom"}):');
-            if (dbGroup.geom != null && dbGroup.geom!.isNotEmpty) {
-              debugPrint('  ✓ Géométrie présente dans la base de données');
-              try {
-                final geomData = jsonDecode(dbGroup.geom!);
-                debugPrint('  Type: ${geomData['type'] ?? "non défini"}');
-                if (geomData['coordinates'] != null) {
-                  final coordsStr = geomData['coordinates'].toString();
-                  debugPrint(
-                      '  Coordonnées: ${coordsStr.length > 100 ? "${coordsStr.substring(0, 100)}..." : coordsStr}');
-                }
-              } catch (e) {
-                debugPrint('  ⚠️ Erreur parsing géométrie: $e');
-              }
-              // Utiliser le groupe de la base de données qui a la géométrie
-              return dbGroup;
-            } else {
-              debugPrint(
-                  '  ✗ Aucune géométrie dans la base de données, calcul depuis les sites enfants...');
-              // Calculer la géométrie à partir des sites enfants
-              final calculatedGeom = await _calculateGroupGeometryFromSites(
-                  group.idSitesGroup,
-                  widget.moduleInfo.module.id,
-                  getSitesOfGroup);
-              if (calculatedGeom != null) {
-                debugPrint('  ✓ Géométrie calculée depuis les sites enfants');
-                // Retourner le groupe avec la géométrie calculée
-                return group.copyWith(geom: calculatedGeom);
-              } else {
-                debugPrint(
-                    '  ✗ Impossible de calculer la géométrie (pas de sites avec géométrie)');
-              }
-            }
-          } else {
-            debugPrint(
-                'Groupe ${group.idSitesGroup} (${group.sitesGroupName ?? group.sitesGroupCode ?? "sans nom"}):');
-            debugPrint(
-                '  ✗ Groupe non trouvé dans la base de données, calcul depuis les sites enfants...');
-            // Calculer la géométrie à partir des sites enfants
-            final calculatedGeom = await _calculateGroupGeometryFromSites(
-                group.idSitesGroup,
-                widget.moduleInfo.module.id,
-                getSitesOfGroup);
-            if (calculatedGeom != null) {
-              debugPrint('  ✓ Géométrie calculée depuis les sites enfants');
-              // Retourner le groupe avec la géométrie calculée
-              return group.copyWith(geom: calculatedGeom);
-            } else {
-              debugPrint(
-                  '  ✗ Impossible de calculer la géométrie (pas de sites avec géométrie)');
-            }
+          if (dbGroup?.geom != null && dbGroup!.geom!.isNotEmpty) {
+            return dbGroup;
           }
-          // Si pas de géométrie, retourner le groupe du module
-          return group;
+          final calculatedGeom = await _calculateGroupGeometryFromSites(
+              group.idSitesGroup, widget.moduleInfo.module.id, getSitesOfGroup);
+          return calculatedGeom != null
+              ? group.copyWith(geom: calculatedGeom)
+              : group;
         }),
       );
 
-      debugPrint('=== FIN CHARGEMENT GROUPES AVEC GÉOMÉTRIE ===');
+      final located = enrichedGroups
+          .where((g) => g.geom != null && g.geom!.isNotEmpty)
+          .length;
+      debugPrint('Groupes du module : ${groupsFromModule.length}, '
+          '$located situés sur la carte (${watch.elapsedMilliseconds} ms)');
       return enrichedGroups;
     } catch (e, stackTrace) {
       debugPrint('❌ Erreur lors du chargement des groupes avec géométrie: $e');
@@ -1410,7 +1335,6 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
       int moduleId, GetSitesBySiteGroupAndModuleUseCase getSitesOfGroup) async {
     try {
       final sites = await getSitesOfGroup.execute(siteGroupId, moduleId);
-      debugPrint('  Nombre de sites dans le groupe: ${sites.length}');
       final geoms = [
         for (final site in sites)
           if (site.geom != null && site.geom!.isNotEmpty) site.geom!,
@@ -1434,28 +1358,25 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
       );
     }
 
-    // Trier les groupes selon le mode sélectionné
+    // Trier les groupes selon le mode sélectionné. La clé de tri de chaque
+    // groupe (distance, libellé) est calculée une seule fois et non à
+    // chaque comparaison : avec 2 000 groupes (#243), relire la géométrie
+    // dans le comparateur coûtait ~70 ms (PC) à chaque reconstruction.
     List<SiteGroup> sortedGroups = List.from(groups);
 
     if (_sortGroupsByDistance && _userPosition != null) {
-      // Tri par distance
+      // Tri par distance ; les groupes sans distance à la fin, dans l'ordre.
+      final distances = <int, double?>{
+        for (final g in groups) g.idSitesGroup: _calculateGroupDistance(g),
+      };
       sortedGroups.sort((a, b) {
-        final distanceA = _calculateGroupDistance(a);
-        final distanceB = _calculateGroupDistance(b);
-
-        // Si les deux distances sont disponibles, trier par distance
+        final distanceA = distances[a.idSitesGroup];
+        final distanceB = distances[b.idSitesGroup];
         if (distanceA != null && distanceB != null) {
           return distanceA.compareTo(distanceB);
         }
-        // Si seule la distance A est disponible, A vient en premier
-        if (distanceA != null && distanceB == null) {
-          return -1;
-        }
-        // Si seule la distance B est disponible, B vient en premier
-        if (distanceA == null && distanceB != null) {
-          return 1;
-        }
-        // Si aucune distance n'est disponible, conserver l'ordre original
+        if (distanceA != null) return -1;
+        if (distanceB != null) return 1;
         return 0;
       });
     } else {
@@ -1465,16 +1386,13 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
 
       if (displayProperties != null && displayProperties.isNotEmpty) {
         final firstProperty = displayProperties.first;
-
-        sortedGroups.sort((a, b) {
-          // Récupérer les valeurs pour le tri
-          String valueA = _getGroupPropertyValue(a, firstProperty,
-              sitesGroupConfig, customConfig, parsedGroupConfig);
-          String valueB = _getGroupPropertyValue(b, firstProperty,
-              sitesGroupConfig, customConfig, parsedGroupConfig);
-
-          return valueA.compareTo(valueB);
-        });
+        final labels = <int, String>{
+          for (final g in groups)
+            g.idSitesGroup: _getGroupPropertyValue(g, firstProperty,
+                sitesGroupConfig, customConfig, parsedGroupConfig),
+        };
+        sortedGroups.sort((a, b) =>
+            labels[a.idSitesGroup]!.compareTo(labels[b.idSitesGroup]!));
       }
     }
 

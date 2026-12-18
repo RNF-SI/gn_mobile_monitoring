@@ -48,6 +48,15 @@ class SitesApiImpl extends BaseApi implements SitesApi {
         sendTimeout: const Duration(seconds: 120),
       );
 
+  /// Taille des pages de sites lues au téléchargement d'un module (#243).
+  static const sitesPageSize = 1000;
+
+  /// Taille des pages de groupes de sites (#243).
+  static const siteGroupsPageSize = 1000;
+
+  /// Garde-fou contre une pagination qui ne finirait pas.
+  static const _maxPages = 1000;
+
   @override
   Future<Map<String, dynamic>> fetchEnrichedSitesForModule(
       String moduleCode, String token) async {
@@ -56,47 +65,63 @@ class SitesApiImpl extends BaseApi implements SitesApi {
       final dioInstance = createDio(receiveTimeout: const Duration(seconds: 60));
       final headers = {'Authorization': 'Bearer $token'};
 
-      // Un seul appel : /refacto/<code>/sites renvoie déjà tous les champs par
-      // site (base_site_*, altitudes, geometry, id_sites_group, meta_*, etc.)
-      // dans une enveloppe {count, items[], limit, page}.
-      // limit=100000 contourne le limit par défaut (50) côté backend.
+      // /refacto/<code>/sites renvoie déjà tous les champs par site
+      // (base_site_*, altitudes, geometry, id_sites_group, meta_*, etc.) dans
+      // une enveloppe {count, items[], limit, page}. Lecture par pages : d'un
+      // seul bloc, 24 000 sites prennent 154 s au serveur (21 Mo), au-delà du
+      // délai de réponse ; par pages de 1 000, chaque appel prend ~3 s (#243).
       final routes =
           await _modeResolver.resolve(dioInstance, token, moduleCode);
-      final response = await dioInstance.get(
-        '${routes.readBase}/$moduleCode/sites',
-        queryParameters: {'limit': 100000},
-        options: Options(headers: headers),
-      );
-
-      if (response.statusCode == 204) {
-        logger.i(
-          'Module $moduleCode: réponse 204 (No Content) pour les sites. '
-          'Aucun site disponible pour ce module.',
-          tag: 'sync',
+      final items = <dynamic>[];
+      int? serverCount;
+      for (var page = 1;; page++) {
+        final response = await dioInstance.get(
+          '${routes.readBase}/$moduleCode/sites',
+          queryParameters: {'limit': sitesPageSize, 'page': page},
+          options: Options(headers: headers),
         );
-        return {
-          'enriched_sites': <Map<String, dynamic>>[],
-          'site_complements': <SiteComplement>[],
-        };
+
+        if (response.statusCode == 204) {
+          if (page == 1) {
+            logger.i(
+              'Module $moduleCode: réponse 204 (No Content) pour les sites. '
+              'Aucun site disponible pour ce module.',
+              tag: 'sync',
+            );
+          }
+          break;
+        }
+
+        if (response.statusCode != 200) {
+          throw ApiException(
+            'Failed to fetch sites for module $moduleCode',
+            statusCode: response.statusCode,
+          );
+        }
+
+        final data = response.data as Map<String, dynamic>;
+        serverCount ??= data['count'] as int?;
+        final pageItems = (data['items'] as List<dynamic>?) ?? const [];
+        items.addAll(pageItems);
+
+        // Fin : page incomplète ou compte du serveur atteint.
+        if (pageItems.length < sitesPageSize) break;
+        if (serverCount != null && items.length >= serverCount) break;
+        if (page >= _maxPages) {
+          logger.w(
+            'Module $moduleCode: lecture des sites arrêtée après $page pages.',
+            tag: 'sync',
+          );
+          break;
+        }
       }
 
-      if (response.statusCode != 200) {
-        throw ApiException(
-          'Failed to fetch sites for module $moduleCode',
-          statusCode: response.statusCode,
-        );
-      }
-
-      final data = response.data as Map<String, dynamic>;
-      final items = (data['items'] as List<dynamic>?) ?? const [];
-      final serverCount = data['count'] as int?;
-
-      // Détecte une troncature silencieuse : le serveur indique avoir plus de
-      // sites qu'il n'en renvoie (limit trop basse).
+      // Détecte une troncature : le serveur indique avoir plus de sites qu'il
+      // n'en renvoie.
       if (serverCount != null && serverCount > items.length) {
         logger.w(
           'Module $moduleCode: $serverCount sites côté serveur, '
-          'seulement ${items.length} reçus. Vérifier le paramètre limit.',
+          'seulement ${items.length} reçus.',
           tag: 'sync',
         );
       }
@@ -201,7 +226,9 @@ class SitesApiImpl extends BaseApi implements SitesApi {
     // toutes les colonnes standard + les attributs spécifiques du module
     // aplatis au top-level. On reconstitue le champ `data` côté Dart et on
     // n'a plus besoin du fetch unitaire N+1 qui saturait le serveur de Gil.
-    const pageSize = 100;
+    // Le serveur met ~2,7 s par page de groupes, quelle que soit sa taille
+    // (2 000 groupes : 21 pages de 100 = 57 s, 2 pages de 1 000 = 5 s).
+    const pageSize = siteGroupsPageSize;
     final logger = AppLogger();
     final result = <SiteGroupsWithModulesLabel>[];
 

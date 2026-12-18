@@ -415,9 +415,6 @@ class ModulesRepositoryImpl implements ModulesRepository {
       // Les fonctions hidden sont maintenant traitées directement lors du rendu
       // des formulaires, nous n'avons plus besoin de les extraire ici
 
-      // Mark module as downloaded
-      await database.markModuleAsDownloaded(moduleId);
-
       // 5. Download sites for the module
       onStepUpdate?.call('Sites');
       onProgressUpdate?.call(0.80);
@@ -440,6 +437,12 @@ class ModulesRepositoryImpl implements ModulesRepository {
         // Fallback gracieux : si les groupes de sites échouent, continuer sans
         print('Warning: Could not fetch site groups for module $moduleCode: $e');
       }
+
+      // Le module n'est marqué téléchargé qu'une fois ses sites en base :
+      // avant, un rechargement de la liste pendant un long téléchargement
+      // (24 000 sites, #243) affichait « Ouvrir » sur un module encore vide,
+      // et un échec sur les sites le laissait marqué téléchargé sans sites.
+      await database.markModuleAsDownloaded(moduleId);
     } on ModuleNotConfiguredException {
       rethrow; // Message destiné à l'utilisateur, affiché tel quel.
     } catch (e) {

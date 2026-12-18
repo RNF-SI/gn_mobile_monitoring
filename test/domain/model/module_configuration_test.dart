@@ -139,4 +139,50 @@ void main() {
       expect(config.toJson()['geometry_type'], ['Point', 'LineString']);
     });
   });
+
+  group('code_list numérique (écrevisses)', () {
+    // `__MODULE.ID_LIST_OBSERVER` résolu en 1 par le serveur : le champ
+    // observers arrive avec `code_list: 1`. Lu comme un texte, il faisait
+    // perdre tous les champs génériques du site et de la visite.
+    final site = ObjectConfig.fromJson({
+      'generic': {
+        'base_site_name': {'type_widget': 'text', 'required': true},
+        'id_inventor': {
+          'type_widget': 'datalist',
+          'type_util': 'user',
+          'code_list': 1,
+        },
+      },
+    });
+
+    test('les champs génériques sont conservés', () {
+      expect(site.generic!.keys, containsAll(['base_site_name', 'id_inventor']));
+      expect(site.generic!['base_site_name']!.required, isTrue);
+    });
+
+    test('le code numérique est ignoré (liste du module)', () {
+      expect(site.generic!['id_inventor']!.codeList, isNull);
+      expect(site.generic!['id_inventor']!.typeUtil, 'user');
+    });
+
+    test('un code texte est gardé', () {
+      final visit = ObjectConfig.fromJson({
+        'generic': {
+          'observers': {'type_widget': 'observers', 'code_list': 'obsocctax'},
+        },
+      });
+      expect(visit.generic!['observers']!.codeList, 'obsocctax');
+    });
+
+    test('un champ illisible ne fait pas perdre les autres', () {
+      final config = ObjectConfig.fromJson({
+        'generic': {
+          'comments': {'type_widget': 'textarea'},
+          'broken': {'attribut_label': 42},
+        },
+      });
+      expect(config.generic!.keys, containsAll(['comments', 'broken']));
+      expect(config.generic!['comments']!.typeWidget, 'textarea');
+    });
+  });
 }

@@ -116,7 +116,8 @@ Les autres fichiers de `scenarios_real/` ne passent que par `all` (ou
   créations et jeux de données que le web ; banc des comptes `perm_*`
   (`.github/geonature-e2e/permissions/`), actif avec
   `TEST_PERMISSION_PROFILES=perm_lecteur,perm_moi,…`
-- `real_observers` (#230) : perm_moi choisit perm_moi_seul dans le menu
+- `real_observers` (#230) : perm_moi ouvre l'aide (menu ☰ → « Aide »,
+  rubrique « Observateurs »), choisit perm_moi_seul dans le menu
   « Observateurs par défaut », crée une visite où tous deux sont cochés
   d'office, la téléverse ; sur le serveur, la visite a les deux
   observateurs et perm_moi_seul (portée 1) peut la modifier. Actif avec
@@ -158,6 +159,36 @@ Les huit scénarios de base :
 
 Chaque test crée ses propres données avec un timestamp pour éviter les
 collisions, et les laisse sur le serveur (préfixe `E2E_` pour identifier).
+
+## Test gros volume (après chaque release importante)
+
+Vérifie que l'app tient sur un très gros protocole (#243 : 24 000 sites) :
+téléchargement, ouverture du module, défilement des listes, cartes, ouverture
+d'un groupe. À relancer après chaque release importante, sur un banc à part
+pour ne pas alourdir celui des autres scénarios.
+
+```bash
+# 1. Banc séparé (port 5300, autorisé sans /api comme 5000 et 4000), POPAmphibien seul
+COMPOSE_PROJECT=gne218big GEONATURE_PORT=5300 .github/geonature-e2e/up.sh POPAmphibien
+# 2. 2 000 groupes de 12 sites (~30 s) ; --reset POPAmphibien pour les retirer
+COMPOSE_PROJECT=gne218big .github/geonature-e2e/big_volume.sh POPAmphibien 2000 12
+# 3. Scénario chronométré sur le téléphone (~4 min)
+GEONATURE_PORT=5300 SCENARIO=integration_test/scenarios_real/real_big_volume_e2e_test.dart \
+  .github/geonature-e2e/run_scenarios.sh POPAmphibien
+```
+
+Les temps sont dans le journal, lignes `GROS VOLUME …` (étapes du scénario)
+et `sync:` / `module:` (durée serveur et enregistrement des sites et des
+groupes, lecture du module). Côté PC, sans téléphone :
+`BIG_GROUPS=2000 BIG_SITES_PER_GROUP=12 flutter test test/perf/` (lignes
+`BIG_VOLUME`).
+
+Repères du 18/12/2026 (Pixel 6a, build debug, GeoNature 2.18) : sites 74 s
+au serveur + 1,5 s d'enregistrement, groupes 9 s + 0,2 s, positions des
+groupes 1,4 s, ouverture d'un groupe < 1 s. En debug, la première lecture du
+module (24 000 sites) prend ~60 s le temps que le code Dart se compile, 0,5 s
+ensuite ; les images saccadées ne sont pas représentatives (le mode profile
+ne passe pas encore la connexion : la saisie de texte du test n'y marche pas).
 
 ## En CI
 

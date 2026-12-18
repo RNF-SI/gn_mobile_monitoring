@@ -46,6 +46,9 @@ void main() {
     final groupName = '${marker}_groupe';
     final siteName = '${marker}_site';
 
+    // craves, osmodermes… : le protocole s'arrête à la visite.
+    final withObservation =
+        await RealTestHelpers.protocolHas(config, 'observation');
     await RealTestHelpers.loginAndReachHome(tester, testApp, config);
     await RealTestHelpers.downloadAndOpenModule(tester, moduleCode);
 
@@ -98,17 +101,19 @@ void main() {
     await _save(tester);
 
     // ----- 4. Observation -----
-    await RealTestHelpers.tapTab(tester, 'Observations');
-    final addObs = find.byKey(const Key('add-observation-button'));
-    await RealTestHelpers.waitForWidget(tester, addObs,
-        timeout: const Duration(seconds: 10),
-        description: 'bouton add-observation-button');
-    await tester.tap(addObs);
-    await RealTestHelpers.pumpFor(tester, const Duration(seconds: 4));
-    await _enterCommentIfAny(tester, '$marker obs');
-    await GenericFormFiller.fillRequiredFields(tester,
-        moduleCode: moduleCode, text: marker);
-    await _save(tester);
+    if (withObservation) {
+      await RealTestHelpers.tapTab(tester, 'Observations');
+      final addObs = find.byKey(const Key('add-observation-button'));
+      await RealTestHelpers.waitForWidget(tester, addObs,
+          timeout: const Duration(seconds: 10),
+          description: 'bouton add-observation-button');
+      await tester.tap(addObs);
+      await RealTestHelpers.pumpFor(tester, const Duration(seconds: 4));
+      await _enterCommentIfAny(tester, '$marker obs');
+      await GenericFormFiller.fillRequiredFields(tester,
+          moduleCode: moduleCode, text: marker);
+      await _save(tester);
+    }
 
     // ----- 5. Téléversement -----
     await RealTestHelpers.navigateBackToHome(tester);
@@ -137,12 +142,16 @@ void main() {
         await _list(dio, moduleCode, 'visits', {'id_base_site': idSite});
     expect(visits, hasLength(1), reason: 'visite absente du serveur');
     final idVisit = visits.single['id_base_visit'] as int;
-    final observations = await _observations(dio, moduleCode, idVisit);
-    expect(observations, hasLength(1),
-        reason: 'observation absente du serveur');
+    final observations = withObservation
+        ? await _observations(dio, moduleCode, idVisit)
+        : const <Map<String, dynamic>>[];
+    if (withObservation) {
+      expect(observations, hasLength(1),
+          reason: 'observation absente du serveur');
+    }
     debugPrint('Aller-retour vérifié ($moduleCode) : site $idSite, '
-        'visite $idVisit, observation '
-        '${observations.single['id_observation']}'
+        'visite $idVisit'
+        '${withObservation ? ', observation ${observations.single['id_observation']}' : ''}'
         '${withGroup ? ', groupe $idGroup' : ''}');
   });
 }

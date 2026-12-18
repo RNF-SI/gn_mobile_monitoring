@@ -112,4 +112,25 @@ void main() {
     expect(find.textContaining('Rien n\'a été envoyé. 5 enregistrements sont '
         'toujours sur ce téléphone'), findsOneWidget);
   });
+
+  testWidgets('« Que faire ? » ouvre l\'aide sur le téléversement interrompu',
+      (tester) async {
+    await pump(
+        tester,
+        UploadReport.fromData(visits: {
+          'visits_sent': 1,
+          'visits_remaining': 1,
+        }));
+
+    await tester.tap(find.byKey(const Key('upload-report-help')));
+    await tester.pumpAndSettle();
+    expect(find.text('Aide'), findsOneWidget);
+    expect(find.textContaining('Relancez le téléversement quand le réseau'),
+        findsOneWidget);
+  });
+
+  testWidgets('tout envoyé : pas de renvoi vers l\'aide', (tester) async {
+    await pump(tester, UploadReport.fromData(visits: {'visits_sent': 2}));
+    expect(find.byKey(const Key('upload-report-help')), findsNothing);
+  });
 }

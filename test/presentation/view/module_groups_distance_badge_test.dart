@@ -156,4 +156,13 @@ void main() {
     expect(badgeIn('Aire vide', find.text('Position inconnue')),
         findsOneWidget);
   });
+
+  testWidgets('tri par distance : la plus proche en tête, les non situées '
+      'à la fin', (tester) async {
+    await pumpPage(tester, position: user);
+
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(top('Aire à transects'), lessThan(top('Aire située')));
+    expect(top('Aire située'), lessThan(top('Aire vide')));
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -460,8 +462,9 @@ class RealTestHelpers {
   /// telecharger un autre module qui apparait avant dans la liste.
   static Future<void> downloadAndOpenModule(
     WidgetTester tester,
-    String moduleCode,
-  ) async {
+    String moduleCode, {
+    Duration downloadTimeout = const Duration(minutes: 5),
+  }) async {
     final moduleCardKey = 'module-card-$moduleCode';
     final moduleCard = find.byKey(Key(moduleCardKey));
 
@@ -527,7 +530,7 @@ class RealTestHelpers {
         moduleCard: moduleCard,
         targetButton: openButtonInCard,
         moduleCode: moduleCode,
-        timeout: const Duration(minutes: 5),
+        timeout: downloadTimeout,
       );
       debugPrint('Telechargement de $moduleCode termine');
       await pumpFor(tester, visualDelay);
@@ -1139,6 +1142,28 @@ class RealTestHelpers {
       await tester.tap(target.first);
       await pumpFor(tester, const Duration(seconds: 4));
     }
+  }
+
+  /// Vrai si l'arbre du protocole a un niveau [object] (`observation`,
+  /// `sites_group`…), d'après la configuration du serveur : craves ou
+  /// apollons s'arrêtent à la visite.
+  static Future<bool> protocolHas(RealE2EConfig config, String object) async {
+    final dio = await serverClient(config);
+    final code = config.moduleCode;
+    for (final path in [
+      '/monitorings/refacto/$code/config',
+      '/monitorings/config/$code',
+    ]) {
+      try {
+        final data = (await dio.get(path)).data;
+        if (data is Map && data['tree'] != null) {
+          return jsonEncode(data['tree']).contains('"$object"');
+        }
+      } on DioException catch (e) {
+        if (e.response?.statusCode != 404) rethrow;
+      }
+    }
+    return true;
   }
 
   /// Vrai si le module affiché gère des groupes de sites.

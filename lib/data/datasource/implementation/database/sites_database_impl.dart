@@ -34,6 +34,12 @@ class SitesDatabaseImpl implements SitesDatabase {
   }
   
   @override
+  Future<void> updateSites(List<BaseSite> sites) async {
+    final db = await _database;
+    await db.sitesDao.updateSites(sites);
+  }
+
+  @override
   Future<void> deleteSite(int siteId) async {
     final db = await _database;
     await db.sitesDao.deleteSite(siteId);

@@ -700,6 +700,13 @@ void main() {
       
       // Vérifier que le message d'erreur est affiché
       expect(find.textContaining('Aucun jeu de données ne vous est ouvert en saisie'), findsOneWidget);
+
+      // « En savoir plus » ouvre l'aide sur les droits (#257).
+      await tester.tap(find.byKey(const Key('dataset-help')));
+      await tester.pumpAndSettle();
+      expect(find.text('Aide'), findsOneWidget);
+      expect(find.textContaining('L\'application applique vos droits GeoNature'),
+          findsOneWidget);
     });
   });
 

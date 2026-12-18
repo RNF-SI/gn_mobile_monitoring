@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -374,5 +376,43 @@ void main() {
     final updatedModuleInfo = state.data!.values[0];
     expect(updatedModuleInfo.downloadStatus,
         equals(ModuleDownloadStatus.moduleNotDownloaded));
+  });
+  test('rechargement de la liste pendant un téléchargement (#243)', () async {
+    const module = Module(id: 1, moduleCode: 'POPAmphibien', downloaded: false);
+    final viewModel =
+        container.read(userModuleListeViewModelStateNotifierProvider.notifier);
+    when(() => mockGetModulesUseCase.execute())
+        .thenAnswer((_) async => [module]);
+    await viewModel.loadModules();
+    when(() => mockGetTokenFromLocalStorageUseCase.execute())
+        .thenAnswer((_) async => 'jeton');
+    final download = Completer<void>();
+    when(() => mockDownloadCompleteModuleUseCase.execute(
+        any(), any(), any(), any())).thenAnswer((_) => download.future);
+
+    final started = viewModel.startDownloadModule(
+        const ModuleInfo(
+            module: module,
+            downloadStatus: ModuleDownloadStatus.moduleNotDownloaded),
+        mockContext);
+    await Future<void>.delayed(Duration.zero);
+
+    // Tirer pour rafraîchir : la base relit le module (champ modifié).
+    when(() => mockGetModulesUseCase.execute()).thenAnswer(
+        (_) async => [module.copyWith(moduleLabel: 'POP Amphibien')]);
+    await viewModel.loadModules();
+    ModuleInfo current() => container
+        .read(userModuleListeViewModelStateNotifierProvider)
+        .data!
+        .values
+        .single;
+    expect(current().downloadStatus, ModuleDownloadStatus.moduleDownloading,
+        reason: 'la progression reste affichée');
+    expect(current().module.moduleLabel, 'POP Amphibien');
+
+    download.complete();
+    await started;
+    expect(current().downloadStatus, ModuleDownloadStatus.moduleDownloaded,
+        reason: 'la fin du téléchargement s\'applique au module relu');
   });
 }

@@ -26,6 +26,7 @@ import 'package:gn_mobile_monitoring/data/db/migrations/029_fix_visit_meta_dates
 import 'package:gn_mobile_monitoring/data/db/migrations/030_nullable_dataset_objectif.dart';
 import 'package:gn_mobile_monitoring/data/db/migrations/031_module_permissions.dart';
 import 'package:gn_mobile_monitoring/data/db/migrations/032_observers.dart';
+import 'package:gn_mobile_monitoring/data/db/migrations/033_site_group_indexes.dart';
 import 'package:gn_mobile_monitoring/data/db/dao/observers_dao.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/app_metadata.dart';
 import 'package:gn_mobile_monitoring/data/db/tables/bib_listes.dart';
@@ -182,7 +183,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 32;
+  int get schemaVersion => 33;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -219,6 +220,7 @@ class AppDatabase extends _$AppDatabase {
           await migration30(m, this);
           await migration31(m, this);
           await migration32(m, this);
+          await migration33(m, this);
         },
         onUpgrade: (Migrator m, int from, int to) async {
           final db = this; // Access the database instance
@@ -316,6 +318,9 @@ class AppDatabase extends _$AppDatabase {
                 break;
               case 32:
                 await migration32(m, db);
+                break;
+              case 33:
+                await migration33(m, db);
                 break;
               default:
                 throw Exception("Unexpected schema version: $i");

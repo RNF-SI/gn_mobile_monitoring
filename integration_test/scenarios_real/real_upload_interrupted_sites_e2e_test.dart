@@ -191,6 +191,12 @@ void main() {
 
   testWidgets('coupures du serveur pendant l\'envoi des groupes et des sites',
       (tester) async {
+    if (!await RealTestHelpers.protocolHas(config, 'sites_group') ||
+        !await RealTestHelpers.protocolHas(config, 'observation')) {
+      markTestSkipped(
+          '${config.moduleCode} : pas de groupes de sites ou d\'observations');
+      return;
+    }
     await setMode('pass');
     await RealTestHelpers.loginAndReachHome(tester, testApp, config);
     final dio = await RealTestHelpers.serverClient(config);

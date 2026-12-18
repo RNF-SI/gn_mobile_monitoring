@@ -6,11 +6,17 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 
 ## 🆕 Dernières Améliorations (Décembre 2026 — `v1.3.1+6`)
 
-### Prochaine version (PR #264)
+### Prochaine version (develop : PR #264 et suites)
+- ✅ **Aide dans l'application** : menu ☰ → « Aide », en rubriques ; le bilan d'un téléversement incomplet et le message « Aucun jeu de données » y renvoient (voir [Aide](#-aide-dans-lapplication)).
 - ✅ **Permissions du web** (#257) : l'app ne propose que les créations et les jeux de données que le web autorise au compte connecté (voir [Permissions](#-permissions-257)).
 - ✅ **Plusieurs observateurs** (#230) : choix dans la liste d'observateurs du module, utilisateur connecté coché d'office et pouvant se retirer, personnes reprises d'une saisie enchaînée selon `keep`, **observateurs par défaut** réglés dans le menu ; observateur principal et déterminateur choisis dans la liste ; noms affichés (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)).
 - ✅ **Téléversements interrompus** (#263, #265, #267) : bilan qui dit ce qui est parti et ce qui reste sur le téléphone ; une visite créée sans ses observations reste à envoyer ; un site attend que son groupe soit envoyé.
-- ✅ **Pas de doublon ni de confusion** (#261, #262, #266) : un site créé sur le téléphone n'est plus doublé ni confondu avec un site du serveur au téléchargement ; un objet dont la réponse du serveur s'est perdue n'est pas renvoyé (recherche par UUID). Testé sur téléphone en coupant le serveur à chaque étape (2.17.6 et 2.18.0).
+- ✅ **Pas de doublon ni de confusion** (#261, #262, #266, #253) : un site créé sur le téléphone n'est plus doublé ni confondu avec un site du serveur au téléchargement ; un objet dont la réponse du serveur s'est perdue n'est pas renvoyé (recherche par UUID). Testé sur téléphone en coupant le serveur à chaque étape (2.17.6 et 2.18.0).
+- ✅ **Tous les champs du protocole dans les formulaires** (#270) : comme sur le web (monitoring 1.3 et 1.4), un champ qui a un widget est affiché même s'il n'est pas dans `display_properties`, qui ne sert plus qu'à l'ordre. Exemple : « Commentaires » apparaît enfin sur les visites de craves, chronoventaire, osmodermes et ligne_lecture. Seul écart restant : les **médias** (photos), que l'app ne sait pas encore envoyer, ne sont pas proposés.
+- ✅ **Écrevisses** : une liste d'observateurs déclarée par un identifiant numérique (`code_list: 1`) ne fait plus disparaître les champs de base du site et de la visite (régression trouvée avant sortie).
+- ✅ **Champ « Modules » des groupes** : il n'est plus demandé (le web le préremplit avec le module courant, l'app rattache le groupe au module à l'envoi) ; il bloquait l'enregistrement d'un groupe POP ou blaireau depuis #270.
+- ✅ **Visite d'un protocole sans observations** (craves, apollons, osmodermes) : après « Enregistrer », la fiche de la visite remplace le formulaire ; « Retour » ne ramène plus au formulaire rempli.
+- ✅ **Gros protocoles** (#243) : sites et groupes téléchargés par pages de 1 000 (24 000 sites d'un bloc : 154 s au serveur, au-delà du délai de l'app, d'où l'échec) et enregistrés par lots (avant : relecture de tous les groupes pour chaque groupe, trois requêtes par site). Sur PC, enregistrement de 2 000 groupes et 24 000 sites : 18 s → 0,8 s ; « Mettre à jour les données » : 4,6 s → 1,6 s. Sur téléphone (Pixel 6a, 2 000 groupes, 24 000 sites) : téléchargement complet en ~85 s, dont 74 s d'attente du serveur. Corrigés au passage : module marqué téléchargé avant ses sites (« Ouvrir » sur un module vide), liste de l'accueil qui lisait tous les sites à chaque rafraîchissement (écran figé), index des sites par groupe (migration 33), tri des groupes et marqueurs de la carte recalculés à chaque reconstruction ou position GPS. Le journal donne les durées serveur / enregistrement / ouverture. Banc : `.github/geonature-e2e/big_volume.sh`, `test/perf/`, scénario `real_big_volume_e2e_test.dart`.
 
 ### `v1.3.1`
 - ✅ **Recherche de taxons** : pastille « valide » (verte, nom en gras) ou « synonyme » (orange, nom en gris) devant chaque résultat ; liste des résultats plus haute.
@@ -407,6 +413,44 @@ L'app propose les mêmes créations que le web, compte par compte.
 
 **Comparaison au web** : banc `.github/geonature-e2e/permissions/` (13 comptes aux droits différents : lecture seule, « mes données », mon organisme, tout, sans jeu de données, sans module, droits hérités d'un groupe…). `web_reference.py` relève ce que le web autorise et vérifie que le serveur accepte ou refuse comme il l'annonce ; le test sur téléphone `real_permissions_e2e_test` vérifie, compte par compte, que l'app propose les mêmes créations, jeux de données, groupes et sites. Vert sur GeoNature 2.17.6 et 2.18.0. Plusieurs observateurs aux droits différents : `real_observers_e2e_test` (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)). Mode d'emploi dans le README du banc.
 
+## 🔄 Synchronisation : téléchargement et téléversement
+
+Deux actions du menu ☰ :
+- **« Mettre à jour les données »** (serveur → téléphone) : modules, configuration, nomenclatures, taxons, jeux de données, listes d'observateurs, droits, groupes de sites et sites. Les visites et observations ne sont jamais téléchargées.
+- **« Téléversement »** (téléphone → serveur) : module par module, dans l'ordre groupes de sites, sites, visites, observations, détails.
+
+### Téléversement interrompu (#263, #265, #267)
+- **Bilan réel** : pour chaque type de saisie, « Envoyés à GeoNature » et « Restent sur ce téléphone », calculés objet par objet (plus de chiffres estimés). Titre « Téléversement incomplet » ou « non effectué » au lieu de « Échec », avec une phrase qui dit où sont les données ; « Que faire ? » ouvre l'aide.
+- **Visite à moitié envoyée** (#265) : une visite créée sur le serveur dont les observations ne sont pas toutes parties reste « à téléverser » ; la reprise envoie les observations restantes sur la même visite, et ses observations restent protégées sur le téléphone.
+- **Site d'un groupe pas encore envoyé** (#267) : le site attend que son groupe créé sur le téléphone soit envoyé, au lieu de partir avec l'identifiant local du groupe.
+- Les visites et observations envoyées sont supprimées du téléphone seulement après confirmation du serveur ; les groupes et sites envoyés restent, verrouillés.
+
+### Réponse perdue : pas de doublon (#266, #253)
+- Chaque groupe, site, visite et observation porte un UUID créé sur le téléphone, envoyé dans `properties` (`uuid_sites_group`, `uuid_base_site`, `uuid_base_visit`, `uuid_observation`) et gardé par le serveur.
+- Avant chaque création, l'app note l'envoi en cours (`app_metadata`, clé `upload_in_flight:`). Si la réponse se perd (coupure, appel reçu), la reprise cherche d'abord l'objet sur le serveur par son UUID (listes filtrées par `uuid_*` ; sur monitoring 1.3, lecture des observations de la visite une à une) et reprend son identifiant au lieu de le recréer.
+
+### Objets créés sur le téléphone et « Mettre à jour les données » (#261, #262)
+- Un groupe ou un site créé sur le téléphone est rapproché de sa version serveur par l'identifiant que le serveur lui a donné (`server_site_id`, `server_site_group_id`), plus par son numéro local : il n'apparaît qu'une fois, sans faux conflit (#261).
+- Si son numéro local est déjà celui d'un autre site ou groupe du serveur, il est renuméroté avant le téléchargement, avec ses visites, compléments et rattachements : il n'est plus écrasé (#262).
+
+**Tests sur téléphone** : coupures du serveur à chaque étape par `integration_test/tools/flaky_proxy.py` (7 pendant l'envoi des groupes et sites, 7 pendant les visites et observations) et scénario #261, verts sur GeoNature 2.17.6 et 2.18.0 (voir [E2E_REAL_API_TESTS.md](E2E_REAL_API_TESTS.md)).
+
+## ❓ Aide dans l'application
+
+Menu ☰ → **« Aide »** : rubriques dépliables, écrites pour les personnes qui saisissent sur le terrain.
+
+| Rubrique | Contenu | Ouverte depuis |
+|---|---|---|
+| Saisir sur le terrain, envoyer au retour | Parcours télécharger → saisir hors ligne → téléverser | menu |
+| Observateurs (#230) | Utilisateur coché d'office, « Ajouter / retirer », observateurs par défaut, déterminateur à choisir, enchaînement | menu |
+| Pourquoi je ne peux pas créer… (#257) | Boutons selon les droits du web, jeux de données ouverts en saisie, « Mettre à jour les données » après un changement de droits | menu, « En savoir plus » sous « Aucun jeu de données… » |
+| Téléversement interrompu (#263, #265, #267) | Lire le bilan, relancer, visite gardée tant que ses observations ne sont pas parties, site qui attend son aire | menu, « Que faire ? » du bilan incomplet |
+| Relancer sans créer de doublon (#266, #253) | Réponse perdue, identifiant unique vérifié à la reprise | menu |
+| Mettre à jour avec des saisies en attente (#261, #262) | Aires et sites du téléphone gardés, reconnus après envoi, pas écrasés | menu |
+| En cas de problème | « Export des logs », « Informations de connexion » | menu |
+
+Le contenu est dans `lib/presentation/view/help/help_content.dart`. Un test (`test/presentation/view/help_page_test.dart`) vérifie que chaque libellé cité entre « » (bouton, menu, message) existe dans l'app : renommer un bouton sans mettre l'aide à jour fait échouer la suite.
+
 ## 🔄 Mapping Configuration → Widget
 
 | Configuration JSON | Widget Flutter | Particularités |
@@ -601,7 +645,7 @@ Configuration JSON (GeoNature)
     ↓ (téléchargement du module : stockage tel quel, sans conversion)
     ↓
 FormConfigParser.generateUnifiedSchema()
-    ↓ (fusion generic + specific, substitution __MODULE.*, filtrage display_form/display_properties)
+    ↓ (fusion generic + specific, substitution __MODULE.*, tous les champs à widget, ordre selon display_properties (#270))
     ↓
 DynamicFormBuilder (State Management)
     ↓
