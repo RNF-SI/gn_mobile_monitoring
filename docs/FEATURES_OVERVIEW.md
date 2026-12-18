@@ -12,6 +12,8 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 - ✅ **Plusieurs observateurs** (#230) : choix dans la liste d'observateurs du module, utilisateur connecté coché d'office et pouvant se retirer, personnes reprises d'une saisie enchaînée selon `keep`, **observateurs par défaut** réglés dans le menu ; observateur principal et déterminateur choisis dans la liste ; noms affichés (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)).
 - ✅ **Téléversements interrompus** (#263, #265, #267) : bilan qui dit ce qui est parti et ce qui reste sur le téléphone ; une visite créée sans ses observations reste à envoyer ; un site attend que son groupe soit envoyé.
 - ✅ **Pas de doublon ni de confusion** (#261, #262, #266, #253) : un site créé sur le téléphone n'est plus doublé ni confondu avec un site du serveur au téléchargement ; un objet dont la réponse du serveur s'est perdue n'est pas renvoyé (recherche par UUID). Testé sur téléphone en coupant le serveur à chaque étape (2.17.6 et 2.18.0).
+- ✅ **Tous les champs du protocole dans les formulaires** (#270) : comme sur le web (monitoring 1.3 et 1.4), un champ qui a un widget est affiché même s'il n'est pas dans `display_properties`, qui ne sert plus qu'à l'ordre. Exemple : « Commentaires » apparaît enfin sur les visites de craves, chronoventaire, osmodermes et ligne_lecture. Seul écart restant : les **médias** (photos), que l'app ne sait pas encore envoyer, ne sont pas proposés.
+- ✅ **Écrevisses** : une liste d'observateurs déclarée par un identifiant numérique (`code_list: 1`) ne fait plus disparaître les champs de base du site et de la visite (régression trouvée avant sortie).
 
 ### `v1.3.1`
 - ✅ **Recherche de taxons** : pastille « valide » (verte, nom en gras) ou « synonyme » (orange, nom en gris) devant chaque résultat ; liste des résultats plus haute.
@@ -640,7 +642,7 @@ Configuration JSON (GeoNature)
     ↓ (téléchargement du module : stockage tel quel, sans conversion)
     ↓
 FormConfigParser.generateUnifiedSchema()
-    ↓ (fusion generic + specific, substitution __MODULE.*, filtrage display_form/display_properties)
+    ↓ (fusion generic + specific, substitution __MODULE.*, tous les champs à widget, ordre selon display_properties (#270))
     ↓
 DynamicFormBuilder (State Management)
     ↓
