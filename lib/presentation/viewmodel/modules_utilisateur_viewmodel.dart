@@ -70,8 +70,23 @@ class UserModulesViewModel
     try {
       final modules = await _getModulesUseCase.execute();
 
+      // Un rechargement pendant un téléchargement (tirer pour rafraîchir,
+      // fin de synchro) garde la progression du module en cours : sinon la
+      // carte repassait à « Télécharger » alors que le téléchargement
+      // continuait, et un second appui en lançait un autre par-dessus.
+      final inProgress = <int, ModuleInfo>{
+        for (final info in state.data?.values ?? const <ModuleInfo>[])
+          if (info.downloadStatus == ModuleDownloadStatus.moduleDownloading ||
+              info.downloadStatus ==
+                  ModuleDownloadStatus.moduleFetchingDownload ||
+              info.downloadStatus == ModuleDownloadStatus.moduleRemoving)
+            info.module.id: info,
+      };
+
       // Fetch downloaded status for each module
       final moduleInfos = modules.map((module) {
+        final current = inProgress[module.id];
+        if (current != null) return current.copyWith(module: module);
         final downloaded = module.downloaded ?? false;
         return ModuleInfo(
           module: module,
