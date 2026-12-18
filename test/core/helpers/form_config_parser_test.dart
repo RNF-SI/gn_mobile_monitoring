@@ -194,5 +194,22 @@ void main() {
       expect(schema.keys, isNot(contains('medias')),
           reason: "l'app n'envoie pas encore de fichiers");
     });
+
+    test('les modules d\'un groupe ne sont pas à saisir', () {
+      // Le web préremplit ce champ obligatoire avec le module courant ;
+      // l'app rattache le groupe au module elle-même à l'envoi.
+      final group = ObjectConfig(
+        generic: {
+          'sites_group_name': GenericFieldConfig(
+              attributLabel: 'Nom', typeWidget: 'text', required: true),
+          'modules': GenericFieldConfig(
+              attributLabel: 'Modules', typeWidget: 'datalist', required: true),
+        },
+      );
+      final groupSchema = FormConfigParser.generateUnifiedSchema(group, null,
+          objectType: 'sites_group');
+      expect(groupSchema.keys, contains('sites_group_name'));
+      expect(groupSchema.keys, isNot(contains('modules')));
+    });
   });
 }

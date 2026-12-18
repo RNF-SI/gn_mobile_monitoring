@@ -791,6 +791,10 @@ class FormConfigParser {
       // champ calculé.
       'nb_visits',
       'last_visit',
+      // Modules d'un groupe ou d'un site : le web le préremplit avec le
+      // module courant ; l'app fait ce rattachement elle-même à l'envoi
+      // (sites_api_impl), le champ n'a pas à être saisi (#270).
+      'modules',
     ];
 
     // Liste des champs à exclure spécifiquement pour les groupes de sites
