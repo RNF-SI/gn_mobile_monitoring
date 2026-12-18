@@ -733,28 +733,26 @@ class SitesRepositoryImpl implements SitesRepository {
           }
         }
 
-        // 6. Ajouter les nouveaux groupes de sites
-        for (final siteGroup in siteGroupsToAdd) {
-          // Vérifier si le groupe existe déjà dans la base (pour un autre module)
-          final existingSiteGroups = await database.getAllSiteGroups();
-          final existingGroup = existingSiteGroups.firstWhere(
-            (g) => g.idSitesGroup == siteGroup.idSitesGroup,
-            orElse: () => const SiteGroup(idSitesGroup: -1),
-          );
-
-          if (existingGroup.idSitesGroup == -1) {
-            // Le groupe n'existe pas du tout, l'ajouter
-            await database.insertSiteGroups([siteGroup]);
-          }
-
-          // Créer la relation groupe-module
-          await database.insertSiteGroupModules([
-            SitesGroupModule(
-              idSitesGroup: siteGroup.idSitesGroup,
-              idModule: module.id,
-            )
+        // 6. Ajouter les nouveaux groupes de sites. Un groupe peut déjà
+        // exister pour un autre module : seul le lien est alors ajouté.
+        // Groupes existants lus une fois (une fois par groupe ajouté :
+        // quadratique, #243), écritures groupées.
+        if (siteGroupsToAdd.isNotEmpty) {
+          final knownIds = (await database.getAllSiteGroups())
+              .map((g) => g.idSitesGroup)
+              .toSet();
+          await database.insertSiteGroups([
+            for (final siteGroup in siteGroupsToAdd)
+              if (knownIds.add(siteGroup.idSitesGroup)) siteGroup,
           ]);
-          itemsAdded++;
+          await database.insertSiteGroupModules([
+            for (final siteGroup in siteGroupsToAdd)
+              SitesGroupModule(
+                idSitesGroup: siteGroup.idSitesGroup,
+                idModule: module.id,
+              ),
+          ]);
+          itemsAdded += siteGroupsToAdd.length;
         }
 
         // 7. Mettre à jour les groupes existants

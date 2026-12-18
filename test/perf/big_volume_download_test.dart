@@ -182,4 +182,23 @@ void main() {
     expect(await db.select(db.tBaseSites).get(), hasLength(nbSites));
     expect(await db.select(db.corSiteModuleTable).get(), hasLength(nbSites));
   }, timeout: const Timeout(Duration(minutes: 30)));
+
+  test('mise à jour des données : $nbGroups groupes nouveaux sur le serveur',
+      () async {
+    await repository.fetchSitesForModule(moduleCode, 't');
+
+    late final Object result;
+    final update = await timed(() async {
+      result =
+          await repository.incrementalSyncSiteGroupsWithConflictHandling('t');
+    });
+    // ignore: avoid_print
+    print('BIG_VOLUME ajout de $nbGroups groupes à la mise à jour : '
+        '${update.inMilliseconds} ms');
+
+    expect((result as dynamic).success, isTrue);
+    expect(await db.select(db.tSitesGroups).get(), hasLength(nbGroups));
+    expect(await db.select(db.corSitesGroupModuleTable).get(),
+        hasLength(nbGroups));
+  }, timeout: const Timeout(Duration(minutes: 30)));
 }
