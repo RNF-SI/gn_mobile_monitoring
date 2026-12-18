@@ -224,4 +224,18 @@ void main() {
         '${elapsed.inMilliseconds} ms');
     expect(counts, everyElement(perGroup));
   }, timeout: const Timeout(Duration(minutes: 30)));
+  test('liste des modules de l\'accueil avec $nbSites sites téléchargés',
+      () async {
+    await repository.fetchSitesForModule(moduleCode, 't');
+    await repository.fetchSiteGroupsForModule(moduleCode, 't');
+    final modulesDb = ModuleDatabaseImpl();
+    await modulesDb.getAllModules(); // chauffe
+    final elapsed = await timed(() async {
+      final modules = await modulesDb.getAllModules();
+      expect(modules.single.moduleCode, moduleCode);
+    });
+    // ignore: avoid_print
+    print('BIG_VOLUME liste des modules (accueil) : '
+        '${elapsed.inMilliseconds} ms');
+  }, timeout: const Timeout(Duration(minutes: 30)));
 }

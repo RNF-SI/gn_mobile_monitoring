@@ -28,23 +28,20 @@ part 'modules_dao.g.dart'; // Updated file name
 class ModulesDao extends DatabaseAccessor<AppDatabase> with _$ModulesDaoMixin {
   ModulesDao(super.db);
 
+  /// Modules avec leur complément, sans sites ni groupes : c'est la liste
+  /// de l'accueil, relue à chaque rafraîchissement. Y joindre tous les
+  /// sites figeait l'écran sur un gros protocole (24 000 sites : 1,2 s sur
+  /// PC, bien plus sur téléphone, #243). Le module complet se lit par
+  /// [getModuleWithRelationsById].
   Future<List<Module>> getAllModules() async {
     final dbModules = await select(tModules).get();
-
-    // Fetch and attach sites for each module
-    // Fetch and attach site groups for each module
-    final modules = <Module>[];
-    for (var dbModule in dbModules) {
-      final sites = await db.sitesDao.getSitesByModuleId(dbModule.idModule);
-      final siteGroups = await db.sitesDao
-          .getGroupsByModuleId(dbModule.idModule); // Access SitesDao
-      final complement = await getModuleComplementById(dbModule.idModule);
-      final module = dbModule.toDomainWithComplementSitesAndSiteGroups(
-          complement, sites, siteGroups);
-      modules.add(module);
-    }
-
-    return modules;
+    final complements = {
+      for (final c in await getAllModuleComplements()) c.idModule: c,
+    };
+    return [
+      for (final dbModule in dbModules)
+        dbModule.toDomain().copyWith(complement: complements[dbModule.idModule]),
+    ];
   }
 
   Future<void> insertModules(List<Module> modules) async {

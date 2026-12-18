@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/presentation/widgets/complete_module_infos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
@@ -103,7 +104,7 @@ class SyncErrorNavigationService {
           moduleName = moduleInfo.module.moduleLabel ?? 'Module ${visit.idModule}';
           
           // Chercher le site dans ce module
-          final site = moduleInfo.module.sites
+          final site = (await withSitesAndGroups(ref, moduleInfo)).module.sites
               ?.where((s) => s.idBaseSite == visit.idBaseSite)
               .firstOrNull;
           
@@ -149,7 +150,7 @@ class SyncErrorNavigationService {
         if (moduleInfo != null) {
           moduleName = moduleInfo.module.moduleLabel ?? 'Module ${visit.idModule}';
           
-          final site = moduleInfo.module.sites
+          final site = (await withSitesAndGroups(ref, moduleInfo)).module.sites
               ?.where((s) => s.idBaseSite == visit.idBaseSite)
               .firstOrNull;
           
@@ -290,7 +291,7 @@ class SyncErrorNavigationService {
             .toList();
         
         if (moduleToOpen.isNotEmpty) {
-          moduleInfo = moduleToOpen.first;
+          moduleInfo = await withSitesAndGroups(ref, moduleToOpen.first);
           
           // Rechercher le site dans ce module
           final siteToOpen = moduleInfo.module.sites
@@ -402,7 +403,7 @@ class SyncErrorNavigationService {
             .toList();
         
         if (moduleToOpen.isNotEmpty) {
-          moduleInfo = moduleToOpen.first;
+          moduleInfo = await withSitesAndGroups(ref, moduleToOpen.first);
           
           final siteToOpen = moduleInfo.module.sites
               ?.where((s) => s.idBaseSite == siteId)
@@ -487,7 +488,8 @@ class SyncErrorNavigationService {
 
       if (modulesState.data != null) {
         // Chercher le module qui contient ce site
-        for (final info in modulesState.data!.values) {
+        for (final info in await downloadedWithSitesAndGroups(
+            ref, modulesState.data!.values)) {
           final hasSite = info.module.sites
               ?.any((s) => s.idBaseSite == siteId) ?? false;
           if (hasSite) {
