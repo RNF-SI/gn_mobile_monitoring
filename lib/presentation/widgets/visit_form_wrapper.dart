@@ -253,8 +253,12 @@ class VisitFormWrapper extends ConsumerWidget {
                 }
               }
             } else {
-              // Pas de config d'observation, naviguer directement vers la page de détail
+              // Pas d'observation à proposer : fermer le formulaire puis ouvrir
+              // la visite, comme après « Non » ci-dessus. Sans cela la fiche
+              // s'ouvrait par-dessus le formulaire, et « Retour » ramenait au
+              // formulaire rempli (protocoles sans observations : craves…).
               if (context.mounted) {
+                await _navigateToSiteDetailPage(context, site, siteGroup, moduleInfo);
                 await _navigateToVisitDetailPage(context, newVisit);
                 return false; // Navigation personnalisée faite, empêcher le pop automatique
               }
