@@ -161,4 +161,25 @@ void main() {
     expect(links.where((l) => l.idModule == idModule), hasLength(nbSites));
     expect(links.where((l) => l.idModule == 2), hasLength(1));
   });
+
+  test('mise à jour des données : $nbSites sites déjà téléchargés', () async {
+    await repository.fetchSitesForModule(moduleCode, 't');
+    await repository.fetchSiteGroupsForModule(moduleCode, 't');
+
+    // Premier passage pour chauffer le moteur Dart du test (sinon la
+    // première lecture de 24 000 lignes coûte 20 s de plus), mesure au
+    // second : mêmes données, même travail.
+    await repository.incrementalSyncSitesWithConflictHandling('t');
+    late final Object result;
+    final update = await timed(() async {
+      result = await repository.incrementalSyncSitesWithConflictHandling('t');
+    });
+    // ignore: avoid_print
+    print('BIG_VOLUME mise à jour des sites ($nbSites) : '
+        '${update.inMilliseconds} ms');
+
+    expect((result as dynamic).success, isTrue);
+    expect(await db.select(db.tBaseSites).get(), hasLength(nbSites));
+    expect(await db.select(db.corSiteModuleTable).get(), hasLength(nbSites));
+  }, timeout: const Timeout(Duration(minutes: 30)));
 }

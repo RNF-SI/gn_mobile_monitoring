@@ -57,15 +57,12 @@ class SitesRepositoryImpl implements SitesRepository {
         var localSiteIdsForModule =
             localSiteModules.map((sm) => sm.idSite).toSet();
 
-        // Récupérer les détails des sites locaux pour ce module
-        Future<List<BaseSite>> loadLocalSites() async {
-          final sites = <BaseSite>[];
-          for (final siteId in localSiteIdsForModule) {
-            final site = await database.getSiteById(siteId);
-            if (site != null) sites.add(site);
-          }
-          return sites;
-        }
+        // Récupérer les détails des sites locaux pour ce module, en une
+        // lecture (une par site : 24 000 requêtes, #243).
+        Future<List<BaseSite>> loadLocalSites() async => [
+              for (final site in await database.getAllSites())
+                if (localSiteIdsForModule.contains(site.idBaseSite)) site,
+            ];
 
         var localSitesForModule = await loadLocalSites();
 
@@ -219,31 +216,27 @@ class SitesRepositoryImpl implements SitesRepository {
           }
         }
 
-        // 6. Ajouter les nouveaux sites
-        for (final site in sitesToAdd) {
-          // Vérifier si le site existe déjà dans la base (pour un autre module)
-          final existingSite = await database.getSiteById(site.idBaseSite);
-
-          if (existingSite == null) {
-            // Le site n'existe pas du tout, l'ajouter
-            await database.insertSites([site]);
-          }
-
-          // Créer la relation site-module
-          await database.insertSiteModule(SiteModule(
-            idSite: site.idBaseSite,
-            idModule: module.id,
-          ));
-          itemsAdded++;
+        // 6. Ajouter les nouveaux sites, par lots. Un site peut déjà
+        // exister pour un autre module : seul le lien est alors ajouté.
+        if (sitesToAdd.isNotEmpty) {
+          final knownIds =
+              (await database.getAllSites()).map((s) => s.idBaseSite).toSet();
+          await database.insertSites([
+            for (final site in sitesToAdd)
+              if (knownIds.add(site.idBaseSite)) site,
+          ]);
+          await database.insertSiteModules([
+            for (final site in sitesToAdd)
+              SiteModule(idSite: site.idBaseSite, idModule: module.id),
+          ]);
+          itemsAdded += sitesToAdd.length;
         }
 
-        // 7. Mettre à jour les sites existants
-        for (final site in sitesToUpdate) {
-          // Mettre à jour avec la version depuis l'API (isLocal = false)
-          // Un site téléversé puis récupéré depuis l'API n'est plus modifiable
-          await database.updateSite(site);
-          itemsUpdated++;
-        }
+        // 7. Mettre à jour les sites existants avec la version de l'API
+        // (isLocal = false) : un site téléversé puis récupéré depuis l'API
+        // n'est plus modifiable.
+        await database.updateSites(sitesToUpdate);
+        itemsUpdated += sitesToUpdate.length;
 
         // 8. Gérer les site complements pour ce module
         // Récupérer directement les compléments des sites de ce module via la base de données
@@ -253,12 +246,13 @@ class SitesRepositoryImpl implements SitesRepository {
         final existingComplementsMap = Map.fromEntries(
             existingComplementsForModule.map((c) => MapEntry(c.idBaseSite, c)));
 
+        // Compléments nouveaux ou modifiés, écrits ensemble à la fin.
+        final complementsToWrite = <SiteComplement>[];
         for (final complement in remoteSiteComplements) {
           final existing = existingComplementsMap[complement.idBaseSite];
           if (existing == null) {
             // Nouveau complément pour ce site
-            await database.insertSiteComplements([complement]);
-            print('Complément ajouté pour le site ${complement.idBaseSite}');
+            complementsToWrite.add(complement);
           } else if (existing != complement) {
             // Complément modifié - détailler les changements
             bool hasChanges = false;
@@ -279,12 +273,13 @@ class SitesRepositoryImpl implements SitesRepository {
             }
 
             if (hasChanges) {
-              await database.insertSiteComplements([complement]);
+              complementsToWrite.add(complement);
               print(
                   'Site ${complement.idBaseSite} mis à jour - ${changes.join(', ')}');
             }
           }
         }
+        await database.insertSiteComplements(complementsToWrite);
 
         itemsProcessed += remoteSites.length;
       }
