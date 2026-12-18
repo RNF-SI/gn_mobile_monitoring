@@ -273,6 +273,13 @@ class MockSitesDatabase implements SitesDatabase {
   }
 
   @override
+  Future<void> updateSites(List<BaseSite> sites) async {
+    for (final site in sites) {
+      await updateSite(site);
+    }
+  }
+
+  @override
   Future<void> deleteSite(int siteId) async =>
       _sites.removeWhere((s) => s.idBaseSite == siteId);
   @override
