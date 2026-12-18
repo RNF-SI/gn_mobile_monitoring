@@ -343,34 +343,36 @@ class SitesRepositoryImpl implements SitesRepository {
       final List<SiteComplement> moduleSiteComplements =
           (enrichedData['site_complements'] as List).cast<SiteComplement>();
 
-      // Traiter les sites
+      // Écritures groupées : trois requêtes par site (lecture, écriture,
+      // lien au module) prenaient 12 s pour 24 000 sites sur PC, bien plus
+      // sur téléphone (#243).
+      final knownIds =
+          (await database.getAllSites()).map((s) => s.idBaseSite).toSet();
+      final linkedIds = (await database.getSiteModulesByModuleId(module.id))
+          .map((l) => l.idSite)
+          .toSet();
+      final toInsert = <BaseSite>[];
+      final links = <SiteModule>[];
       for (final siteJson in enrichedSites) {
-        final site = BaseSiteEntity.fromJson(siteJson);
-        final domainSite = site.toDomain();
-
-        // Vérifier si le site existe déjà
-        final existingSite = await database.getSiteById(domainSite.idBaseSite);
-
-        if (existingSite == null) {
-          // Le site n'existe pas, l'ajouter
-          await database.insertSites([domainSite]);
+        final domainSite = BaseSiteEntity.fromJson(siteJson).toDomain();
+        if (knownIds.add(domainSite.idBaseSite)) {
+          toInsert.add(domainSite);
         } else {
           // Le site existe, le mettre à jour
           // Un site récupéré depuis l'API a isLocal = false (non modifiable)
           await database.updateSite(domainSite);
         }
-
-        // Créer la relation site-module (même si elle existe déjà, ça ne fait pas de doublon)
-        await database.insertSiteModule(SiteModule(
-          idSite: domainSite.idBaseSite,
-          idModule: module.id,
-        ));
+        // Lien site-module, sauf s'il existe déjà
+        if (linkedIds.add(domainSite.idBaseSite)) {
+          links.add(SiteModule(
+            idSite: domainSite.idBaseSite,
+            idModule: module.id,
+          ));
+        }
       }
-
-      // Traiter les compléments de sites
-      for (final complement in moduleSiteComplements) {
-        await database.insertSiteComplements([complement]);
-      }
+      await database.insertSites(toInsert);
+      await database.insertSiteModules(links);
+      await database.insertSiteComplements(moduleSiteComplements);
 
       print('Fetched ${enrichedSites.length} sites for module $moduleCode');
     } catch (error) {

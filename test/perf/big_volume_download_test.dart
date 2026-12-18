@@ -133,4 +133,32 @@ void main() {
     expect(complements, hasLength(nbSites));
     expect(complements.where((c) => c.idSitesGroup == null), isEmpty);
   }, timeout: const Timeout(Duration(minutes: 30)));
+
+  test('site déjà présent : mis à jour, lien au module sans doublon',
+      () async {
+    // Site 1 déjà là (partagé avec le module 2) et déjà lié à ce module.
+    await db.into(db.tModules).insert(TModulesCompanion.insert(
+          idModule: const Value(2),
+          moduleCode: const Value('AUTRE'),
+        ));
+    await db.into(db.tBaseSites).insert(TBaseSitesCompanion.insert(
+          idBaseSite: const Value(1),
+          baseSiteName: const Value('Ancien nom'),
+        ));
+    for (final m in [idModule, 2]) {
+      await db.into(db.corSiteModuleTable).insert(
+          CorSiteModuleTableCompanion.insert(idBaseSite: 1, idModule: m));
+    }
+
+    await repository.fetchSitesForModule(moduleCode, 't');
+
+    final site1 = await (db.select(db.tBaseSites)
+          ..where((t) => t.idBaseSite.equals(1)))
+        .getSingle();
+    expect(site1.baseSiteName, 'Site 1');
+    expect(await db.select(db.tBaseSites).get(), hasLength(nbSites));
+    final links = await db.select(db.corSiteModuleTable).get();
+    expect(links.where((l) => l.idModule == idModule), hasLength(nbSites));
+    expect(links.where((l) => l.idModule == 2), hasLength(1));
+  });
 }
