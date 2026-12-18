@@ -201,4 +201,27 @@ void main() {
     expect(await db.select(db.corSitesGroupModuleTable).get(),
         hasLength(nbGroups));
   }, timeout: const Timeout(Duration(minutes: 30)));
+  test('ouverture du module : sites de chaque groupe ($nbGroups requêtes)',
+      () async {
+    await repository.fetchSitesForModule(moduleCode, 't');
+    await repository.fetchSiteGroupsForModule(moduleCode, 't');
+    final sitesDb = SitesDatabaseImpl();
+    await sitesDb.getSitesBySiteGroupAndModule(1, idModule); // chauffe
+
+    // Comme la page du module : une requête par groupe sans géométrie.
+    late final List<int> counts;
+    final elapsed = await timed(() async {
+      counts = [
+        for (final sites in await Future.wait([
+          for (var g = 1; g <= nbGroups; g++)
+            sitesDb.getSitesBySiteGroupAndModule(g, idModule),
+        ]))
+          sites.length,
+      ];
+    });
+    // ignore: avoid_print
+    print('BIG_VOLUME sites de $nbGroups groupes, un par un : '
+        '${elapsed.inMilliseconds} ms');
+    expect(counts, everyElement(perGroup));
+  }, timeout: const Timeout(Duration(minutes: 30)));
 }
