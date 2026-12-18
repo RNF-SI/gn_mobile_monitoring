@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/core/errors/app_logger.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_complete_module_usecase.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -54,7 +55,14 @@ class ModuleDetailViewModel extends StateNotifier<ModuleDetailViewModelState> {
   Future<void> loadModuleWithConfig(int moduleId) async {
     try {
       state = ModuleDetailViewModelState.loading();
+      final watch = Stopwatch()..start();
       final module = await _getCompleteModuleUseCase.execute(moduleId);
+      AppLogger().i(
+          'Module ${module.moduleCode} lu en base : '
+          '${module.sites?.length ?? 0} sites, '
+          '${module.sitesGroup?.length ?? 0} groupes, '
+          '${watch.elapsedMilliseconds} ms',
+          tag: 'module');
       state = ModuleDetailViewModelState.loaded(module);
     } catch (e) {
       state = ModuleDetailViewModelState.error(e.toString());

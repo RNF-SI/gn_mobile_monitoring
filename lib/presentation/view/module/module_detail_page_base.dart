@@ -1289,6 +1289,7 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     // Pas de journal par groupe : sur un gros protocole (2 000 groupes,
     // #243) il en sortait des dizaines de milliers de lignes.
     try {
+      final watch = Stopwatch()..start();
       final getSitesOfGroup =
           widget.ref!.read(getSitesBySiteGroupAndModuleUseCaseProvider);
       final allDbGroups =
@@ -1317,7 +1318,7 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
           .where((g) => g.geom != null && g.geom!.isNotEmpty)
           .length;
       debugPrint('Groupes du module : ${groupsFromModule.length}, '
-          '$located situés sur la carte');
+          '$located situés sur la carte (${watch.elapsedMilliseconds} ms)');
       return enrichedGroups;
     } catch (e, stackTrace) {
       debugPrint('❌ Erreur lors du chargement des groupes avec géométrie: $e');

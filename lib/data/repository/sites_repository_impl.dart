@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/core/errors/app_logger.dart';
 import 'dart:math';
 import 'package:gn_mobile_monitoring/core/utils/error_message_helper.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/api/sites_api.dart';
@@ -329,8 +330,10 @@ class SitesRepositoryImpl implements SitesRepository {
       }
 
       // Récupérer les sites enrichis pour ce module
+      final watch = Stopwatch()..start();
       final enrichedData =
           await api.fetchEnrichedSitesForModule(moduleCode, token);
+      final fetched = watch.elapsed;
 
       final List<Map<String, dynamic>> enrichedSites =
           (enrichedData['enriched_sites'] as List).cast<Map<String, dynamic>>();
@@ -369,7 +372,13 @@ class SitesRepositoryImpl implements SitesRepository {
       await database.insertSiteModules(links);
       await database.insertSiteComplements(moduleSiteComplements);
 
-      print('Fetched ${enrichedSites.length} sites for module $moduleCode');
+      // Durées réseau et base séparées : sur un gros protocole (#243),
+      // c'est ce qui dit où part le temps chez l'utilisateur.
+      AppLogger().i(
+          'Module $moduleCode : ${enrichedSites.length} sites, '
+          'serveur ${fetched.inMilliseconds} ms, '
+          'enregistrement ${(watch.elapsed - fetched).inMilliseconds} ms',
+          tag: 'sync');
     } catch (error) {
       print('Error fetching sites for module $moduleCode: $error');
       throw Exception('Failed to fetch sites for module $moduleCode');
@@ -386,7 +395,9 @@ class SitesRepositoryImpl implements SitesRepository {
       }
 
       // Récupérer les groupes de sites pour ce module
+      final watch = Stopwatch()..start();
       final siteGroups = await api.fetchSiteGroupsForModule(moduleCode, token);
+      final fetched = watch.elapsed;
 
       // Groupes déjà présents, lus une seule fois : relire tous les groupes
       // pour chacun rendait l'enregistrement quadratique (2 000 groupes :
@@ -412,7 +423,11 @@ class SitesRepositoryImpl implements SitesRepository {
       await database.insertSiteGroups(toInsert);
       await database.insertSiteGroupModules(links);
 
-      print('Fetched ${siteGroups.length} site groups for module $moduleCode');
+      AppLogger().i(
+          'Module $moduleCode : ${siteGroups.length} groupes, '
+          'serveur ${fetched.inMilliseconds} ms, '
+          'enregistrement ${(watch.elapsed - fetched).inMilliseconds} ms',
+          tag: 'sync');
     } catch (error) {
       print('Error fetching site groups for module $moduleCode: $error');
       final errorStr = error.toString().toLowerCase();
