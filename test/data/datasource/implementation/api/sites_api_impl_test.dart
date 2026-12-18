@@ -232,18 +232,18 @@ void main() {
       expect(result['site_complements'], isEmpty);
     });
 
-    test('récupère tous les sites en un seul appel /refacto/', () async {
+    test('lit les sites de /refacto/ (une page suffit)', () async {
       // Enveloppe {count, items[], limit, page} renvoyée par /refacto/<code>/sites
       // Les items contiennent directement tous les champs (pas de wrapping
       // properties/geometry comme /object/).
       when(() => mockDio.get(
             '/monitorings/refacto/MOD_TEST/sites',
-            queryParameters: {'limit': 100000},
+            queryParameters: {'limit': 1000, 'page': 1},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
               'count': 2,
-              'limit': 100000,
+              'limit': 1000,
               'page': 1,
               'items': [
                 {
@@ -309,12 +309,12 @@ void main() {
       // (chaîne) remplacé par `geom` (objet), types_site = liste d'ids.
       when(() => mockDio.get(
             '/monitorings/refacto/MOD_TEST/sites',
-            queryParameters: {'limit': 100000},
+            queryParameters: {'limit': 1000, 'page': 1},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
               'count': 2,
-              'limit': 100000,
+              'limit': 1000,
               'page': 1,
               'items': [
                 {
@@ -369,6 +369,73 @@ void main() {
       expect(data1.containsKey('geom'), isFalse);
       expect(data1['types_site'], [940]);
       expect(dataOf(2)['types_site'], [941]);
+    });
+  });
+
+  group('fetchEnrichedSitesForModule par pages (#243)', () {
+    Map<String, dynamic> site(int id) => {
+          'id_base_site': id,
+          'base_site_name': 'Site $id',
+          'uuid_base_site': 'uuid-$id',
+          'geom': {
+            'type': 'Point',
+            'coordinates': [5.0, 45.0]
+          },
+        };
+
+    void answerPage(int page, int count, List<int> ids) {
+      when(() => mockDio.get(
+            '/monitorings/refacto/MOD_TEST/sites',
+            queryParameters: {'limit': SitesApiImpl.sitesPageSize, 'page': page},
+            options: any(named: 'options'),
+          )).thenAnswer((_) async => Response(
+            data: {
+              'count': count,
+              'limit': SitesApiImpl.sitesPageSize,
+              'page': page,
+              'items': [for (final id in ids) site(id)],
+            },
+            statusCode: 200,
+            requestOptions: RequestOptions(path: '/test'),
+          ));
+    }
+
+    test('lit toutes les pages jusqu\'au compte du serveur', () async {
+      const size = SitesApiImpl.sitesPageSize;
+      final count = 2 * size + 3;
+      answerPage(1, count, [for (var i = 1; i <= size; i++) i]);
+      answerPage(2, count, [for (var i = size + 1; i <= 2 * size; i++) i]);
+      answerPage(3, count, [for (var i = 2 * size + 1; i <= count; i++) i]);
+
+      final result = await suppressOutput(
+          () => sitesApi.fetchEnrichedSitesForModule('MOD_TEST', 'token'));
+
+      final ids = (result['enriched_sites'] as List)
+          .map((s) => (s as Map)['id_base_site'])
+          .toSet();
+      expect(ids.length, count);
+      expect((result['site_complements'] as List).length, count);
+      verifyNever(() => mockDio.get(
+            '/monitorings/refacto/MOD_TEST/sites',
+            queryParameters: {'limit': SitesApiImpl.sitesPageSize, 'page': 4},
+            options: any(named: 'options'),
+          ));
+    });
+
+    test('compte exact, multiple de la page : pas de page vide demandée',
+        () async {
+      const size = SitesApiImpl.sitesPageSize;
+      answerPage(1, size, [for (var i = 1; i <= size; i++) i]);
+
+      final result = await suppressOutput(
+          () => sitesApi.fetchEnrichedSitesForModule('MOD_TEST', 'token'));
+
+      expect((result['enriched_sites'] as List).length, size);
+      verifyNever(() => mockDio.get(
+            '/monitorings/refacto/MOD_TEST/sites',
+            queryParameters: {'limit': SitesApiImpl.sitesPageSize, 'page': 2},
+            options: any(named: 'options'),
+          ));
     });
   });
 
