@@ -462,8 +462,9 @@ class RealTestHelpers {
   /// telecharger un autre module qui apparait avant dans la liste.
   static Future<void> downloadAndOpenModule(
     WidgetTester tester,
-    String moduleCode,
-  ) async {
+    String moduleCode, {
+    Duration downloadTimeout = const Duration(minutes: 5),
+  }) async {
     final moduleCardKey = 'module-card-$moduleCode';
     final moduleCard = find.byKey(Key(moduleCardKey));
 
@@ -529,7 +530,7 @@ class RealTestHelpers {
         moduleCard: moduleCard,
         targetButton: openButtonInCard,
         moduleCode: moduleCode,
-        timeout: const Duration(minutes: 5),
+        timeout: downloadTimeout,
       );
       debugPrint('Telechargement de $moduleCode termine');
       await pumpFor(tester, visualDelay);
