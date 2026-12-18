@@ -68,11 +68,11 @@ class GenericFormFiller {
     return filled;
   }
 
-  // Les observateurs et l'inventeur sont préremplis avec l'utilisateur
-  // connecté ; un autre champ « personne » obligatoire (Descripteur de
-  // lichens…) reste vide depuis #230 et est rempli dans [_fill].
+  // Le jeu de données est prérempli par l'app. Les champs « personne »
+  // (observateurs, inventeur) le sont aussi, et sont donc déjà remplis ;
+  // un autre champ « personne » obligatoire (Descripteur de lichens…) reste
+  // vide depuis #230 et est rempli dans [_fill].
   static const _prefilledTypes = {
-    'CurrentUserField',
     'DatasetSelector',
   };
 
@@ -100,6 +100,7 @@ class GenericFormFiller {
   }) async {
     switch (config['widget_type']) {
       case 'ObserverField':
+      case 'CurrentUserField':
         // Même personne que le champ prérempli (utilisateur connecté).
         final values = state.getAllFormValues();
         final known = [values['observers'], values['id_inventor']]
@@ -175,7 +176,10 @@ class GenericFormFiller {
         await RealTestHelpers.pumpFor(tester, const Duration(milliseconds: 500));
         return true;
       case 'TaxonSelector':
-        final cdNom = await _firstTaxon(moduleCode);
+        // Liste du champ (ex. essences d'osmodermes) sinon celle du module,
+        // comme le sélecteur de taxon de l'app.
+        final cdNom = await _firstTaxon(moduleCode,
+            idList: FormConfigParser.getTaxonListId(config));
         if (cdNom == null) return _skip(name, 'aucun taxon pour le module');
         state.updateFormValue(name, cdNom);
         await RealTestHelpers.pumpFor(tester, const Duration(seconds: 1));
@@ -210,11 +214,13 @@ class GenericFormFiller {
     return ofType.isEmpty ? null : ofType.first;
   }
 
-  static Future<int?> _firstTaxon(String moduleCode) async {
+  static Future<int?> _firstTaxon(String moduleCode, {int? idList}) async {
     final db = await AppDatabase.getInstance();
-    final module = await db.modulesDao.getModuleByCode(moduleCode);
-    if (module == null) return null;
-    final idList = await db.modulesDao.getModuleTaxonomyListId(module.id);
+    if (idList == null) {
+      final module = await db.modulesDao.getModuleByCode(moduleCode);
+      if (module == null) return null;
+      idList = await db.modulesDao.getModuleTaxonomyListId(module.id);
+    }
     if (idList == null) return null;
     final taxa = await db.taxonDao.getTaxonsByListId(idList);
     return taxa.isEmpty ? null : taxa.first.cdNom;

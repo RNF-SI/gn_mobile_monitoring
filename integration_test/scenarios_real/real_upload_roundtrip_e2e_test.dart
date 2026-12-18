@@ -88,8 +88,15 @@ void main() {
 
     await GenericFormFiller.fillRequiredFields(tester,
         moduleCode: moduleCode);
-    await RealTestHelpers.enterFormField(tester, 'comments', '$marker obs',
-        isRequired: false);
+    // Certains protocoles cachent le commentaire de l'observation
+    // (ligne_lecture) : l'observation est alors retrouvée par sa visite.
+    final obsHasComments =
+        find.byKey(const ValueKey('comments_false')).evaluate().isNotEmpty ||
+            find.byKey(const ValueKey('comments_true')).evaluate().isNotEmpty;
+    if (obsHasComments) {
+      await RealTestHelpers.enterFormField(tester, 'comments', '$marker obs',
+          isRequired: false);
+    }
     await RealTestHelpers.tapFormSave(tester);
     await RealTestHelpers.pumpFor(tester, const Duration(seconds: 5));
     RealTestHelpers.expectFormClosed(tester);
@@ -155,7 +162,7 @@ void main() {
     final obs = observations
         .map((o) => Map<String, dynamic>.from(
             (o is Map && o['properties'] is Map) ? o['properties'] : o as Map))
-        .where((o) => o['comments'] == '$marker obs')
+        .where((o) => !obsHasComments || o['comments'] == '$marker obs')
         .toList();
     expect(obs, hasLength(1),
         reason: 'l\'observation doit être sur le serveur, rattachée à la visite');
