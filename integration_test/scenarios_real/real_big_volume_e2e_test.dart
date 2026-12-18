@@ -103,8 +103,12 @@ void main() {
         .map((e) => (e.widget as Tab).text ?? '')
         .toList();
     debugPrint('GROS VOLUME onglets : $tabTexts');
-    expect(tabTexts.join(), contains('(2001)'),
-        reason: 'tous les groupes du banc sont téléchargés');
+    // Les onglets (et leur compte) n'existent que si le module a groupes
+    // et sites à la racine ; POPAmphibien n'a que des groupes.
+    if (tabTexts.isNotEmpty) {
+      expect(tabTexts.join(), contains('(2001)'),
+          reason: 'tous les groupes du banc sont téléchargés');
+    }
 
     // Positions des groupes déduites de leurs sites (badges « Calcul… »).
     // Non bloquant : sans GPS, les badges restent « Calcul… ».
