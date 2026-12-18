@@ -69,6 +69,10 @@ void main() {
   testWidgets('site créé sur le téléphone : pas de doublon après '
       'téléversement interrompu puis mise à jour des données', (tester) async {
     final marker = RealTestHelpers.uniqueName('E2E_DL');
+    if (!await RealTestHelpers.protocolHas(config, 'sites_group')) {
+      markTestSkipped('${config.moduleCode} : pas de groupes de sites');
+      return;
+    }
     await setMode('pass');
     await RealTestHelpers.loginAndReachHome(tester, testApp, config);
     final dio = await RealTestHelpers.serverClient(config);

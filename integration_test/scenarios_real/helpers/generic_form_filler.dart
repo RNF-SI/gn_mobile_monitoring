@@ -68,8 +68,10 @@ class GenericFormFiller {
     return filled;
   }
 
+  // Les observateurs et l'inventeur sont préremplis avec l'utilisateur
+  // connecté ; un autre champ « personne » obligatoire (Descripteur de
+  // lichens…) reste vide depuis #230 et est rempli dans [_fill].
   static const _prefilledTypes = {
-    'ObserverField',
     'CurrentUserField',
     'DatasetSelector',
   };
@@ -97,6 +99,19 @@ class GenericFormFiller {
     required String text,
   }) async {
     switch (config['widget_type']) {
+      case 'ObserverField':
+        // Même personne que le champ prérempli (utilisateur connecté).
+        final values = state.getAllFormValues();
+        final known = [values['observers'], values['id_inventor']]
+            .expand((v) => v is Iterable ? v : [v])
+            .whereType<int>()
+            .toList();
+        if (known.isEmpty) return _skip(name, 'aucune personne connue');
+        final multiple =
+            config['multiple'] == true || config['multi_select'] == true;
+        state.updateFormValue(name, multiple ? [known.first] : known.first);
+        await RealTestHelpers.pumpFor(tester, const Duration(milliseconds: 500));
+        return true;
       case 'TextField':
       case 'TextField_multiline':
         await RealTestHelpers.enterFormField(tester, name, text,

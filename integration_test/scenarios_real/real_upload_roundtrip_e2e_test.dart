@@ -44,6 +44,13 @@ void main() {
     final marker = RealTestHelpers.uniqueName('E2E_UPLOAD');
     final moduleCode = config.moduleCode;
 
+    // Sans niveau observation (craves…), l'aller-retour site → visite est
+    // couvert par real_protocol_roundtrip.
+    if (!await RealTestHelpers.protocolHas(config, 'observation')) {
+      markTestSkipped('$moduleCode : pas d\'observations');
+      return;
+    }
+
     // ----- 1. Login + module -----
     await RealTestHelpers.loginAndReachHome(tester, testApp, config);
     await RealTestHelpers.downloadAndOpenModule(tester, moduleCode);

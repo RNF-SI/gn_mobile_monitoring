@@ -143,6 +143,10 @@ void main() {
 
   testWidgets('coupures du serveur aux moments clés du téléversement',
       (tester) async {
+    if (!await RealTestHelpers.protocolHas(config, 'observation')) {
+      markTestSkipped('${config.moduleCode} : pas d\'observations dans ce protocole');
+      return;
+    }
     await setMode('pass');
     await RealTestHelpers.loginAndReachHome(tester, testApp, config);
     final dio = await RealTestHelpers.serverClient(config);
