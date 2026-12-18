@@ -497,12 +497,12 @@ void main() {
       // id_inventor) aplatis au top-level. On doit les recoller dans data.
       when(() => mockDio.get(
             '/monitorings/refacto/MOD_TEST/sites_groups',
-            queryParameters: {'limit': 100, 'page': 1},
+            queryParameters: {'limit': SitesApiImpl.siteGroupsPageSize, 'page': 1},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
               'count': 2,
-              'limit': 100,
+              'limit': SitesApiImpl.siteGroupsPageSize,
               'page': 1,
               'items': [
                 {
@@ -573,12 +573,12 @@ void main() {
         () async {
       when(() => mockDio.get(
             '/monitorings/refacto/MOD_TEST/sites_groups',
-            queryParameters: {'limit': 100, 'page': 1},
+            queryParameters: {'limit': SitesApiImpl.siteGroupsPageSize, 'page': 1},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
               'count': 1,
-              'limit': 100,
+              'limit': SitesApiImpl.siteGroupsPageSize,
               'page': 1,
               'items': [
                 {
@@ -608,9 +608,11 @@ void main() {
     });
 
     test('paginate si count > pageSize', () async {
-      // Page 1 : 100 items, Page 2 : 50 items. Total attendu : 150.
+      // Page 1 pleine, page 2 : 50 groupes.
+      const size = SitesApiImpl.siteGroupsPageSize;
+      const total = size + 50;
       final page1Items = List.generate(
-          100,
+          size,
           (i) => {
                 'id_sites_group': i + 1,
                 'sites_group_name': 'G${i + 1}',
@@ -618,18 +620,18 @@ void main() {
       final page2Items = List.generate(
           50,
           (i) => {
-                'id_sites_group': 101 + i,
-                'sites_group_name': 'G${101 + i}',
+                'id_sites_group': size + 1 + i,
+                'sites_group_name': 'G${size + 1 + i}',
               });
 
       when(() => mockDio.get(
             '/monitorings/refacto/BIG_MOD/sites_groups',
-            queryParameters: {'limit': 100, 'page': 1},
+            queryParameters: {'limit': SitesApiImpl.siteGroupsPageSize, 'page': 1},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
-              'count': 150,
-              'limit': 100,
+              'count': total,
+              'limit': SitesApiImpl.siteGroupsPageSize,
               'page': 1,
               'items': page1Items,
             },
@@ -638,12 +640,12 @@ void main() {
           ));
       when(() => mockDio.get(
             '/monitorings/refacto/BIG_MOD/sites_groups',
-            queryParameters: {'limit': 100, 'page': 2},
+            queryParameters: {'limit': SitesApiImpl.siteGroupsPageSize, 'page': 2},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
-              'count': 150,
-              'limit': 100,
+              'count': total,
+              'limit': SitesApiImpl.siteGroupsPageSize,
               'page': 2,
               'items': page2Items,
             },
@@ -654,9 +656,9 @@ void main() {
       final result = await suppressOutput(
           () => sitesApi.fetchSiteGroupsForModule('BIG_MOD', 'token'));
 
-      expect(result.length, 150);
+      expect(result.length, total);
       expect(result.first.siteGroup.idSitesGroup, 1);
-      expect(result.last.siteGroup.idSitesGroup, 150);
+      expect(result.last.siteGroup.idSitesGroup, total);
     });
 
     test('throws NetworkException sur erreur réseau non-403', () async {

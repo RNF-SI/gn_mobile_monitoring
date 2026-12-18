@@ -51,6 +51,9 @@ class SitesApiImpl extends BaseApi implements SitesApi {
   /// Taille des pages de sites lues au téléchargement d'un module (#243).
   static const sitesPageSize = 1000;
 
+  /// Taille des pages de groupes de sites (#243).
+  static const siteGroupsPageSize = 1000;
+
   /// Garde-fou contre une pagination qui ne finirait pas.
   static const _maxPages = 1000;
 
@@ -223,7 +226,9 @@ class SitesApiImpl extends BaseApi implements SitesApi {
     // toutes les colonnes standard + les attributs spécifiques du module
     // aplatis au top-level. On reconstitue le champ `data` côté Dart et on
     // n'a plus besoin du fetch unitaire N+1 qui saturait le serveur de Gil.
-    const pageSize = 100;
+    // Le serveur met ~2,7 s par page de groupes, quelle que soit sa taille
+    // (2 000 groupes : 21 pages de 100 = 57 s, 2 pages de 1 000 = 5 s).
+    const pageSize = siteGroupsPageSize;
     final logger = AppLogger();
     final result = <SiteGroupsWithModulesLabel>[];
 
