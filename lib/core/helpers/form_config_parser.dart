@@ -798,26 +798,10 @@ class FormConfigParser {
     // configurations de groupes (POPAmphibien) : il est gardé (#230).
     final sitesGroupSpecificFieldsToExclude = <String>[];
 
-    // Récupérer display_form, display_properties et display_list de la configuration pour filtrer les champs
-    // display_form a la priorité sur display_properties (comme dans la version web)
-    final displayForm = objectConfig.displayForm;
-    final displayProperties = objectConfig.displayProperties;
-    final displayList = objectConfig.displayList;
-    final hasDisplayForm = displayForm != null && displayForm.isNotEmpty;
-    final hasDisplayProperties = displayProperties != null && displayProperties.isNotEmpty;
-    final hasDisplayList = displayList != null && displayList.isNotEmpty;
-
-    // Déterminer la liste finale des champs à exclure (uniquement les champs globaux)
-    final List<String> fieldsToExclude;
-    if (objectType == 'sites_group') {
-      // Pour les groupes de sites, exclure les champs globaux + les champs spécifiques aux groupes de sites
-      fieldsToExclude = [...globalFieldsToExclude, ...sitesGroupSpecificFieldsToExclude];
-    } else {
-      // Pour les autres types (site, visit, etc.), exclure uniquement les champs globaux
-      // Les champs spécifiques aux sites (altitude_min, altitude_max, nb_visits, etc.) 
-      // seront exclus automatiquement s'ils ne sont pas dans display_properties
-      fieldsToExclude = globalFieldsToExclude;
-    }
+    // Champs exclus : les champs techniques, plus ceux propres aux groupes.
+    final List<String> fieldsToExclude = objectType == 'sites_group'
+        ? [...globalFieldsToExclude, ...sitesGroupSpecificFieldsToExclude]
+        : globalFieldsToExclude;
 
     // Pour chaque champ, générer sa configuration complète
     configWithSubstitutions.forEach((fieldName, fieldConfig) {
@@ -829,8 +813,11 @@ class FormConfigParser {
       // Si hidden est null ou false, on affiche le champ
       final bool isHidden = fieldConfig['hidden'] == true;
 
-      // Vérifier si le type de widget est html (à exclure comme dans l'application web)
-      final bool isHtmlWidget = fieldConfig['type_widget'] == 'html';
+      // Widget html exclu comme sur le web ; widget medias (photos) exclu car
+      // l'app ne sait pas encore envoyer de fichiers : sans cela il
+      // s'afficherait comme un champ texte (#270).
+      final bool isHtmlWidget = fieldConfig['type_widget'] == 'html' ||
+          fieldConfig['type_widget'] == 'medias';
 
       // Vérifier si le champ est dans la liste des champs à exclure globalement
       final bool isExcludedField = fieldsToExclude.contains(fieldName);
@@ -839,89 +826,27 @@ class FormConfigParser {
       // Les champs dans specific doivent toujours être inclus (sauf s'ils sont cachés/exclus)
       final bool isInSpecific = objectConfig.specific?.containsKey(fieldName) ?? false;
       
-      // Debug pour les champs problématiques
+      // Comme le web (monitoring-form-g `initFormDefiniton`, 1.3 et 1.4) :
+      // le formulaire montre tous les champs qui ont un `type_widget`.
+      // `display_properties` ne sert qu'à l'ordre (sortFormFields), pas à
+      // filtrer : filtrer cachait par exemple « Commentaires » sur les
+      // visites de craves ou chronoventaire (#270). Un champ sans widget
+      // (last_visit, nb_visits…) est calculé et reste hors du formulaire,
+      // sauf s'il est redéclaré dans `specific`.
+      final bool hasWidget = fieldConfig['type_widget'] != null &&
+          fieldConfig['type_widget'] != '';
+      final bool isFormField = hasWidget || isInSpecific;
+
+      final bool shouldInclude =
+          !isHidden && !isHtmlWidget && !isExcludedField && isFormField;
+
       if (isDebugField) {
-        print('🔍 DEBUG $fieldName:');
-        print('  - isHidden: $isHidden');
-        print('  - isHtmlWidget: $isHtmlWidget');
-        print('  - isExcludedField: $isExcludedField');
-        print('  - isInSpecific: $isInSpecific');
-        print('  - fieldConfig: $fieldConfig');
+        print('🔍 DEBUG $fieldName: hidden=$isHidden html=$isHtmlWidget '
+            'exclu=$isExcludedField specific=$isInSpecific '
+            'inclus=$shouldInclude');
       }
 
-      // Si display_form, display_properties ou display_list est défini, vérifier si le champ doit être inclus
-      // Règle (comme dans la version web - initObjFormDefiniton) : 
-      // - Les champs dans specific sont TOUJOURS inclus (car explicitement configurés)
-      // - display_form a la priorité sur display_properties
-      // - Si un champ n'a pas de type_widget, il est automatiquement exclu du formulaire
-      //   (comme last_visit, nb_visits qui sont calculés automatiquement par le backend)
-      final bool isInDisplayProperties;
-      
-      // Vérifier d'abord si le champ a un type_widget (comme dans la version web)
-      // Si pas de type_widget, le champ est calculé automatiquement et ne doit pas être dans le formulaire
-      final bool hasNoWidget = fieldConfig['type_widget'] == null || 
-                               fieldConfig['type_widget'] == '';
-      
-      if (objectType == 'site' && fieldName == 'types_site' && !hasNoWidget) {
-        // Le formulaire web de site affiche toujours le choix des types (#215) :
-        // sans lui, un module à plusieurs types n'en laisse choisir aucun.
-        isInDisplayProperties = true;
-      } else if (isInSpecific) {
-        // Les champs dans specific sont toujours inclus (sauf s'ils sont cachés/exclus)
-        // Même s'ils n'ont pas de type_widget, ils sont explicitement configurés
-        isInDisplayProperties = true;
-      } else if (hasNoWidget) {
-        // Pas de type_widget = champ calculé automatiquement (comme last_visit, nb_visits)
-        // Exclure du formulaire (comme dans initObjFormDefiniton de la version web)
-        isInDisplayProperties = false;
-      } else if (displayForm != null && displayForm.isNotEmpty) {
-        // display_form est défini et non vide - utiliser uniquement display_form
-        isInDisplayProperties = displayForm.contains(fieldName);
-      } else if (hasDisplayProperties && displayProperties != null) {
-        // display_form est vide ou non défini, utiliser display_properties
-        final bool inDisplayProperties = displayProperties.contains(fieldName);
-        final bool inDisplayList = hasDisplayList && displayList != null && displayList.contains(fieldName);
-        isInDisplayProperties = inDisplayProperties || inDisplayList;
-      } else if (hasDisplayList && displayList != null) {
-        // Si display_form et display_properties ne sont pas définis mais display_list l'est, utiliser display_list
-        isInDisplayProperties = displayList.contains(fieldName);
-      } else {
-        // Si aucun n'est défini, inclure tous les champs configurés (qui ont un type_widget)
-        isInDisplayProperties = true;
-      }
-
-      // Un champ est inclus si :
-      // 1. Il n'est pas caché (hidden != true)
-      // 2. Il n'est pas un widget HTML
-      // 3. Il n'est pas dans la liste d'exclusion globale
-      // 4. Soit il est dans specific, soit il est dans display_properties, soit display_properties n'est pas défini
-      final bool shouldInclude = !isHidden && 
-          !isHtmlWidget && 
-          !isExcludedField &&
-          isInDisplayProperties;
-
-      // Debug pour les champs problématiques
-      if (isDebugField) {
-        print('  - isInDisplayProperties: $isInDisplayProperties');
-        print('  - shouldInclude: $shouldInclude');
-        print('  - hasDisplayForm: $hasDisplayForm');
-        print('  - hasDisplayProperties: $hasDisplayProperties');
-        print('  - hasDisplayList: $hasDisplayList');
-        if (displayForm != null) {
-          print('  - displayForm: $displayForm');
-          print('  - in displayForm: ${displayForm.contains(fieldName)}');
-        }
-        if (displayProperties != null) {
-          print('  - displayProperties: $displayProperties');
-          print('  - in displayProperties: ${displayProperties.contains(fieldName)}');
-        }
-        if (displayList != null) {
-          print('  - displayList: $displayList');
-          print('  - in displayList: ${displayList.contains(fieldName)}');
-        }
-      }
-
-      // Ne pas inclure les champs cachés, html, exclus ou non listés dans display_properties
+      // Ne pas inclure les champs cachés, html, exclus ou sans widget
       if (shouldInclude) {
         // Déterminer le type_widget : utiliser type_widget si présent, sinon déduire de type_util
         String? inferredTypeWidget;

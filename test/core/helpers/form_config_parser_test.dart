@@ -150,4 +150,49 @@ void main() {
       expect(result.isNotEmpty, isTrue);
     });
   });
+
+  group('champs du formulaire comme sur le web (#270)', () {
+    // Visite de craves : « Commentaires » est générique et absent de
+    // display_properties ; le web l'affiche quand même.
+    final visit = ObjectConfig(
+      displayProperties: const ['visit_date_min', 'count'],
+      generic: {
+        'visit_date_min': GenericFieldConfig(
+            attributLabel: 'Date', typeWidget: 'date', required: true),
+        'comments':
+            GenericFieldConfig(attributLabel: 'Commentaires', typeWidget: 'text'),
+        'medias':
+            GenericFieldConfig(attributLabel: 'Médias', typeWidget: 'medias'),
+        'nb_observations': GenericFieldConfig(attributLabel: 'Nb obs.'),
+        'visit_date_max': GenericFieldConfig(
+            attributLabel: 'Date de fin', typeWidget: 'date', hidden: true),
+        'uuid_base_visit':
+            GenericFieldConfig(attributLabel: 'UUID', typeWidget: 'text'),
+      },
+      specific: const {
+        'count': {'attribut_label': 'Nombre', 'type_widget': 'number'},
+      },
+    );
+    final schema =
+        FormConfigParser.generateUnifiedSchema(visit, null, objectType: 'visit');
+
+    test('un champ générique avec widget est affiché hors display_properties',
+        () {
+      expect(schema.keys, contains('comments'));
+    });
+
+    test('display_properties ne sert qu\'à l\'ordre', () {
+      final sorted = FormConfigParser.sortFormFields(
+          schema, visit.displayProperties);
+      expect(sorted.keys.toList(), ['visit_date_min', 'count', 'comments']);
+    });
+
+    test('restent exclus : champ sans widget, caché, technique, médias', () {
+      expect(schema.keys, isNot(contains('nb_observations')));
+      expect(schema.keys, isNot(contains('visit_date_max')));
+      expect(schema.keys, isNot(contains('uuid_base_visit')));
+      expect(schema.keys, isNot(contains('medias')),
+          reason: "l'app n'envoie pas encore de fichiers");
+    });
+  });
 }
