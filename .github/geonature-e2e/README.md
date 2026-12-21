@@ -28,6 +28,11 @@ Il se relance sans risque : les protocoles déjà installés sont gardés.
 Le port doit être l'un de ceux pour lesquels l'app n'ajoute pas `/api`
 (`lib/config/config.dart`) : 5000 par défaut, ou 4000 (`GEONATURE_PORT`).
 
+Sur un téléphone branché en USB, préférer `run_on_phone.sh <dossier_journaux>
+<modules>...` : il construit l'APK avec un JDK 17 (gradlew) au lieu du JDK par
+défaut du poste. Procédure complète avant une release (12 protocoles, 2.17 et
+2.18, droits, gros volume) : [docs/E2E_REAL_API_TESTS.md](../../docs/E2E_REAL_API_TESTS.md#campagne-avant-une-release).
+
 `run_scenarios.sh` lance `all_scenarios_test.dart` (tous les scénarios réels)
 une fois par liste de modules : le premier module de la liste est celui testé,
 et le scénario multi-modules ne tourne que si la liste en contient plusieurs.
