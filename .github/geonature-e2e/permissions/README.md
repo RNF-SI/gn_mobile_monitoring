@@ -71,21 +71,19 @@ groupe (pas d'onglet « Sites » : `tree.module` ne contient que
 `sites_group`). Un inventeur qui ne lit pas le groupe de son site
 (perm_inventeur) ne l'atteint donc ni sur le web ni sur le mobile.
 
-Pas encore couvert côté app :
+Plusieurs observateurs (#230) : `real_observers_e2e_test.dart` crée sur le
+mobile une visite où `perm_moi` et `perm_moi_seul` sont observateurs, la
+téléverse et vérifie que `perm_moi_seul` (portée 1) peut la modifier sur le
+web.
 
-- plusieurs observateurs sur une visite : l'app n'enregistre que
-  l'utilisateur connecté (#230). Le banc vérifie seulement côté serveur
-  qu'un observateur aux droits « mes données » peut modifier sur le web une
-  visite saisie par un autre (« Site perm admin observateur perm_moi »). À
-  tester côté app avec #230 : visite créée sur le mobile avec un autre
-  observateur, modifiable par lui sur le web ;
-- modification et suppression d'objets déjà envoyés : l'app ne le permet
-  pas (choix de synchronisation), le serveur refuse ce qui n'est pas
-  permis.
+Pas couvert côté app : modification et suppression d'objets déjà envoyés.
+L'app ne le permet pas (choix de synchronisation), le serveur refuse ce qui
+n'est pas permis.
 
 ```bash
-PERM_PROFILES=perm_lecteur,perm_moi,perm_visiteur,perm_sans_jdd,perm_sans_module \
-  TARGET=integration_test/scenarios_real/real_permissions_e2e_test.dart ...
+# Les 13 comptes ; tous les scénarios (real_permissions et real_observers compris)
+PERM_PROFILES=perm_lecteur,perm_moi,perm_moi_seul,perm_orga,perm_orgb,perm_visiteur,perm_sans_jdd,perm_sans_module,perm_sites,perm_orga_lect,perm_inventeur,perm_jdd_moi,perm_par_groupe \
+  .github/geonature-e2e/run_on_phone.sh ~/e2e_logs/perm218 POPAmphibien
 # ou --dart-define=TEST_PERMISSION_PROFILES=... (mot de passe : TEST_PASSWORD)
 ```
 

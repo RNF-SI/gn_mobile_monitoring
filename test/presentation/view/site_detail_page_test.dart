@@ -23,6 +23,23 @@ import 'package:gn_mobile_monitoring/presentation/view/site/site_detail_page.dar
 import 'package:gn_mobile_monitoring/presentation/viewmodel/datasets_service.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/site_visits_viewmodel.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:gn_mobile_monitoring/domain/domain_module.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_observer_names_use_case.dart';
+
+class _FakeGetObserverNamesUseCase implements GetObserverNamesUseCase {
+  _FakeGetObserverNamesUseCase(this.names);
+  final Map<int, String> names;
+  final List<List<int>> calls = [];
+
+  @override
+  Future<Map<int, String>> execute(Iterable<int> ids) async {
+    calls.add(ids.toList());
+    return {
+      for (final id in ids)
+        if (names[id] != null) id: names[id]!
+    };
+  }
+}
 
 // Mocks pour les tests
 class MockGetVisitsBySiteAndModuleUseCase extends Mock
@@ -327,6 +344,67 @@ void main() {
       // Vérifier la présence d'icônes d'action
       expect(find.byIcon(Icons.visibility), findsAtLeastNWidgets(1));
       expect(find.byIcon(Icons.edit), findsAtLeastNWidgets(1));
+    });
+
+    testWidgets('colonne Observateurs : les noms, pas leur nombre (#258)',
+        (WidgetTester tester) async {
+      final testVisits = [
+        BaseVisit(
+          idBaseVisit: 1,
+          idBaseSite: testSite.idBaseSite,
+          idModule: testModuleInfo.module.id,
+          idDataset: 1,
+          visitDateMin: '2024-04-01',
+          visitDateMax: '2024-04-01',
+          comments: 'Visite de test',
+          observers: [1, 2],
+        ),
+      ];
+      when(() => mockGetVisitsBySiteAndModuleUseCase.execute(any(), any()))
+          .thenAnswer((_) async => testVisits);
+      final names = _FakeGetObserverNamesUseCase({1: 'DUPONT Marie'});
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            getObserverNamesUseCaseProvider.overrideWithValue(names),
+            siteVisitsViewModelProvider.overrideWith((ref, params) {
+              return SiteVisitsViewModel(
+                mockGetVisitsBySiteAndModuleUseCase,
+                mockGetVisitWithDetailsUseCase,
+                mockGetObservationsByVisitIdUseCase,
+                mockGetVisitComplementUseCase,
+                mockSaveVisitComplementUseCase,
+                mockCreateVisitUseCase,
+                mockUpdateVisitUseCase,
+                mockDeleteVisitUseCase,
+                mockGetUserIdUseCase,
+                mockGetUserNameUseCase,
+                mockDatasetService,
+                testSite.idBaseSite,
+                testModuleInfo.module.id,
+              );
+            }),
+          ],
+          child: MaterialApp(
+            home: SiteDetailPage(
+              site: testSite,
+              moduleInfo: testModuleInfo,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // L'observateur absent des listes téléchargées reste visible.
+      expect(find.text('DUPONT Marie, Observateur #2'), findsOneWidget);
+      expect(find.text('2 observateurs'), findsNothing);
+      // Une seule lecture, même si le tableau se reconstruit.
+      expect(names.calls, [
+        [1, 2]
+      ]);
     });
 
     testWidgets('handles error when loading visits',

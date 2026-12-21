@@ -7,13 +7,16 @@ mock-based de `integration_test/scenarios/`.
 - **Fichiers** : `integration_test/scenarios_real/`
 - **Serveur de test** : GeoNature + monitoring en Docker,
   `.github/geonature-e2e/` (le même que la CI)
-- **Scripts de lancement** : `.github/geonature-e2e/run_scenarios.sh` (tous
-  les scénarios d'un coup) ou `run_real_e2e_tests.sh` (un scénario à la fois,
-  serveur au choix)
+- **Scripts de lancement** : `.github/geonature-e2e/run_on_phone.sh` (tous
+  les scénarios d'un coup, sur un téléphone branché en USB : c'est lui qui
+  sert avant une release), `.github/geonature-e2e/run_scenarios.sh` (même
+  chose pour la CI et l'émulateur) ou `run_real_e2e_tests.sh` (un scénario à
+  la fois, serveur au choix)
 - **Modules testés** : **POPAmphibien** et **POPReptile** (protocoles de la
-  **SHF - Société Herpétologique de France**). POPAmphibien utilise des
-  **groupes de sites** (pas de sites directement rattachés au module), ce qui
-  influence le flow de navigation des tests.
+  **SHF - Société Herpétologique de France**) par défaut ; avant une release,
+  12 protocoles (voir [Campagne avant une release](#campagne-avant-une-release)).
+  POPAmphibien utilise des **groupes de sites** (pas de sites directement
+  rattachés au module), ce qui influence le flow de navigation des tests.
 
 ## Pré-requis (une seule fois)
 
@@ -160,6 +163,56 @@ Les huit scénarios de base :
 Chaque test crée ses propres données avec un timestamp pour éviter les
 collisions, et les laisse sur le serveur (préfixe `E2E_` pour identifier).
 
+## Campagne avant une release
+
+Avant chaque version, tous les scénarios tournent sur un téléphone, contre
+deux GeoNature : 2.18 (monitoring 1.4) et 2.17 (monitoring 1.3). Un seul
+protocole ne suffit pas : en décembre 2026, une régression qui cassait
+Écrevisses est passée inaperçue sur POPAmphibien. Les 12 protocoles
+couvrent sites en polygone, arbres sans observation, observations
+enchaînées, formulaires très chargés en expressions et listes
+d'observateurs déclarées par un numéro.
+
+```bash
+# Bancs : 2.18 sur le port 5000, 2.17 sur le port 4000
+COMPOSE_PROJECT=gne218 GEONATURE_IMAGE=ghcr.io/pnx-si/geonature-backend-extra:2.18.0 \
+  .github/geonature-e2e/up.sh POPAmphibien POPReptile ecrevisses_pattes_blanches \
+  suivi_terriers_blaireau_gmb stom nidif_gypa chronoventaire osmodermes craves \
+  apollons lichens_bio_indicateurs ligne_lecture
+COMPOSE_PROJECT=gne217 GEONATURE_PORT=4000 GEONATURE_IMAGE=ghcr.io/pnx-si/geonature-backend-extra:2.17.6 \
+  .github/geonature-e2e/up.sh POPAmphibien POPReptile ecrevisses_pattes_blanches \
+  suivi_terriers_blaireau_gmb stom nidif_gypa
+
+# Un run par protocole (le premier de chaque liste est celui testé)
+.github/geonature-e2e/run_on_phone.sh ~/e2e_logs/218 POPAmphibien,POPReptile \
+  POPReptile ecrevisses_pattes_blanches suivi_terriers_blaireau_gmb stom nidif_gypa \
+  chronoventaire osmodermes craves apollons lichens_bio_indicateurs ligne_lecture
+GEONATURE_PORT=4000 .github/geonature-e2e/run_on_phone.sh ~/e2e_logs/217 \
+  POPAmphibien,POPReptile POPReptile ecrevisses_pattes_blanches \
+  suivi_terriers_blaireau_gmb stom nidif_gypa
+
+# Droits (#257) : les 13 comptes du banc des permissions, sur chaque banc
+PERM_PROFILES=perm_lecteur,perm_moi,perm_moi_seul,perm_orga,perm_orgb,perm_visiteur,perm_sans_jdd,perm_sans_module,perm_sites,perm_orga_lect,perm_inventeur,perm_jdd_moi,perm_par_groupe \
+  .github/geonature-e2e/run_on_phone.sh ~/e2e_logs/perm218 POPAmphibien
+```
+
+Compter environ 20 min par protocole. `summary.txt` donne une ligne par run
+(`rc=0` : tout est passé). La mise en place du banc des droits est
+décrite dans [`.github/geonature-e2e/permissions/README.md`](../.github/geonature-e2e/permissions/README.md).
+
+Les e2e partent d'une installation neuve. Avant de publier, vérifier aussi
+à la main la **mise à jour** : installer la version précédente, saisir sans
+envoyer, installer le nouvel APK release par-dessus et contrôler que les
+saisies sont toujours là et partent (les migrations de base ne sont pas
+couvertes par les e2e). Attention, `flutter drive` désinstalle l'app release
+(signature différente) et ses données : finir les e2e avant ce test.
+
+`run_on_phone.sh` construit l'APK avec gradlew et un JDK 17
+(`JAVA_HOME_17`), puis le lance par `flutter drive` : `flutter test`, qu'utilise
+`run_scenarios.sh`, prend le JDK par défaut du poste, souvent trop récent.
+`android/gradlew` n'est pas suivi par git : un premier
+`flutter build apk --debug` le crée.
+
 ## Test gros volume (après chaque release importante)
 
 Vérifie que l'app tient sur un très gros protocole (#243 : 24 000 sites) :
@@ -174,7 +227,7 @@ COMPOSE_PROJECT=gne218big GEONATURE_PORT=5300 .github/geonature-e2e/up.sh POPAmp
 COMPOSE_PROJECT=gne218big .github/geonature-e2e/big_volume.sh POPAmphibien 2000 12
 # 3. Scénario chronométré sur le téléphone (~4 min)
 GEONATURE_PORT=5300 SCENARIO=integration_test/scenarios_real/real_big_volume_e2e_test.dart \
-  .github/geonature-e2e/run_scenarios.sh POPAmphibien
+  .github/geonature-e2e/run_on_phone.sh ~/e2e_logs/big POPAmphibien
 ```
 
 Les temps sont dans le journal, lignes `GROS VOLUME …` (étapes du scénario)
@@ -197,9 +250,10 @@ et se lance aussi à la main (onglet Actions). Il n'est pas encore fiable : son
 premier lancement planifié (26/10/2026) a dépassé le délai de 2 h. En attendant,
 les scénarios réels se lancent en local. Il monte
 le même GeoNature Docker (`up.sh`) puis lance `run_scenarios.sh` sur un
-émulateur. L'image GeoNature (par défaut
-`ghcr.io/pnx-si/geonature-backend-extra:2.17.4`) se choisit au lancement
-manuel ; en local, c'est la variable `GEONATURE_IMAGE` d'`up.sh`.
+émulateur, une fois par version de GeoNature (2.17.6 et 2.18.0 par défaut,
+liste à choisir au lancement manuel). En local, l'image se choisit avec la
+variable `GEONATURE_IMAGE` d'`up.sh` (par défaut
+`ghcr.io/pnx-si/geonature-backend-extra:2.18.0`).
 
 ## Procédure après reboot du PC
 
@@ -392,6 +446,11 @@ integration_test/
 .github/geonature-e2e/
 ├── docker-compose.yml              # PostGIS + backend GeoNature
 ├── up.sh                           # Monte le serveur et ses données de test
-├── run_scenarios.sh                # Lance all_scenarios_test.dart par module
+├── run_on_phone.sh                 # Scénarios sur téléphone (gradlew JDK 17)
+├── run_scenarios.sh                # Idem pour la CI et l'émulateur
+├── big_volume.sh                   # Milliers de groupes et de sites (#243)
+├── permissions/                    # 13 comptes aux droits différents (#257)
 └── seed/                           # Droits, liste taxo, groupes et sites
+
+integration_test/tools/flaky_proxy.py  # Coupe le serveur pendant l'envoi
 ```

@@ -4,9 +4,9 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 
 > 💡 Pour la documentation technique détaillée des expressions JavaScript (`hidden`, `required`, règles `change`), voir [JAVASCRIPT_EXPRESSIONS.md](JAVASCRIPT_EXPRESSIONS.md)
 
-## 🆕 Dernières Améliorations (Décembre 2026 — `v1.3.1+6`)
+## 🆕 Dernières Améliorations (Décembre 2026 — `v1.4.0+7`)
 
-### Prochaine version (develop : PR #264 et suites)
+### `v1.4.0`
 - ✅ **Aide dans l'application** : menu ☰ → « Aide », en rubriques ; le bilan d'un téléversement incomplet et le message « Aucun jeu de données » y renvoient (voir [Aide](#-aide-dans-lapplication)).
 - ✅ **Permissions du web** (#257) : l'app ne propose que les créations et les jeux de données que le web autorise au compte connecté (voir [Permissions](#-permissions-257)).
 - ✅ **Plusieurs observateurs** (#230) : choix dans la liste d'observateurs du module, utilisateur connecté coché d'office et pouvant se retirer, personnes reprises d'une saisie enchaînée selon `keep`, **observateurs par défaut** réglés dans le menu ; observateur principal et déterminateur choisis dans la liste ; noms affichés (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)).
@@ -16,6 +16,7 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 - ✅ **Écrevisses** : une liste d'observateurs déclarée par un identifiant numérique (`code_list: 1`) ne fait plus disparaître les champs de base du site et de la visite (régression trouvée avant sortie).
 - ✅ **Champ « Modules » des groupes** : il n'est plus demandé (le web le préremplit avec le module courant, l'app rattache le groupe au module à l'envoi) ; il bloquait l'enregistrement d'un groupe POP ou blaireau depuis #270.
 - ✅ **Visite d'un protocole sans observations** (craves, apollons, osmodermes) : après « Enregistrer », la fiche de la visite remplace le formulaire ; « Retour » ne ramène plus au formulaire rempli.
+- ✅ **Noms des observateurs dans le tableau des visites** d'un site (#258), au lieu de « 2 observateurs ».
 - ✅ **Gros protocoles** (#243) : sites et groupes téléchargés par pages de 1 000 (24 000 sites d'un bloc : 154 s au serveur, au-delà du délai de l'app, d'où l'échec) et enregistrés par lots (avant : relecture de tous les groupes pour chaque groupe, trois requêtes par site). Sur PC, enregistrement de 2 000 groupes et 24 000 sites : 18 s → 0,8 s ; « Mettre à jour les données » : 4,6 s → 1,6 s. Sur téléphone (Pixel 6a, 2 000 groupes, 24 000 sites) : téléchargement complet en ~85 s, dont 74 s d'attente du serveur. Corrigés au passage : module marqué téléchargé avant ses sites (« Ouvrir » sur un module vide), liste de l'accueil qui lisait tous les sites à chaque rafraîchissement (écran figé), index des sites par groupe (migration 33), tri des groupes et marqueurs de la carte recalculés à chaque reconstruction ou position GPS. Le journal donne les durées serveur / enregistrement / ouverture. Banc : `.github/geonature-e2e/big_volume.sh`, `test/perf/`, scénario `real_big_volume_e2e_test.dart`.
 
 ### `v1.3.1`
@@ -73,10 +74,10 @@ L'app gère désormais la création et l'édition de géométries de site direct
 - ✅ Menu burger `Mettre à jour les données` / `Téléversement` testés en E2E réel contre un GeoNature local
 
 ### Infrastructure de tests
-- ✅ **15 scénarios E2E réels** (11 fichiers dans `integration_test/scenarios_real/`, dont 1 désactivé : `real_many_taxa_e2e_test`) contre un GeoNature local (auth, module, sites, groupes, visites, observations, sync download, sync upload, stress multi-modules)
-- ✅ **54 scénarios E2E mock** (11 fichiers dans `integration_test/scenarios/`, dont 19 de non-régression des formulaires dans `audit_bugs_e2e_test.dart`) avec bases in-memory et interceptor Dio, lancés sur émulateur Pixel 6 (API 35) via `scripts/run_device_test.sh`
+- ✅ **29 scénarios E2E réels** (22 fichiers dans `integration_test/scenarios_real/`) contre un GeoNature local : auth, module, sites, groupes, visites, observations, synchronisation, aller-retour complet sur n'importe quel protocole, droits (13 comptes, #257), plusieurs observateurs (#230), téléversements coupés (#263-#267), gros volume (#243). Avant une release, ils tournent sur téléphone pour 12 protocoles, sur GeoNature 2.18 et 2.17 (voir [E2E_REAL_API_TESTS.md](E2E_REAL_API_TESTS.md#campagne-avant-une-release))
+- ✅ **57 scénarios E2E mock** (12 fichiers dans `integration_test/scenarios/`, dont 19 de non-régression des formulaires dans `audit_bugs_e2e_test.dart`) avec bases in-memory et interceptor Dio, lancés sur émulateur Pixel 6 (API 35) via `scripts/run_device_test.sh`
 - ✅ Helpers communs pour dismiss de dialogs bloquants et attente de fin de sync post-login
-- ✅ **~1565 tests unitaires/widget** (`flutter test test/`) : tous passent (7 tests marqués `skip`) — septembre 2026, dont un corpus de 1 330 évaluations d'expressions comparées à JavaScript (`test/fixtures/js_expressions_corpus.json`)
+- ✅ **Plus de 2 000 tests unitaires et de widgets** (`flutter test test/`, décembre 2026), dont un corpus de 1 330 évaluations d'expressions comparées à JavaScript (`test/fixtures/js_expressions_corpus.json`), des tests de performance sur 24 000 sites (`test/perf/`) et un garde-fou d'architecture (`test/architecture/`)
 
 ### Expressions conditionnelles et règles de changement (rappel)
 L'application supporte les **validations conditionnelles dynamiques** avec évaluation des expressions JavaScript pour `required` et `hidden` (astérisque rouge mis à jour en temps réel, champs cachés ignorés par la validation), ainsi que les **règles `change`** (mise à jour automatique de champs, ex. `presence = "Non"` → `cd_nom` fixé).
@@ -353,7 +354,8 @@ ou avec API :
 }
 ```
 - ✅ Détection par `type_widget: "dataset"` ou `type_util: "dataset"`
-- ✅ Liste des jeux de données du module (hors-ligne), **sélection automatique s'il n'y en a qu'un**
+- ✅ Jeux de données du module où le compte connecté peut saisir des visites, comme le web (voir [Permissions](#-permissions-257)) ; hors ligne, **sélection automatique s'il n'y en a qu'un**
+- ✅ Affiché même si le protocole ne le cite pas dans `display_properties` (#270) : on choisit le jeu de données de la visite quand le module en a plusieurs
 - ✅ Pour une visite, si aucun jeu n'est choisi, le premier jeu du module est utilisé à l'enregistrement
 - ℹ️ L'expression `hidden` ci-dessus ne masque pas le champ : `meta.dataset` n'est pas fourni (le web ne le renseigne que par effet de bord de cache). Le champ reste visible et pré-sélectionné s'il n'y a qu'un jeu de données
 
@@ -388,7 +390,7 @@ Comportement :
 - **Création** : les **observateurs** (quel que soit leur widget) et l'**observateur principal** (`id_inventor`) partent de l'utilisateur connecté, coché d'office ; on ajoute les personnes qui accompagnent (dialogue à cases, recherche au-delà de 8 personnes) et on peut se décocher soi-même (saisie pour un autre). S'il n'est pas dans la liste, l'utilisateur connecté y est ajouté. Les autres champs « personne » (déterminateur, descripteur, opérateur…) restent **vides, à choisir**, comme sur le web.
 - **Observateurs par défaut** (menu ☰ → « Observateurs par défaut ») : on choisit une fois les personnes avec qui on part sur le terrain, parmi toutes les listes d'observateurs téléchargées. Elles sont cochées d'office, avec l'utilisateur connecté, dans les observateurs de chaque nouvelle saisie, si la liste du protocole les propose ; on peut les retirer au cas par cas. Elles ne touchent ni le déterminateur ni l'observateur principal, ni une saisie déjà enregistrée qu'on modifie. Réglage propre au téléphone, effacé à la déconnexion. Le web n'a pas d'équivalent.
 - **Saisies enchaînées** (« Enchaîner les saisies ») : comme sur le web, les champs listés dans `keep` de la configuration sont repris d'une saisie à la suivante (ex. `observers` des visites de POPAmphibien, `determiner` des observations STERF) ; les autres repartent de zéro (observateurs : utilisateur connecté et observateurs par défaut).
-- **Modification et pages de détail** : noms affichés (plus de « Observateur #id »).
+- **Modification, pages de détail et tableau des visites d'un site** : noms affichés, tels que UsersHub les donne (`nom_complet`) (#258). Une personne absente des listes téléchargées (module téléchargé avec une version antérieure à la v1.4.0, personne retirée de la liste) s'affiche « Observateur #id » jusqu'au prochain « Mettre à jour les données ».
 - **Champ obligatoire vidé** : l'enregistrement est bloqué (« Choisissez au moins une personne »).
 - **Observateurs facultatifs vidés** (ex. Craves) : la visite est enregistrée sans observateur, comme sur le web. Observateurs absents du formulaire (champ caché) : l'utilisateur connecté.
 - **Écart volontaire avec le web** : GeoNature 2.18 (monitoring 1.4) ne coche plus l'utilisateur connecté dans les observateurs d'une nouvelle visite (2.17 le faisait) ; l'app continue de le cocher. Écrevisses et Osmodermes donnent un numéro de liste dans `code_list` : le web n'y trouve aucune personne, l'app prend la liste du module.
@@ -441,8 +443,8 @@ Menu ☰ → **« Aide »** : rubriques dépliables, écrites pour les personnes
 
 | Rubrique | Contenu | Ouverte depuis |
 |---|---|---|
-| Saisir sur le terrain, envoyer au retour | Parcours télécharger → saisir hors ligne → téléverser | menu |
-| Observateurs (#230) | Utilisateur coché d'office, « Ajouter / retirer », observateurs par défaut, déterminateur à choisir, enchaînement | menu |
+| Saisir sur le terrain, envoyer au retour | Parcours télécharger → saisir hors ligne → téléverser ; durée du téléchargement d'un gros protocole | menu |
+| Observateurs (#230, #258) | Utilisateur coché d'office, « Ajouter / retirer », observateurs par défaut, déterminateur à choisir, enchaînement, numéro affiché au lieu d'un nom | menu |
 | Pourquoi je ne peux pas créer… (#257) | Boutons selon les droits du web, jeux de données ouverts en saisie, « Mettre à jour les données » après un changement de droits | menu, « En savoir plus » sous « Aucun jeu de données… » |
 | Téléversement interrompu (#263, #265, #267) | Lire le bilan, relancer, visite gardée tant que ses observations ne sont pas parties, site qui attend son aire | menu, « Que faire ? » du bilan incomplet |
 | Relancer sans créer de doublon (#266, #253) | Réponse perdue, identifiant unique vérifié à la reprise | menu |
@@ -550,6 +552,8 @@ Le contenu est dans `lib/presentation/view/help/help_content.dart`. Un test (`te
 
 > 📋 **Tableau complet par module** (37 protocoles : analyse des configurations, tests automatisés, retours terrain) : [MODULES_COMPATIBILITY.md](MODULES_COMPATIBILITY.md).
 
+Avant chaque release, les scénarios E2E réels font un aller-retour complet (téléchargement, saisie, envoi, contrôle sur le serveur) sur 12 protocoles : POPAmphibien, POPReptile, Écrevisses à pattes blanches, Blaireautières, STOM, Nidification du Gypaète barbu, ChronoVentaire, Osmodermes, Craves, Apollons, Lichens bio-indicateurs et Ligne de lecture (voir [MODULES_COMPATIBILITY.md](MODULES_COMPATIBILITY.md)).
+
 Modules validés en conditions de terrain :
 
 | Module | Testé | Fonctionne | Notes |
@@ -631,7 +635,7 @@ Les 289 expressions `hidden`/`required` (28 modules) de [PnX-SI/protocoles_suivi
 - **Framework** : Flutter 3.47.7 (Dart 3.13.5)
 - **Architecture** : Clean Architecture (Domain/Data/Presentation)
 - **State Management** : Riverpod
-- **Base de données locale** : Drift (SQLite, schéma version 29)
+- **Base de données locale** : Drift (SQLite, schéma version 33)
 - **Carte** : `flutter_map` 8.x + tuiles OpenStreetMap
 - **Localisation** : `geolocator` 14.x
 - **HTTP** : Dio 5.x
@@ -751,11 +755,22 @@ Pour mettre à jour le tableau après avoir testé un module :
 
 ---
 
-**Dernière mise à jour** : septembre 2026 (`v1.1.1+3` + commits post-release, dont les correctifs de l'audit des formulaires)
+**Dernière mise à jour** : décembre 2026 (`v1.4.0+7`)
 **Version de l'application** : Flutter 3.47.7 / Dart 3.13.5
 **Architecture** : Clean Architecture avec Riverpod
 
 ## 📋 Historique des Changements
+
+### Décembre 2026 — `v1.4.0`
+- ✅ Droits du web appliqués (#257), plusieurs observateurs et observateurs par défaut (#230), noms des observateurs (#258), téléversements interrompus et reprise sans doublon (#253, #261-#267), tous les champs du protocole (#270), gros protocoles (#243), aide dans l'application, distance des aires (#259, #260) : voir [`v1.4.0`](#v140) en tête de document
+- ✅ Base locale : migration 33 (index des sites par groupe et par module)
+
+### Décembre 2026 — `v1.3.0` et `v1.3.1`
+- ✅ Recherche de taxons au format web, pastilles « valide » / « synonyme », listes de nomenclatures restreintes comme sur le web, confirmation avant de quitter un formulaire modifié, décimaux et négatifs (voir [`docs/VERSIONS.md`](VERSIONS.md))
+- ✅ Code réorganisé en Clean Architecture
+
+### Octobre 2026 — `v1.2.0`
+- ✅ Nouvel identifiant `org.reserves_naturelles.monitoring`, compatibilité avec la refonte du module monitoring (GeoNature 2.18), champs propres aux types de site (voir [`docs/VERSIONS.md`](VERSIONS.md))
 
 ### Septembre 2026 — post `v1.1.1`
 - ✅ Correctifs de l'audit des formulaires : enregistrement des visites avec nomenclature simple (blaireautière), interpréteur JavaScript, champs masqués à valeur fixe, nomenclatures multiples, règles `change` conservées au format d'origine, contexte `meta.nomenclatures` et taxon en objet, clé `multi_select` (voir [Bugs corrigés](#bugs-corrigés-audit-septembre-2026))

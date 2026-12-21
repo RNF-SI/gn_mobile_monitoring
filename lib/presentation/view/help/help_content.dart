@@ -39,7 +39,10 @@ const helpSections = <HelpSection>[
     paragraphs: [
       'Une fois le protocole téléchargé, l\'application fonctionne sans '
           'réseau.',
-      '1. Avec du réseau, téléchargez le module (bouton « Télécharger »).',
+      '1. Avec du réseau, téléchargez le module (bouton « Télécharger »). '
+          'Pour un gros protocole (des milliers de sites), comptez une à '
+          'deux minutes : le bouton du module affiche l\'avancement en '
+          'pourcentage.',
       '2. Sur le terrain, saisissez sites, visites et observations, même sans '
           'réseau. Tout reste enregistré sur le téléphone.',
       '3. Au retour du réseau, menu ☰ → « Téléversement » envoie vos saisies '
@@ -61,6 +64,10 @@ const helpSections = <HelpSection>[
           'protocole, la même que sur le site web. Un nom manque ? Faites '
           '« Mettre à jour les données » ; s\'il manque toujours, demandez à '
           'l\'administrateur GeoNature de l\'ajouter à la liste.',
+      'Un numéro s\'affiche à la place d\'un nom (Observateur #12) ? La '
+          'liste d\'observateurs n\'est pas encore sur le téléphone, par '
+          'exemple juste après une mise à jour de l\'application : faites '
+          '« Mettre à jour les données ».',
       'Observateurs par défaut : menu ☰ → « Observateurs par défaut ». Cochez '
           'une fois les collègues avec qui vous partez sur le terrain : ils '
           'seront cochés avec vous dans chaque nouvelle saisie, si la liste '
