@@ -250,9 +250,10 @@ et se lance aussi à la main (onglet Actions). Il n'est pas encore fiable : son
 premier lancement planifié (26/10/2026) a dépassé le délai de 2 h. En attendant,
 les scénarios réels se lancent en local. Il monte
 le même GeoNature Docker (`up.sh`) puis lance `run_scenarios.sh` sur un
-émulateur. L'image GeoNature (par défaut
-`ghcr.io/pnx-si/geonature-backend-extra:2.17.4`) se choisit au lancement
-manuel ; en local, c'est la variable `GEONATURE_IMAGE` d'`up.sh`.
+émulateur, une fois par version de GeoNature (2.17.6 et 2.18.0 par défaut,
+liste à choisir au lancement manuel). En local, l'image se choisit avec la
+variable `GEONATURE_IMAGE` d'`up.sh` (par défaut
+`ghcr.io/pnx-si/geonature-backend-extra:2.18.0`).
 
 ## Procédure après reboot du PC
 
