@@ -28,7 +28,10 @@ REFRESH MATERIALIZED VIEW taxonomie.vm_taxref_list_forautocomplete;
 -- Protocoles : liste taxonomique, observateurs (liste UsersHub 1), synthèse.
 UPDATE gn_monitoring.t_module_complements mc
 SET id_list_taxonomy = (SELECT id_liste FROM taxonomie.bib_listes WHERE code_liste = 'E2E_HERPETO'),
-    id_list_observer = 1
+    id_list_observer = 1,
+    -- Exigé depuis monitoring 1.4.0 : sans lui, le module est « non configuré »
+    -- (gn_module_monitoring#752) et ni le web ni l'app ne permettent d'y saisir.
+    taxonomy_display_field_name = COALESCE(NULLIF(mc.taxonomy_display_field_name, ''), 'nom_vern,lb_nom')
 FROM gn_commons.t_modules m
 WHERE m.id_module = mc.id_module AND m.module_code IN (:codes);
 

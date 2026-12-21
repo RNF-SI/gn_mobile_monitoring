@@ -31,14 +31,26 @@ for _ in $(seq 1 180); do
 done
 curl -sf -o /dev/null "$API/gn_commons/config" || { compose logs --tail 50 geonature; exit 1; }
 
+# Protocole installé mais laissé non configuré (ni jeu de données ni liste) :
+# le scénario real_module_not_configured vérifie que l'app refuse de le
+# télécharger. Seulement à partir de monitoring 1.4.0 (`configured`,
+# gn_module_monitoring#752) : avant, l'app le téléchargerait sans jeu de données.
+UNCONFIGURED=()
+if compose exec -T geonature python -c "
+import sys
+from importlib.metadata import version
+sys.exit(tuple(map(int, version('gn_module_monitoring').split('.')[:2])) < (1, 4))"; then
+  UNCONFIGURED=("${NOT_CONFIGURED_MODULE:-oedic}")
+fi
+
 # Protocoles à installer : ceux absents de la base (l'installation ne se
 # rejoue pas).
 TO_INSTALL=()
-for code in "${MODULES[@]}"; do
+for code in "${MODULES[@]}" "${UNCONFIGURED[@]}"; do
   [ -z "$(psql_q "SELECT 1 FROM gn_commons.t_modules WHERE module_code = '$code'")" ] \
     && TO_INSTALL+=("$code")
 done
-compose exec -T -e SEED_MODULES="${MODULES[*]}" geonature /seed/seed.sh "${TO_INSTALL[@]}"
+compose exec -T -e SEED_MODULES="${MODULES[*]} ${UNCONFIGURED[*]}" geonature /seed/seed.sh "${TO_INSTALL[@]}"
 codes=$(printf "'%s'," "${MODULES[@]}")
 sed "s/:codes/${codes%,}/g" seed/seed.sql \
   | compose exec -T postgres psql -q -v ON_ERROR_STOP=1 -U geonatadmin -d geonature2db
@@ -65,9 +77,13 @@ TOKEN=$(curl -sf -X POST "$API/auth/login" -H 'Content-Type: application/json' \
 ID_ADMIN=$(psql_q "SELECT id_role FROM utilisateurs.t_roles WHERE identifiant = 'admin'")
 for code in "${MODULES[@]}"; do
   id_module=$(psql_q "SELECT id_module FROM gn_commons.t_modules WHERE module_code = '$code'")
-  # Déjà amorcé : un groupe ou un site rattaché au module.
+  # Déjà amorcé : un groupe ou un site rattaché au module (monitoring 1.4.0
+  # ne rattache plus un site à son module que par ses types de site).
   if [ -n "$(psql_q "SELECT 1 FROM gn_monitoring.cor_sites_group_module WHERE id_module = $id_module
-      UNION SELECT 1 FROM gn_monitoring.cor_site_module WHERE id_module = $id_module LIMIT 1")" ]; then
+      UNION SELECT 1 FROM gn_monitoring.cor_site_module WHERE id_module = $id_module
+      UNION SELECT 1 FROM gn_monitoring.cor_site_type st
+        JOIN gn_monitoring.cor_module_type mt USING (id_type_site)
+        WHERE mt.id_module = $id_module LIMIT 1")" ]; then
     continue
   fi
   id_type=$(psql_q "SELECT id_type_site FROM gn_monitoring.cor_module_type WHERE id_module = $id_module LIMIT 1")
