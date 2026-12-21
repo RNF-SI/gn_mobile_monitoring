@@ -2,7 +2,7 @@
 
 Ce document liste les versions de l'app mobile publiées officiellement, avec les informations nécessaires au déploiement côté serveur GeoNature.
 
-> 💡 **Tu cherches juste la valeur à saisir dans le champ « Code de version » de l'admin GeoNature ?** Elle est publiée pour chaque release dans la section [Versions](#versions) ci-dessous (colonne **Code de version**). Pour la dernière release `v1.3.1`, c'est `6`.
+> 💡 **Tu cherches juste la valeur à saisir dans le champ « Code de version » de l'admin GeoNature ?** Elle est publiée pour chaque release dans la section [Versions](#versions) ci-dessous (colonne **Code de version**). Pour la dernière release `v1.4.0`, c'est `7`.
 
 ## Comment utiliser ce document
 
@@ -15,6 +15,18 @@ Chaque entrée décrit une release :
 - **Module `gn_module_monitoring`** : version minimale du module serveur. Vérifiée automatiquement par l'app avant chaque téléchargement de module.
 
 ## Versions
+
+### v1.4.0
+
+- **Date** : 2026-12 (à compléter à la publication)
+- **Code de version** : `7`
+- **GeoNature core** : 2.17.x et 2.18.x (module monitoring 1.3.x et 1.4.0)
+- **Module `gn_module_monitoring`** : ≥ 1.2.6
+- **Tag Git** : [`v1.4.0-geonature-2.17-2.18`](https://github.com/RNF-SI/gn_mobile_monitoring/releases/tag/v1.4.0-geonature-2.17-2.18)
+- **APK** : `monitoring-v1.4.0-geonature-2.17-2.18.apk`
+- **Nom du paquet** : `org.reserves_naturelles.monitoring` (inchangé)
+
+Mise à jour de la v1.3.1 (même paquet, même signature ; la base locale passe au schéma 33). Droits du web appliqués (créations et jeux de données proposés selon le compte, #257). Plusieurs observateurs, observateurs par défaut, noms affichés (#230, #258). Téléversement interrompu : bilan réel, reprise sans perte ni doublon (#253, #261-#267). Tous les champs du protocole dans les formulaires, dont le jeu de données de la visite (#270). Gros protocoles : 24 000 sites téléchargés et affichés sur téléphone (#243). Aide dans l'application. Distance des aires faites de transects (#259, #260). Après l'installation, faire « Mettre à jour les données » pour récupérer les listes d'observateurs et les droits. Voir les [notes de release](https://github.com/RNF-SI/gn_mobile_monitoring/releases/tag/v1.4.0-geonature-2.17-2.18).
 
 ### v1.3.1
 
@@ -109,4 +121,5 @@ Tag figeant l'état du code avant la bascule `develop` vers la compat GeoNature 
    - Nom de l'asset APK : `monitoring-v<X.Y.Z>-geonature-<M.m>.apk`
    - Rappel du code de version dans la description.
 4. Communiquer aux admins GeoNature le nouveau code de version à saisir côté admin.
-5. Vérifier à la main, sur téléphone, avec l'APK de la release : en mode avion, « Mettre à jour les données » doit échouer avec « Aucun réseau : le téléphone n'est connecté ni au Wi-Fi ni aux données mobiles. » ; mode avion coupé, la même mise à jour doit réussir. La détection du réseau du téléphone est le seul maillon de la vérification de connexion que les tests automatiques simulent (le reste est couvert par `global_api_connectivity_real_network_test.dart`).
+5. Avant de publier : campagne E2E sur téléphone (12 protocoles, GeoNature 2.18 et 2.17, droits), test gros volume après une release importante, et mise à jour par-dessus la version précédente avec des saisies en attente (voir [E2E_REAL_API_TESTS.md](E2E_REAL_API_TESTS.md#campagne-avant-une-release)).
+6. Vérifier à la main, sur téléphone, avec l'APK de la release : en mode avion, « Mettre à jour les données » doit échouer avec « Aucun réseau : le téléphone n'est connecté ni au Wi-Fi ni aux données mobiles. » ; mode avion coupé, la même mise à jour doit réussir. La détection du réseau du téléphone est le seul maillon de la vérification de connexion que les tests automatiques simulent (le reste est couvert par `global_api_connectivity_real_network_test.dart`).
