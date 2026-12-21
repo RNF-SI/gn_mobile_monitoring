@@ -129,6 +129,11 @@ class SiteDetailPageBaseState extends DetailPageState<SiteDetailPageBase>
   /// module la déclare dans son `display_list`. Clé = idBaseVisit.
   Map<int, int> _observationCountByVisitId = {};
 
+  /// Noms des observateurs des visites du tableau (listes UsersHub du
+  /// module), comme la colonne « Observateurs » du web (#258).
+  final Map<int, String> _observerNamesById = {};
+  final Set<int> _requestedObserverIds = {};
+
   @override
   Map<String, dynamic> get objectData {
     final Map<String, dynamic> data = {};
@@ -214,6 +219,23 @@ class SiteDetailPageBaseState extends DetailPageState<SiteDetailPageBase>
     } catch (e) {
       debugPrint('Erreur lors du chargement des stats du site: $e');
     }
+  }
+
+  /// Charge les noms des observateurs pas encore demandés. Appelé pendant la
+  /// construction du tableau : la lecture se fait après l'image en cours.
+  void _requestObserverNames(Iterable<int> ids) {
+    final missing = ids.where(_requestedObserverIds.add).toList();
+    if (missing.isEmpty) return;
+    Future(() async {
+      try {
+        final names = await widget.ref
+            .read(getObserverNamesUseCaseProvider)
+            .execute(missing);
+        if (mounted) setState(() => _observerNamesById.addAll(names));
+      } catch (e) {
+        debugPrint('Erreur lors du chargement des observateurs: $e');
+      }
+    });
   }
 
   /// Charge le complément du site depuis la base de données
@@ -755,13 +777,17 @@ class SiteDetailPageBaseState extends DetailPageState<SiteDetailPageBase>
           );
         } else if (column == 'observers') {
           // Afficher les observateurs (s'ils existent)
-          if (visit.observers != null && visit.observers.isNotEmpty) {
-            final observerCount = visit.observers.length;
-            return DataCell(
-              Text('$observerCount observateur${observerCount > 1 ? 's' : ''}'),
-            );
-          }
-          return const DataCell(Text(''));
+          final ids = (visit.observers as List?)?.whereType<int>().toList() ??
+              const <int>[];
+          if (ids.isEmpty) return const DataCell(Text(''));
+          _requestObserverNames(ids);
+          return DataCell(
+            Text(
+              observerNamesLabel(ids, _observerNamesById),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+            ),
+          );
         } else if (column == 'nb_observations') {
           // Calculé localement depuis t_observations (la valeur n'est pas
           // dans `visit.data`). Affiche 0 si la map n'a pas encore été
@@ -975,3 +1001,11 @@ class SiteDetailPageBaseState extends DetailPageState<SiteDetailPageBase>
     }
   }
 }
+
+/// Libellé de la colonne « Observateurs » : les noms connus, dans l'ordre de
+/// la visite ; un observateur absent des listes téléchargées reste visible
+/// sous la forme « Observateur #id » (#258).
+@visibleForTesting
+String observerNamesLabel(List<int> ids, Map<int, String> namesById) => ids
+    .map((id) => namesById[id] ?? 'Observateur #$id')
+    .join(', ');
