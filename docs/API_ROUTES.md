@@ -1,6 +1,6 @@
 # Routes serveur utilisées par l'application
 
-Inventaire établi le 2026-10-13 :
+Inventaire établi le 2026-10-13, complété le 2026-12-21 pour la v1.4.0 (droits #257, observateurs #230, anti-doublon #266, pagination #243) :
 - à partir du code (`lib/data/datasource/implementation/api/`) ;
 - à partir des logs d'un serveur GeoNature develop (`07306b85b`) avec monitoring develop (`274671fc`), pendant toute la suite e2e ;
 - par des appels directs à ce serveur et à un serveur GeoNature 2.17.1 avec monitoring 1.3.0.
@@ -26,14 +26,16 @@ Le résultat est mis en cache pour chaque serveur.
 | `GET /monitorings/util/dataset/{id}` | détail d'un jeu de données | actuelle |
 | `GET /monitorings/util/taxonomy_list/{id}` | liste taxonomique | actuelle |
 | `GET /monitorings/sites/types`, `/sites/types/{id}` | types de site | actuelle |
-| `GET /monitorings/refacto/{module}/sites` et `/sites_groups` | téléchargement des sites et groupes | actuelle |
+| `GET /monitorings/refacto/{module}/sites` et `/sites_groups` | téléchargement des sites et groupes, par pages de 1 000 (`limit`, `page`) (#243) | actuelle |
+| `GET /monitorings/refacto/{module}/{type}?uuid_{type}=…` | anti-doublon : retrouver un objet déjà créé dont la réponse s'est perdue (#266) | actuelle |
 | `POST /monitorings/{module}/sites`, `PATCH .../sites/{id}` | envoi des sites | actuelle (refonte) |
 | `POST /monitorings/{module}/sites_groups` | envoi des groupes | actuelle (refonte) |
 | `POST /monitorings/{module}/visits`, `PATCH .../visits/{id}` | envoi des visites | actuelle (refonte) |
 | `POST /monitorings/{module}/observations`, `PATCH .../observations/{id}` | envoi des observations | actuelle (refonte) |
 | `POST /monitorings/{module}/observation_details` | envoi des détails d'observation | actuelle (refonte) |
 | `POST/PATCH /monitorings/object/{module}/{type}[/{id}]` | envoi, **monitoring 1.3.x seulement** | dépréciée : repli de compatibilité |
-| `GET /monitorings/object/{module}/module` | jeux de données, **monitoring 1.3.x seulement** (la refonte les fournit dans `/module/{id}`) | dépréciée : repli de compatibilité |
+| `GET /monitorings/object/{module}/module` | jeux de données, **monitoring 1.3.x seulement** (la refonte les fournit dans `/module/{id}`), si `POST /meta/datasets` ne répond pas | dépréciée : repli de compatibilité |
+| `GET /monitorings/object/{module}/visit/{id}?depth=1` | anti-doublon des observations, **monitoring 1.3.x seulement** (pas de liste des observations filtrable par UUID) | dépréciée : repli de compatibilité |
 
 Contre un serveur à jour, l'app n'appelle **aucune** route dépréciée : aucun `/object/` n'apparaît dans les logs de la suite e2e. Les replis `/object/...` ne servent qu'aux serveurs en monitoring 1.3.x. On pourra les supprimer quand l'app ne prendra plus en charge GeoNature 2.17.
 
@@ -42,7 +44,9 @@ Contre un serveur à jour, l'app n'appelle **aucune** route dépréciée : aucun
 | Route | Usage | Statut |
 |---|---|---|
 | `POST /auth/login` | connexion | actuelle |
-| `GET /gn_commons/modules` | version de monitoring | actuelle |
+| `GET /gn_commons/modules` | version de monitoring ; droits du compte par module et par objet (C, R, U, D), comme le web (#257) | actuelle |
+| `POST /meta/datasets` (`create = <module>.MONITORINGS_VISITES`) | jeux de données où le compte peut saisir des visites, la requête du formulaire web (#257) | actuelle |
+| `GET /users/menu/{id}`, `/users/menu_from_code/{code}` | listes d'observateurs des champs « personne » (#230) | actuelle |
 | `GET /gn_commons/t_mobile_apps?app_code=MONITORING` | mises à jour de l'app | actuelle |
 | `GET /nomenclatures/nomenclature/{code_type}` | nomenclatures | actuelle |
 | `GET /taxhub/api/taxref/` | taxons d'une liste (pagination) | actuelle |
