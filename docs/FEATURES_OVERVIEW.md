@@ -443,8 +443,8 @@ Menu ☰ → **« Aide »** : rubriques dépliables, écrites pour les personnes
 
 | Rubrique | Contenu | Ouverte depuis |
 |---|---|---|
-| Saisir sur le terrain, envoyer au retour | Parcours télécharger → saisir hors ligne → téléverser | menu |
-| Observateurs (#230) | Utilisateur coché d'office, « Ajouter / retirer », observateurs par défaut, déterminateur à choisir, enchaînement | menu |
+| Saisir sur le terrain, envoyer au retour | Parcours télécharger → saisir hors ligne → téléverser ; durée du téléchargement d'un gros protocole | menu |
+| Observateurs (#230, #258) | Utilisateur coché d'office, « Ajouter / retirer », observateurs par défaut, déterminateur à choisir, enchaînement, numéro affiché au lieu d'un nom | menu |
 | Pourquoi je ne peux pas créer… (#257) | Boutons selon les droits du web, jeux de données ouverts en saisie, « Mettre à jour les données » après un changement de droits | menu, « En savoir plus » sous « Aucun jeu de données… » |
 | Téléversement interrompu (#263, #265, #267) | Lire le bilan, relancer, visite gardée tant que ses observations ne sont pas parties, site qui attend son aire | menu, « Que faire ? » du bilan incomplet |
 | Relancer sans créer de doublon (#266, #253) | Réponse perdue, identifiant unique vérifié à la reprise | menu |
