@@ -86,9 +86,12 @@ void main() {
     if (answered) {
       setLifecycle(tester, AppLifecycleState.hidden);
       setLifecycle(tester, AppLifecycleState.paused);
-      await tester.pump(duration);
+      // En arrière-plan, Flutter ne dessine plus : un `pump` attendrait une
+      // image qui ne vient pas et bloquerait le test (CI arrêtée au bout de
+      // 45 min). On attend donc en temps réel, sans demander d'image.
+      await Future<void>.delayed(duration);
       tester.binding.handleMemoryPressure();
-      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
       setLifecycle(tester, AppLifecycleState.hidden);
       setLifecycle(tester, AppLifecycleState.inactive);
     }
