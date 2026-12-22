@@ -18,7 +18,7 @@ Chaque entrée décrit une release :
 
 ### v1.4.0
 
-- **Date** : 2026-12 (à compléter à la publication)
+- **Date** : 2026-12-22
 - **Code de version** : `7`
 - **GeoNature core** : 2.17.x et 2.18.x (module monitoring 1.3.x et 1.4.0)
 - **Module `gn_module_monitoring`** : ≥ 1.2.6
