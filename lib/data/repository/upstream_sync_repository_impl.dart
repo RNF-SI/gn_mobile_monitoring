@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/domain/model/site_group.dart';
 import 'package:gn_mobile_monitoring/domain/model/server_ping_result.dart';
 import 'dart:convert';
 
@@ -87,6 +88,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
       if (!connectivity.reachable) {
         return SyncResult.failure(
           errorMessage: connectivity.unreachableMessage,
+          data: await _visitUploadData(moduleCode),
         );
       }
 
@@ -96,6 +98,9 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
       int itemsSkipped = 0;
       int itemsDeleted = 0;
       List<String> errors = [];
+      // Une phrase par visite en échec : où l'envoi s'est arrêté et où sont
+      // les données. Affichée avant les détails techniques.
+      List<String> steps = [];
 
       try {
         StringBuffer logBuffer = StringBuffer();
@@ -138,12 +143,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
         }
 
         // Variables pour accumuler les statistiques détaillées
-        int totalVisitsAdded = 0;
-        int totalObservationsAdded = 0;
-        int totalObservationDetailsAdded = 0;
+        // Enregistrements confirmés par le serveur puis retirés du téléphone
         int totalVisitsDeleted = 0;
-        int totalObservationsDeleted = 0;
-        int totalObservationDetailsDeleted = 0;
+        int totalObservationsSent = 0;
+        int totalObservationDetailsSent = 0;
 
         // Séparer les visites en deux groupes : nouvelles visites (POST) et visites existantes (PATCH)
         final newVisits = <BaseVisit>[];
@@ -174,6 +177,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
 
             // Validation pré-sync : vérifier que id_dataset est valide
             if (visit.idDataset <= 0) {
+              steps.add('${await _visitLabel(visit)} : pas envoyée, aucun jeu de données choisi. Elle reste sur le téléphone ; ouvrez-la pour choisir un jeu de données.');
               errors.add('Visite ${visitEntity.idBaseVisit}: id_dataset manquant. Veuillez sélectionner un jeu de données.');
               itemsSkipped++;
               itemsProcessed++;
@@ -199,8 +203,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             itemsDeleted += observationsResult.itemsDeleted;
             
             // Accumuler les statistiques détaillées pour les observations
-            totalObservationsAdded += observationsResult.itemsAdded;
-            totalObservationsDeleted += observationsResult.itemsDeleted;
+            totalObservationsSent +=
+                observationsResult.data?['observations_sent'] as int? ?? 0;
+            totalObservationDetailsSent +=
+                observationsResult.data?['details_sent'] as int? ?? 0;
             
             _logger.i('Stats observations: +${observationsResult.itemsAdded} ajoutées, +${observationsResult.itemsUpdated} mises à jour, +${observationsResult.itemsSkipped} ignorées, +${observationsResult.itemsDeleted} supprimées', tag: 'sync');
             
@@ -213,6 +219,8 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
                 _logger.e('Erreur observations: ${observationsResult.errorMessage}', tag: 'sync');
                 errors.add('Observations de la visite ${visitEntity.idBaseVisit}: ${observationsResult.errorMessage}');
               }
+              steps.add(await _observationsStep(visit, observationsResult,
+                  visitAlreadyOnServer: true));
               
               itemsSkipped++;
               continue; // Passer à la visite suivante
@@ -270,6 +278,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
               // Extraire des informations plus détaillées de l'erreur
               String detailedError = SyncErrorHandler.extractDetailedError(e, 'visite', visitEntity.idBaseVisit);
               errors.add(detailedError);
+              steps.add('${await _visitLabel(visit)} : observations envoyées, mais la mise à jour de la visite a échoué. Elle reste sur le téléphone et sera renvoyée au prochain téléversement. Cause : ${_cause(e, 'visite', visitEntity.idBaseVisit)}');
               
               // Incrémenter le compteur d'échecs pour cette visite
               int failureCount = SyncCacheManager.incrementVisitFailureCount(visitEntity.idBaseVisit);
@@ -326,6 +335,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
 
             // Validation pré-sync : vérifier que id_dataset est valide
             if (visit.idDataset <= 0) {
+              steps.add('${await _visitLabel(visit)} : pas envoyée, aucun jeu de données choisi. Elle reste sur le téléphone ; ouvrez-la pour choisir un jeu de données.');
               errors.add('Visite ${visitEntity.idBaseVisit}: id_dataset manquant. Veuillez sélectionner un jeu de données.');
               itemsSkipped++;
               itemsProcessed++;
@@ -376,7 +386,13 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
               // Récupérer le vrai code du module depuis l'ID module de la visite
               final realModuleCode = await _modulesDatabase.getModuleCodeFromIdModule(visit.idModule);
               
-              serverResponse = await _globalApi.sendVisit(token, realModuleCode, visitModel);
+              serverResponse = await _createOnce(
+                  token: token,
+                  moduleCode: realModuleCode,
+                  objectType: 'visit',
+                  uuid: visitModel.uuidBaseVisit,
+                  send: () => _globalApi.sendVisit(
+                      token, realModuleCode, visitModel));
 
               serverId = serverResponse['id'] ?? serverResponse['ID'];
               if (serverId == null) {
@@ -385,7 +401,6 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
 
               _logger.i('Visite créée avec succès, ID serveur: $serverId', tag: 'sync');
               itemsAdded++;
-              totalVisitsAdded++;
 
               // Mettre à jour l'ID serveur pour les futures tentatives de synchronisation
               await _visitRepository.updateVisitServerId(visitEntity.idBaseVisit, serverId);
@@ -409,6 +424,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
               // Pas de serverVisitId, impossible de synchroniser les observations
               _logger.e('Erreur critique pour la visite ${visitEntity.idBaseVisit}. Pas de serverVisitId, impossible de synchroniser les observations.', tag: 'sync');
               errors.add('ERREUR - Visite ${visitEntity.idBaseVisit}: ${SyncErrorHandler.extractDetailedError(e, 'visite', visitEntity.idBaseVisit)}. La visite sera retentée à la prochaine synchronisation.');
+              steps.add('${await _visitLabel(visit)} : pas envoyée. Elle reste sur le téléphone avec ses observations et partira au prochain téléversement. Cause : ${_cause(e, 'visite', visitEntity.idBaseVisit)}');
               itemsSkipped++;
               continue; // Passer à la visite suivante
             }
@@ -430,8 +446,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             itemsDeleted += observationsResult.itemsDeleted;
             
             // Accumuler les statistiques détaillées pour les observations
-            totalObservationsAdded += observationsResult.itemsAdded;
-            totalObservationsDeleted += observationsResult.itemsDeleted;
+            totalObservationsSent +=
+                observationsResult.data?['observations_sent'] as int? ?? 0;
+            totalObservationDetailsSent +=
+                observationsResult.data?['details_sent'] as int? ?? 0;
             
             _logger.i('Stats observations: +${observationsResult.itemsAdded} ajoutées, +${observationsResult.itemsUpdated} mises à jour, +${observationsResult.itemsSkipped} ignorées, +${observationsResult.itemsDeleted} supprimées', tag: 'sync');
             
@@ -450,6 +468,8 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
                 _logger.e('Observations de la visite ${visitEntity.idBaseVisit}: ${observationsResult.errorMessage}', tag: 'sync');
                 errors.add('Observations de la visite ${visitEntity.idBaseVisit}: ${observationsResult.errorMessage}');
               }
+              steps.add(await _observationsStep(visit, observationsResult,
+                  visitAlreadyOnServer: false));
 
               // Marquer la visite comme partiellement synchronisée
               itemsSkipped++;
@@ -474,7 +494,9 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
         await updateLastSyncDate('visitsToServer', DateTime.now());
 
         if (errors.isNotEmpty) {
-          String errorMessage = 'Erreurs lors de la synchronisation des visites:\n${errors.join('\n')}';
+          String errorMessage = steps.isEmpty
+              ? 'Erreurs lors de la synchronisation des visites:\n${errors.join('\n')}'
+              : '${steps.join('\n')}\n\nDétails techniques :\n${errors.join('\n')}';
           
           // Ajouter une note si des erreurs fatales ont été détectées
           if (errors.any((error) => error.contains('ERREUR FATALE'))) {
@@ -488,6 +510,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             itemsUpdated: itemsUpdated,
             itemsSkipped: itemsSkipped,
             itemsDeleted: itemsDeleted,
+            data: await _visitUploadData(moduleCode,
+                visitsSent: totalVisitsDeleted,
+                observationsSent: totalObservationsSent,
+                detailsSent: totalObservationDetailsSent),
           );
         }
 
@@ -497,25 +523,23 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
           itemsUpdated: itemsUpdated,
           itemsSkipped: itemsSkipped,
           itemsDeleted: itemsDeleted,
-          data: {
-            'visits_added': totalVisitsAdded,
-            'observations_added': totalObservationsAdded,
-            'observation_details_added': totalObservationDetailsAdded,
-            'visits_deleted': totalVisitsDeleted,
-            'observations_deleted': totalObservationsDeleted,
-            'observation_details_deleted': totalObservationDetailsDeleted,
-          },
+          data: await _visitUploadData(moduleCode,
+              visitsSent: totalVisitsDeleted,
+              observationsSent: totalObservationsSent,
+              detailsSent: totalObservationDetailsSent),
         );
       } catch (e) {
         debugPrint('Erreur lors de la synchronisation des visites: $e');
         return SyncResult.failure(
           errorMessage: 'Erreur lors de la synchronisation des visites: $e',
+          data: await _visitUploadData(moduleCode),
         );
       }
     } catch (e) {
       debugPrint('Erreur générale lors de la synchronisation des visites: $e');
       return SyncResult.failure(
         errorMessage: 'Erreur lors de la synchronisation des visites: $e',
+        data: await _visitUploadData(moduleCode),
       );
     }
   }
@@ -525,13 +549,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
       String token, String moduleCode, int visitId,
       {int? serverVisitId}) async {
     try {
-      // Vérifier la connectivité
-      final connectivity = await checkConnectivity();
-      if (!connectivity.reachable) {
-        return SyncResult.failure(
-          errorMessage: connectivity.unreachableMessage,
-        );
-      }
+      // Pas de test de joignabilité ici : il est fait une fois au début du
+      // téléversement. Le refaire avant chaque visite ou observation
+      // interrompait l'envoi sur un serveur lent alors que les requêtes
+      // passaient (retour ONF du 14/12/2026).
 
       // Utiliser l'ID serveur de la visite s'il est fourni (sinon utiliser l'ID local)
       final effectiveVisitId = serverVisitId ?? visitId;
@@ -543,12 +564,21 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
       int itemsUpdated = 0;
       int itemsSkipped = 0;
       int itemsDeleted = 0;
+      // Observations et détails confirmés par le serveur puis retirés du
+      // téléphone
+      int observationsSent = 0;
+      int detailsSent = 0;
+      int observationsTotal = 0;
+      // Première cause d'échec, en clair, pour la phrase de la visite
+      String? firstCause;
       List<String> errors = [];
 
       try {
         // Récupérer toutes les observations pour cette visite
         final observations =
             await _observationsRepository.getObservationsByVisitId(visitId);
+
+        observationsTotal = observations.length;
 
         // Si aucune observation, renvoyer un succès vide
         if (observations.isEmpty) {
@@ -587,8 +617,14 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
                     tag: 'sync');
                 debugPrint('📤 POST observation locale ID: ${observation.idObservation}');
                 
-                serverResponse = await _globalApi.sendObservation(
-                    token, moduleCode, observationWithServerVisitId);
+                serverResponse = await _createOnce(
+                    token: token,
+                    moduleCode: moduleCode,
+                    objectType: 'observation',
+                    uuid: observation.uuidObservation,
+                    parentVisitId: effectiveVisitId,
+                    send: () => _globalApi.sendObservation(
+                        token, moduleCode, observationWithServerVisitId));
 
                 debugPrint('📥 RÉPONSE SERVEUR pour observation ${observation.idObservation}: $serverResponse');
                 
@@ -695,6 +731,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
               // Extraire des informations plus détaillées de l'erreur
               String detailedError = SyncErrorHandler.extractDetailedError(e, 'observation', observation.idObservation);
               errors.add(detailedError);
+              firstCause ??= _cause(e, 'observation', observation.idObservation);
               
               // Incrémenter le compteur d'échecs pour cette observation
               int failureCount = SyncCacheManager.incrementObservationFailureCount(observation.idObservation);
@@ -738,11 +775,14 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             itemsUpdated += detailsResult.itemsUpdated;
             itemsSkipped += detailsResult.itemsSkipped;
             itemsDeleted += detailsResult.itemsDeleted;
+            detailsSent += detailsResult.itemsDeleted;
             
             _logger.i('Stats détails: +${detailsResult.itemsAdded} ajoutés, +${detailsResult.itemsUpdated} mis à jour, +${detailsResult.itemsSkipped} ignorés, +${detailsResult.itemsDeleted} supprimés', tag: 'sync');
 
             // En cas d'erreur avec les détails, l'ajouter à la liste d'erreurs
             if (!detailsResult.success && detailsResult.errorMessage != null) {
+              firstCause ??= 'détails d\'une observation : '
+                  '${detailsResult.data?['first_cause'] ?? detailsResult.errorMessage!.split('\n').last}';
               errors.add(
                   'Détails de l\'observation ${observation.idObservation}: ${detailsResult.errorMessage}');
               itemsSkipped++;
@@ -754,6 +794,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             await _observationsRepository
                 .deleteObservation(observation.idObservation);
             itemsDeleted++;
+            observationsSent++;
             debugPrint(
                 '✅ Observation ${observation.idObservation} supprimée avec succès de la base locale');
 
@@ -762,6 +803,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             debugPrint(
                 'Erreur lors du traitement de l\'observation ${observation.idObservation}: $e');
             errors.add('Observation ${observation.idObservation}: $e');
+            firstCause ??= _cause(e, 'observation', observation.idObservation);
             itemsSkipped++;
           }
         }
@@ -781,6 +823,12 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             itemsUpdated: itemsUpdated,
             itemsSkipped: itemsSkipped,
             itemsDeleted: itemsDeleted,
+            data: {
+              'observations_sent': observationsSent,
+              'details_sent': detailsSent,
+              'observations_total': observationsTotal,
+              'first_cause': firstCause,
+            },
           );
         }
 
@@ -790,6 +838,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
           itemsUpdated: itemsUpdated,
           itemsSkipped: itemsSkipped,
           itemsDeleted: itemsDeleted,
+          data: {
+            'observations_sent': observationsSent,
+            'details_sent': detailsSent,
+          },
         );
       } catch (e) {
         debugPrint('Erreur lors de la synchronisation des observations: $e');
@@ -812,13 +864,10 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
       String token, String moduleCode, int observationId,
       {int? serverObservationId}) async {
     try {
-      // Vérifier la connectivité
-      final connectivity = await checkConnectivity();
-      if (!connectivity.reachable) {
-        return SyncResult.failure(
-          errorMessage: connectivity.unreachableMessage,
-        );
-      }
+      // Pas de test de joignabilité ici : il est fait une fois au début du
+      // téléversement. Le refaire avant chaque visite ou observation
+      // interrompait l'envoi sur un serveur lent alors que les requêtes
+      // passaient (retour ONF du 14/12/2026).
 
       // Utiliser l'ID serveur de l'observation s'il est fourni (sinon utiliser l'ID local)
       final effectiveObservationId = serverObservationId ?? observationId;
@@ -1063,6 +1112,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
       if (!connectivity.reachable) {
         return SyncResult.failure(
           errorMessage: connectivity.unreachableMessage,
+          data: await _siteGroupUploadData(moduleCode),
         );
       }
 
@@ -1130,8 +1180,13 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
                 tag: 'sync');
 
             // POST - Créer un nouveau groupe de sites
-            final serverResponse =
-                await _globalApi.sendSiteGroup(token, moduleCode, group, moduleId: moduleId);
+            final serverResponse = await _createOnce(
+                token: token,
+                moduleCode: moduleCode,
+                objectType: 'sites_group',
+                uuid: group.uuidSitesGroup,
+                send: () => _globalApi.sendSiteGroup(token, moduleCode, group,
+                    moduleId: moduleId));
 
             final serverId = serverResponse['id'] ?? serverResponse['ID'];
             if (serverId == null) {
@@ -1203,6 +1258,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             itemsAdded: itemsAdded,
             itemsUpdated: itemsUpdated,
             itemsSkipped: itemsSkipped,
+            data: await _siteGroupUploadData(moduleCode, sent: itemsAdded),
           );
         }
 
@@ -1211,6 +1267,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
           itemsAdded: itemsAdded,
           itemsUpdated: itemsUpdated,
           itemsSkipped: itemsSkipped,
+          data: await _siteGroupUploadData(moduleCode, sent: itemsAdded),
         );
       } catch (e) {
         debugPrint(
@@ -1218,6 +1275,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
         return SyncResult.failure(
           errorMessage:
               'Erreur lors de la synchronisation des groupes de sites: $e',
+          data: await _siteGroupUploadData(moduleCode),
         );
       }
     } catch (e) {
@@ -1226,6 +1284,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
       return SyncResult.failure(
         errorMessage:
             'Erreur lors de la synchronisation des groupes de sites: $e',
+        data: await _siteGroupUploadData(moduleCode),
       );
     }
   }
@@ -1238,6 +1297,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
       if (!connectivity.reachable) {
         return SyncResult.failure(
           errorMessage: connectivity.unreachableMessage,
+          data: await _siteUploadData(moduleCode),
         );
       }
 
@@ -1343,6 +1403,23 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             // groupes déjà synchronisés.
             if (siteComplement != null && siteComplement.idSitesGroup != null) {
               final localGroupId = siteComplement.idSitesGroup!;
+              // Groupe créé sur le téléphone et pas encore envoyé (envoi
+              // échoué juste avant) : son identifiant n'existe que sur le
+              // téléphone. Envoyer le site maintenant le rattacherait, sur le
+              // serveur, au groupe qui porte ce numéro, ou à aucun. Le site
+              // attend son groupe.
+              final unsentGroup = await _unsentLocalGroup(localGroupId);
+              if (unsentGroup != null) {
+                errors.add('Site « ${site.baseSiteName ?? site.idBaseSite} » '
+                    'pas envoyé : son groupe « '
+                    '${unsentGroup.sitesGroupName ?? unsentGroup.idSitesGroup} » '
+                    'n\'est pas encore dans GeoNature. Le site reste sur le '
+                    'téléphone et partira avec son groupe au prochain '
+                    'téléversement.');
+                itemsSkipped++;
+                itemsProcessed++;
+                continue;
+              }
               final serverGroupId = await _resolveServerGroupId(localGroupId);
               mergedData['id_sites_group'] = serverGroupId ?? localGroupId;
               if (serverGroupId != null && serverGroupId != localGroupId) {
@@ -1408,8 +1485,14 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             final siteWithComplementData = site.copyWith(data: mergedData);
 
             // POST - Créer un nouveau site
-            final serverResponse =
-                await _globalApi.sendSite(token, moduleCode, siteWithComplementData, moduleId: moduleId);
+            final serverResponse = await _createOnce(
+                token: token,
+                moduleCode: moduleCode,
+                objectType: 'site',
+                uuid: site.uuidBaseSite,
+                send: () => _globalApi.sendSite(
+                    token, moduleCode, siteWithComplementData,
+                    moduleId: moduleId));
 
             final serverId = serverResponse['id'] ?? serverResponse['ID'];
             if (serverId == null) {
@@ -1451,6 +1534,7 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
             itemsAdded: itemsAdded,
             itemsUpdated: itemsUpdated,
             itemsSkipped: itemsSkipped,
+            data: await _siteUploadData(moduleCode, sent: itemsAdded),
           );
         }
 
@@ -1459,19 +1543,143 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
           itemsAdded: itemsAdded,
           itemsUpdated: itemsUpdated,
           itemsSkipped: itemsSkipped,
+          data: await _siteUploadData(moduleCode, sent: itemsAdded),
         );
       } catch (e) {
         debugPrint('Erreur lors de la synchronisation des sites: $e');
         return SyncResult.failure(
           errorMessage: 'Erreur lors de la synchronisation des sites: $e',
+          data: await _siteUploadData(moduleCode),
         );
       }
     } catch (e) {
       debugPrint('Erreur générale lors de la synchronisation des sites: $e');
       return SyncResult.failure(
         errorMessage: 'Erreur lors de la synchronisation des sites: $e',
+        data: await _siteUploadData(moduleCode),
       );
     }
+  }
+
+  /// « Visite du 14/12/2026, site « Mare 3 » » : de quoi retrouver la visite
+  /// sur le téléphone.
+  Future<String> _visitLabel(BaseVisit visit) async {
+    final raw = visit.visitDateMin;
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(raw);
+    final date = match == null
+        ? raw
+        : '${match.group(3)}/${match.group(2)}/${match.group(1)}';
+    String? siteName;
+    try {
+      if (visit.idBaseSite != null) {
+        final site = await _sitesRepository.getSiteById(visit.idBaseSite!);
+        siteName = site?.baseSiteName;
+      }
+    } catch (_) {}
+    return siteName == null || siteName.isEmpty
+        ? 'Visite du $date'
+        : 'Visite du $date, site « $siteName »';
+  }
+
+  /// Cause d'un échec, en une ligne lisible.
+  String _cause(dynamic e, String entityType, int entityId) {
+    final lines = SyncErrorHandler.extractDetailedError(e, entityType, entityId)
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    return lines.length > 1 ? lines[1] : e.toString();
+  }
+
+  /// Phrase d'une visite dont les observations ne sont pas toutes parties.
+  Future<String> _observationsStep(BaseVisit visit, SyncResult result,
+      {required bool visitAlreadyOnServer}) async {
+    final sent = result.data?['observations_sent'] as int? ?? 0;
+    final total = result.data?['observations_total'] as int?;
+    final cause = result.data?['first_cause'] as String? ??
+        result.errorMessage?.split('\n').last ??
+        'inconnue';
+    final label = await _visitLabel(visit);
+    final where = visitAlreadyOnServer
+        ? 'déjà dans GeoNature'
+        : 'créée dans GeoNature';
+    final String what;
+    if (total == null) {
+      what = '$where, mais ses observations ne sont pas toutes parties';
+    } else if (sent == 0) {
+      what = '$where sans ses observations ($total sur le téléphone)';
+    } else {
+      what = '$where avec $sent observation${sent > 1 ? 's' : ''} sur $total';
+    }
+    return '$label : $what. Celles qui manquent restent sur le téléphone, '
+        'avec la visite, et partiront au prochain téléversement. '
+        'Cause : $cause';
+  }
+
+  /// Bilan d'un envoi de visites : ce que le serveur a confirmé (et qui a
+  /// quitté le téléphone) et ce qui reste sur le téléphone. Le reste est
+  /// compté dans la base locale, pas déduit des compteurs de l'envoi.
+  Future<Map<String, dynamic>> _visitUploadData(
+    String moduleCode, {
+    int visitsSent = 0,
+    int observationsSent = 0,
+    int detailsSent = 0,
+  }) async {
+    int visitsRemaining = 0;
+    int observationsRemaining = 0;
+    int detailsRemaining = 0;
+    try {
+      final visits = await _visitRepository.getVisitsByModuleCode(moduleCode);
+      visitsRemaining = visits.length;
+      for (final visit in visits) {
+        final observations = await _observationsRepository
+            .getObservationsByVisitId(visit.idBaseVisit);
+        observationsRemaining += observations.length;
+        for (final observation in observations) {
+          final details = await _observationDetailsRepository
+              .getObservationDetailsByObservationId(observation.idObservation);
+          detailsRemaining += details.length;
+        }
+      }
+    } catch (e) {
+      _logger.w('Décompte des saisies restantes impossible: $e', tag: 'sync');
+    }
+    return {
+      'visits_sent': visitsSent,
+      'observations_sent': observationsSent,
+      'details_sent': detailsSent,
+      'visits_remaining': visitsRemaining,
+      'observations_remaining': observationsRemaining,
+      'details_remaining': detailsRemaining,
+    };
+  }
+
+  /// Bilan d'un envoi de sites : envoyés pendant ce téléversement, et créés
+  /// sur le téléphone mais pas encore envoyés.
+  Future<Map<String, dynamic>> _siteUploadData(String moduleCode,
+      {int sent = 0}) async {
+    int remaining = 0;
+    try {
+      final sites = await _sitesRepository.getLocalSitesByModuleCode(moduleCode);
+      remaining = sites.where((s) => s.serverSiteId == null).length;
+    } catch (e) {
+      _logger.w('Décompte des sites restants impossible: $e', tag: 'sync');
+    }
+    return {'sites_sent': sent, 'sites_remaining': remaining};
+  }
+
+  /// Bilan d'un envoi de groupes de sites (même principe que les sites).
+  Future<Map<String, dynamic>> _siteGroupUploadData(String moduleCode,
+      {int sent = 0}) async {
+    int remaining = 0;
+    try {
+      final groups =
+          await _sitesRepository.getLocalSiteGroupsByModuleCode(moduleCode);
+      remaining = groups.where((g) => g.serverSiteGroupId == null).length;
+    } catch (e) {
+      _logger.w('Décompte des groupes restants impossible: $e', tag: 'sync');
+    }
+    return {'site_groups_sent': sent, 'site_groups_remaining': remaining};
   }
 
   /// Récupère les types_site depuis la configuration du module
@@ -1548,6 +1756,64 @@ class UpstreamSyncRepositoryImpl implements UpstreamSyncRepository {
   /// leur complément contient l'ID local du groupe, alors que le groupe a
   /// déjà un ID serveur. Sans ce remapping à la volée, le payload serait
   /// envoyé avec un FK invalide côté serveur.
+  /// Groupe [localGroupId] s'il a été créé sur le téléphone et n'est pas
+  /// encore envoyé ; `null` sinon (groupe téléchargé, déjà envoyé, inconnu).
+  Future<SiteGroup?> _unsentLocalGroup(int localGroupId) async {
+    try {
+      final group = await _sitesRepository.getSiteGroupById(localGroupId);
+      if (group == null) return null;
+      return group.isLocal == true && group.serverSiteGroupId == null
+          ? group
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static final _uuidPattern = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+  /// Crée un objet sur le serveur une seule fois (#266).
+  ///
+  /// Si la réponse à une création se perd (connexion coupée après
+  /// l'enregistrement), le téléphone ne connaît pas l'identifiant créé et
+  /// renverrait l'objet à la reprise : doublon dans GeoNature, qui accepte
+  /// deux fois le même UUID. La création est donc notée avant l'envoi et
+  /// effacée à la réponse ; à la reprise, une création restée notée est
+  /// d'abord cherchée sur le serveur par son UUID. Si le serveur ne répond
+  /// pas à cette recherche, on ne renvoie pas : l'objet reste sur le
+  /// téléphone jusqu'au prochain essai.
+  Future<Map<String, dynamic>> _createOnce({
+    required String token,
+    required String moduleCode,
+    required String objectType,
+    required String? uuid,
+    int? parentVisitId,
+    required Future<Map<String, dynamic>> Function() send,
+  }) async {
+    // Anciennes saisies sans UUID lisible (valeur par défaut binaire de
+    // certaines tables) : pas de recherche possible.
+    if (uuid == null || !_uuidPattern.hasMatch(uuid)) return send();
+    final key = '$objectType:$uuid';
+    if (await _globalDatabase.isCreationInFlight(key)) {
+      final id = await _globalApi.findCreatedId(
+          token, moduleCode, objectType, uuid,
+          parentVisitId: parentVisitId);
+      if (id != null) {
+        _logger.i(
+            '$objectType $uuid déjà enregistré par le serveur (id $id), '
+            'réponse perdue au dernier envoi : pas de nouvel envoi',
+            tag: 'sync');
+        await _globalDatabase.clearCreationInFlight(key);
+        return {'id': id};
+      }
+    }
+    await _globalDatabase.markCreationInFlight(key);
+    final response = await send();
+    await _globalDatabase.clearCreationInFlight(key);
+    return response;
+  }
+
   Future<int?> _resolveServerGroupId(int localGroupId) async {
     try {
       final group = await _sitesRepository.getSiteGroupById(localGroupId);

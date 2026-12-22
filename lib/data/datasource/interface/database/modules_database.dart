@@ -1,3 +1,4 @@
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_complement.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_uninstall_stats.dart';
@@ -24,6 +25,11 @@ abstract class ModulesDatabase {
 
   // Combined operations
   Future<void> clearAllData();
+
+  /// Droits de l'utilisateur par module (#257).
+  Future<void> replaceModulePermissions(
+      Map<int, Map<PermissionObject, PermissionScopes>> byModule);
+  Future<ModulePermissions> getModulePermissions(int moduleId);
   Future<void> deleteModuleWithComplement(int moduleId);
 
   // CorSiteModule operations

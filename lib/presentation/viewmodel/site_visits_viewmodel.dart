@@ -167,9 +167,12 @@ class SiteVisitsViewModel extends StateNotifier<AsyncValue<List<BaseVisit>>> {
       // Récupérer l'ID de l'utilisateur connecté
       final userId = await _getUserIdUseCase.execute();
 
-      // Ajouter l'utilisateur courant aux observateurs s'il n'est pas déjà présent
+      // Observateurs choisis dans le formulaire ; l'utilisateur connecté peut
+      // s'en retirer (#230). Champ facultatif vidé : la visite reste sans
+      // observateur, comme sur le web. Champ absent du formulaire (caché) :
+      // l'utilisateur connecté.
       final observers = List<int>.from(formData['observers'] ?? []);
-      if (!observers.contains(userId)) {
+      if (!formData.containsKey('observers') && userId > 0) {
         observers.add(userId);
       }
 
@@ -206,9 +209,12 @@ class SiteVisitsViewModel extends StateNotifier<AsyncValue<List<BaseVisit>>> {
       // Récupérer l'ID de l'utilisateur connecté
       final userId = await _getUserIdUseCase.execute();
 
-      // Ajouter l'utilisateur courant aux observateurs s'il n'est pas déjà présent
+      // Observateurs choisis dans le formulaire ; l'utilisateur connecté peut
+      // s'en retirer (#230). Champ facultatif vidé : la visite reste sans
+      // observateur, comme sur le web. Champ absent du formulaire (caché) :
+      // l'utilisateur connecté.
       final observers = List<int>.from(formData['observers'] ?? []);
-      if (!observers.contains(userId)) {
+      if (!formData.containsKey('observers') && userId > 0) {
         observers.add(userId);
       }
 
@@ -419,8 +425,8 @@ class SiteVisitsViewModel extends StateNotifier<AsyncValue<List<BaseVisit>>> {
       }
     }
 
-    // Ajouter l'utilisateur connecté s'il n'est pas déjà inclus
-    if (userId > 0 && !observers.contains(userId)) {
+    // Champ absent du formulaire : l'utilisateur connecté (#230).
+    if (userId > 0 && !formData.containsKey('observers')) {
       observers.add(userId);
     }
 

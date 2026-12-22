@@ -62,6 +62,30 @@ class GlobalDatabaseImpl implements GlobalDatabase {
     await _getAppMetadataDao();
   }
   
+  static const _inFlightPrefix = 'upload_in_flight:';
+
+  @override
+  Future<bool> isCreationInFlight(String key) async {
+    await _initializationDone;
+    final dao = await _getAppMetadataDao();
+    return await dao.getValue('$_inFlightPrefix$key') != null;
+  }
+
+  @override
+  Future<void> markCreationInFlight(String key) async {
+    await _initializationDone;
+    final dao = await _getAppMetadataDao();
+    await dao.setValue(
+        '$_inFlightPrefix$key', DateTime.now().toIso8601String());
+  }
+
+  @override
+  Future<void> clearCreationInFlight(String key) async {
+    await _initializationDone;
+    final dao = await _getAppMetadataDao();
+    await dao.deleteValue('$_inFlightPrefix$key');
+  }
+
   @override
   Future<DateTime?> getLastSyncDate(String entityType) async {
     // Attend que l'initialisation soit terminée avant de continuer

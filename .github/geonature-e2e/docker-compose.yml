@@ -22,7 +22,7 @@ services:
       retries: 30
 
   geonature:
-    image: ${GEONATURE_IMAGE:-ghcr.io/pnx-si/geonature-backend-extra:2.17.4}
+    image: ${GEONATURE_IMAGE:-ghcr.io/pnx-si/geonature-backend-extra:2.18.0}
     depends_on:
       postgres:
         condition: service_healthy

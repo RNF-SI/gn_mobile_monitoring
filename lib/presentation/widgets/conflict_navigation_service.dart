@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/presentation/widgets/complete_module_infos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
 import 'package:gn_mobile_monitoring/domain/model/site_group.dart';
@@ -238,7 +239,7 @@ class ConflictNavigationService {
 
           if (moduleToOpen.isNotEmpty) {
             // Récupérer le module
-            moduleInfo = moduleToOpen.first;
+            moduleInfo = await withSitesAndGroups(ref, moduleToOpen.first);
 
             // Si nous avons un site_id
             if (contextInfo.containsKey('site_id')) {
@@ -483,24 +484,22 @@ class ConflictNavigationService {
           // Trouver un module associé à ce groupe de sites
           final moduleListState =
               ref.read(userModuleListeViewModelStateNotifierProvider);
-          ModuleInfo? moduleInfo;
-          moduleListState.when(
+          final listedModules = moduleListState.when(
             init: () => throw Exception('Modules not initialized'),
-            success: (modules) {
-              // Chercher le premier module qui contient ce groupe de sites
-              moduleInfo = modules.values.firstWhere(
-                (mi) =>
-                    mi.module.sitesGroup
-                        ?.any((sg) => sg.idSitesGroup == siteGroupId) ??
-                    false,
-                orElse: () =>
-                    throw Exception('Module not found for site group'),
-              );
-            },
+            success: (modules) => modules.values,
             loading: () => throw Exception('Modules loading'),
             error: (message) =>
                 throw Exception('Error loading modules: $message'),
           );
+          // Chercher le premier module qui contient ce groupe de sites
+          // (groupes lus en base, la liste de l'accueil n'en porte pas).
+          final ModuleInfo? moduleInfo =
+              (await downloadedWithSitesAndGroups(ref, listedModules))
+                  .where((mi) =>
+                      mi.module.sitesGroup
+                          ?.any((sg) => sg.idSitesGroup == siteGroupId) ??
+                      false)
+                  .firstOrNull;
 
           if (moduleInfo == null) throw Exception('Module not found');
 
@@ -512,7 +511,7 @@ class ConflictNavigationService {
             MaterialPageRoute(
               builder: (context) => SiteGroupDetailPage(
                 siteGroup: siteGroup!,
-                moduleInfo: moduleInfo!,
+                moduleInfo: moduleInfo,
               ),
             ),
           );
@@ -541,7 +540,8 @@ class ConflictNavigationService {
         final modulesState = ref.read(userModuleListeProvider);
 
         if (modulesState.data != null) {
-          for (final moduleInfo in modulesState.data!.values) {
+          for (final moduleInfo in await downloadedWithSitesAndGroups(
+              ref, modulesState.data!.values)) {
             final siteToOpen = moduleInfo.module.sites
                 ?.where((s) => s.idBaseSite == siteId)
                 .toList();

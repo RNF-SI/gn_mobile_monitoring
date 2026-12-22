@@ -32,6 +32,19 @@ abstract class MapGeometryService {
   /// invalide, si le type n'est pas supporté, ou si la géométrie est vide.
   double? distanceToGeoJson(String geoJson, LatLng point);
 
+  /// Sommets de la géométrie GeoJSON sérialisée dans [geoJson] : le point,
+  /// les sommets d'une ligne, l'anneau extérieur d'un polygone, et de même
+  /// pour chaque partie d'une géométrie Multi*. Liste vide si la chaîne est
+  /// invalide ou si le type n'est pas pris en charge.
+  List<LatLng> geoJsonVertices(String geoJson);
+
+  /// Géométrie GeoJSON qui situe un ensemble de géométries, par exemple les
+  /// sites d'une aire qui n'a pas de contour propre : un Point s'il n'y a
+  /// qu'un sommet, une LineString si tous les sommets sont alignés, sinon
+  /// l'enveloppe convexe (Polygon fermé). `null` si aucune géométrie n'a de
+  /// sommet lisible.
+  String? enclosingGeoJson(Iterable<String> geoJsons);
+
   /// Calcule la distance d'un point à un segment de ligne
   double distanceToSegment(
     double lat,

@@ -4,6 +4,7 @@ import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/core/helpers/value_formatter.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
+import 'package:gn_mobile_monitoring/domain/model/observer.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/nomenclature_service.dart';
 
 class PropertyDisplayWidget extends ConsumerWidget {
@@ -64,6 +65,28 @@ class PropertyDisplayWidget extends ConsumerWidget {
     );
   }
 
+  /// Remplace les identifiants de personnes par leurs noms (#230).
+  Future<void> _enrichUserNames(Map<String, dynamic> data,
+      List<String> fields, WidgetRef ref) async {
+    int? asInt(dynamic v) =>
+        v is int ? v : (v is num ? v.toInt() : int.tryParse('${v ?? ''}'));
+    final idsByField = <String, List<int>>{
+      for (final f in fields)
+        if (data[f] != null)
+          f: data[f] is List
+              ? [for (final v in data[f] as List) ?asInt(v)]
+              : [?asInt(data[f])],
+    };
+    final all = {for (final ids in idsByField.values) ...ids};
+    if (all.isEmpty) return;
+    final names =
+        await ref.read(getObserverNamesUseCaseProvider).execute(all);
+    idsByField.forEach((field, ids) {
+      data[field] =
+          ids.map((id) => names[id] ?? 'Observateur #$id').join(', ');
+    });
+  }
+
   /// Enrichit les données en convertissant les IDs de nomenclatures en objets avec labels
   Future<Map<String, dynamic>> _enrichDataWithNomenclatures(
       Map<String, dynamic> data, WidgetRef ref) async {
@@ -82,6 +105,7 @@ class PropertyDisplayWidget extends ConsumerWidget {
     final List<String> nomenclatureFields = [];
     final List<String> sitesGroupFields = [];
     final List<String> taxonFields = [];
+    final List<String> userFields = [];
 
     // 1. Chercher dans la configuration parsée
     for (final entry in parsedConfig.entries) {
@@ -99,8 +123,17 @@ class PropertyDisplayWidget extends ConsumerWidget {
                 fieldConfig['keyValue'] == 'id_sites_group')) {
           sitesGroupFields.add(fieldName);
         }
+        // Champs « personne » : noms au lieu des identifiants (#230)
+        else if (ObserverLists.isUserField(fieldConfig)) {
+          userFields.add(fieldName);
+        }
       }
     }
+    if (enrichedData.containsKey('observers') &&
+        !userFields.contains('observers')) {
+      userFields.add('observers');
+    }
+    await _enrichUserNames(enrichedData, userFields, ref);
 
     // 2. Ajouter aussi les champs qui commencent par id_nomenclature_ (pour compatibilité)
     for (final key in enrichedData.keys) {

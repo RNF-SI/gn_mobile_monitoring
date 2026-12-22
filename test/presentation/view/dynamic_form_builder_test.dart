@@ -592,6 +592,65 @@ void main() {
       expect(find.byType(DropdownButtonFormField<int>), findsOneWidget);
     });
     
+    testWidgets(
+        'visite modifiée dont le jeu n\'est plus ouvert en saisie : signalé, '
+        'pas remplacé sans prévenir (#257)', (WidgetTester tester) async {
+      final container = createContainer();
+      when(mockDatasetService.getDatasetsForModule(any)).thenAnswer((_) async => [
+        const Dataset(
+          id: 3,
+          uniqueDatasetId: 'uuid-dataset-3',
+          idAcquisitionFramework: 1,
+          datasetName: 'Seul jeu ouvert',
+          datasetShortname: 'J3',
+          datasetDesc: '',
+          idNomenclatureDataType: 1,
+          marineDomain: false,
+          terrestrialDomain: true,
+          idNomenclatureDatasetObjectif: 1,
+          idNomenclatureCollectingMethod: 1,
+          idNomenclatureDataOrigin: 1,
+          idNomenclatureSourceStatus: 1,
+          idNomenclatureResourceType: 1,
+        ),
+      ]);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: ProviderScope(
+            overrides: [
+              datasetServiceProvider.overrideWithValue(mockDatasetService),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: DynamicFormBuilder(
+                    objectConfig: ObjectConfig(generic: {
+                      'id_dataset': GenericFieldConfig(
+                        attributLabel: 'Jeu de données',
+                        typeWidget: 'dataset',
+                        required: true,
+                      ),
+                    }),
+                    customConfig: testCustomConfig,
+                    initialValues: const {'id_dataset': 7},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.textContaining('ne vous est plus ouvert en saisie'),
+          findsOneWidget);
+      expect(find.text('Seul jeu ouvert'), findsNothing,
+          reason: 'le seul jeu ouvert ne doit pas être choisi à sa place');
+    });
+
     testWidgets('should handle empty dataset list gracefully', (WidgetTester tester) async {
       final container = createContainer();
       
@@ -640,7 +699,14 @@ void main() {
       expect(find.text('Jeu de données *'), findsOneWidget);
       
       // Vérifier que le message d'erreur est affiché
-      expect(find.text('Aucun dataset disponible pour ce module'), findsOneWidget);
+      expect(find.textContaining('Aucun jeu de données ne vous est ouvert en saisie'), findsOneWidget);
+
+      // « En savoir plus » ouvre l'aide sur les droits (#257).
+      await tester.tap(find.byKey(const Key('dataset-help')));
+      await tester.pumpAndSettle();
+      expect(find.text('Aide'), findsOneWidget);
+      expect(find.textContaining('L\'application applique vos droits GeoNature'),
+          findsOneWidget);
     });
   });
 

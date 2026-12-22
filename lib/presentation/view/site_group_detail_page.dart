@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/module_permissions_provider.dart';
+import 'package:gn_mobile_monitoring/presentation/widgets/if_can_create.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/core/helpers/value_formatter.dart';
@@ -736,6 +739,11 @@ class _SiteGroupDetailPageState extends ConsumerState<SiteGroupDetailPage> {
                       tooltip:
                           'Ajouter un ${module.complement?.configuration?.site?.label ?? 'site'}',
                     );
+                    addButton = IfCanCreate(
+                      moduleId: module.id,
+                      object: PermissionObject.site,
+                      child: addButton,
+                    );
                   }
                   return ListToolbarWidget(
                     label: widget.moduleInfo.module.complement?.configuration
@@ -841,7 +849,8 @@ class _SiteGroupDetailPageState extends ConsumerState<SiteGroupDetailPage> {
                         debugPrint(
                             '🎯 Vérification affichage bouton - isEditable: $isEditable');
 
-                        if (isEditable) {
+                        if (isEditable &&
+                            canCreateIn(ref, module.id, PermissionObject.site)) {
                           return Row(
                             children: [
                               const SizedBox(width: 8),

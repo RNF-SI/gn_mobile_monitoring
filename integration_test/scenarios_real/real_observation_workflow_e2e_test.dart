@@ -39,6 +39,10 @@ void main() {
         'Creer une observation sur une visite existante → verifier → supprimer',
         (tester) async {
       // ----- 1. Login + ouverture du module -----
+      if (!await RealTestHelpers.protocolHas(config, 'observation')) {
+        markTestSkipped('${config.moduleCode} : pas d\'observations');
+        return;
+      }
       await RealTestHelpers.loginAndReachHome(tester, testApp, config);
       await RealTestHelpers.downloadAndOpenModule(tester, config.moduleCode);
 

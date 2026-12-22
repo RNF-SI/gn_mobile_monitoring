@@ -1,3 +1,5 @@
+import 'package:gn_mobile_monitoring/core/errors/app_logger.dart';
+import 'dart:math';
 import 'package:gn_mobile_monitoring/core/utils/error_message_helper.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/api/sites_api.dart';
 import 'package:gn_mobile_monitoring/data/datasource/interface/database/modules_database.dart';
@@ -46,20 +48,24 @@ class SitesRepositoryImpl implements SitesRepository {
 
         print('=== Synchronisation du module ${module.moduleCode} ===');
 
+        // Groupes créés sur le téléphone : rapprochés de ceux du serveur
+        // avant d'écrire les compléments des sites, qui les référencent.
+        await _reconcileSiteGroupsBeforeSites(module.moduleCode!, token);
+
         // 1. Récupérer les sites LOCAUX pour CE MODULE spécifiquement
-        final localSiteModules =
+        var localSiteModules =
             await database.getSiteModulesByModuleId(module.id);
-        final localSiteIdsForModule =
+        var localSiteIdsForModule =
             localSiteModules.map((sm) => sm.idSite).toSet();
 
-        // Récupérer les détails des sites locaux pour ce module
-        final localSitesForModule = <BaseSite>[];
-        for (final siteId in localSiteIdsForModule) {
-          final site = await database.getSiteById(siteId);
-          if (site != null) {
-            localSitesForModule.add(site);
-          }
-        }
+        // Récupérer les détails des sites locaux pour ce module, en une
+        // lecture (une par site : 24 000 requêtes, #243).
+        Future<List<BaseSite>> loadLocalSites() async => [
+              for (final site in await database.getAllSites())
+                if (localSiteIdsForModule.contains(site.idBaseSite)) site,
+            ];
+
+        var localSitesForModule = await loadLocalSites();
 
         print(
             'Sites locaux pour le module ${module.moduleCode}: ${localSitesForModule.length}');
@@ -95,6 +101,26 @@ class SitesRepositoryImpl implements SitesRepository {
 
         // 3. Créer les ensembles d'IDs pour la comparaison
         final remoteSiteIds = remoteSites.map((s) => s.idBaseSite).toSet();
+
+        // Sites créés sur le téléphone : rapprochés du serveur par
+        // l'identifiant qu'il leur a donné, jamais par leur numéro local.
+        // Échec : on ne compare pas ce module, la comparaison écraserait
+        // ou doublerait les sites créés sur le téléphone.
+        final bool reconciled;
+        try {
+          reconciled = await _reconcileLocallyCreatedSites(remoteSiteIds);
+        } catch (e) {
+          print('Sites créés sur le téléphone non rapprochés '
+              '(${module.moduleCode}) : $e');
+          continue;
+        }
+        if (reconciled) {
+          localSiteModules =
+              await database.getSiteModulesByModuleId(module.id);
+          localSiteIdsForModule =
+              localSiteModules.map((sm) => sm.idSite).toSet();
+          localSitesForModule = await loadLocalSites();
+        }
 
         // 4. Identifier les changements pour CE MODULE
 
@@ -191,31 +217,27 @@ class SitesRepositoryImpl implements SitesRepository {
           }
         }
 
-        // 6. Ajouter les nouveaux sites
-        for (final site in sitesToAdd) {
-          // Vérifier si le site existe déjà dans la base (pour un autre module)
-          final existingSite = await database.getSiteById(site.idBaseSite);
-
-          if (existingSite == null) {
-            // Le site n'existe pas du tout, l'ajouter
-            await database.insertSites([site]);
-          }
-
-          // Créer la relation site-module
-          await database.insertSiteModule(SiteModule(
-            idSite: site.idBaseSite,
-            idModule: module.id,
-          ));
-          itemsAdded++;
+        // 6. Ajouter les nouveaux sites, par lots. Un site peut déjà
+        // exister pour un autre module : seul le lien est alors ajouté.
+        if (sitesToAdd.isNotEmpty) {
+          final knownIds =
+              (await database.getAllSites()).map((s) => s.idBaseSite).toSet();
+          await database.insertSites([
+            for (final site in sitesToAdd)
+              if (knownIds.add(site.idBaseSite)) site,
+          ]);
+          await database.insertSiteModules([
+            for (final site in sitesToAdd)
+              SiteModule(idSite: site.idBaseSite, idModule: module.id),
+          ]);
+          itemsAdded += sitesToAdd.length;
         }
 
-        // 7. Mettre à jour les sites existants
-        for (final site in sitesToUpdate) {
-          // Mettre à jour avec la version depuis l'API (isLocal = false)
-          // Un site téléversé puis récupéré depuis l'API n'est plus modifiable
-          await database.updateSite(site);
-          itemsUpdated++;
-        }
+        // 7. Mettre à jour les sites existants avec la version de l'API
+        // (isLocal = false) : un site téléversé puis récupéré depuis l'API
+        // n'est plus modifiable.
+        await database.updateSites(sitesToUpdate);
+        itemsUpdated += sitesToUpdate.length;
 
         // 8. Gérer les site complements pour ce module
         // Récupérer directement les compléments des sites de ce module via la base de données
@@ -225,12 +247,13 @@ class SitesRepositoryImpl implements SitesRepository {
         final existingComplementsMap = Map.fromEntries(
             existingComplementsForModule.map((c) => MapEntry(c.idBaseSite, c)));
 
+        // Compléments nouveaux ou modifiés, écrits ensemble à la fin.
+        final complementsToWrite = <SiteComplement>[];
         for (final complement in remoteSiteComplements) {
           final existing = existingComplementsMap[complement.idBaseSite];
           if (existing == null) {
             // Nouveau complément pour ce site
-            await database.insertSiteComplements([complement]);
-            print('Complément ajouté pour le site ${complement.idBaseSite}');
+            complementsToWrite.add(complement);
           } else if (existing != complement) {
             // Complément modifié - détailler les changements
             bool hasChanges = false;
@@ -251,12 +274,13 @@ class SitesRepositoryImpl implements SitesRepository {
             }
 
             if (hasChanges) {
-              await database.insertSiteComplements([complement]);
+              complementsToWrite.add(complement);
               print(
                   'Site ${complement.idBaseSite} mis à jour - ${changes.join(', ')}');
             }
           }
         }
+        await database.insertSiteComplements(complementsToWrite);
 
         itemsProcessed += remoteSites.length;
       }
@@ -306,8 +330,10 @@ class SitesRepositoryImpl implements SitesRepository {
       }
 
       // Récupérer les sites enrichis pour ce module
+      final watch = Stopwatch()..start();
       final enrichedData =
           await api.fetchEnrichedSitesForModule(moduleCode, token);
+      final fetched = watch.elapsed;
 
       final List<Map<String, dynamic>> enrichedSites =
           (enrichedData['enriched_sites'] as List).cast<Map<String, dynamic>>();
@@ -315,36 +341,44 @@ class SitesRepositoryImpl implements SitesRepository {
       final List<SiteComplement> moduleSiteComplements =
           (enrichedData['site_complements'] as List).cast<SiteComplement>();
 
-      // Traiter les sites
+      // Écritures groupées : trois requêtes par site (lecture, écriture,
+      // lien au module) prenaient 12 s pour 24 000 sites sur PC, bien plus
+      // sur téléphone (#243).
+      final knownIds =
+          (await database.getAllSites()).map((s) => s.idBaseSite).toSet();
+      final linkedIds = (await database.getSiteModulesByModuleId(module.id))
+          .map((l) => l.idSite)
+          .toSet();
+      final toInsert = <BaseSite>[];
+      final links = <SiteModule>[];
       for (final siteJson in enrichedSites) {
-        final site = BaseSiteEntity.fromJson(siteJson);
-        final domainSite = site.toDomain();
-
-        // Vérifier si le site existe déjà
-        final existingSite = await database.getSiteById(domainSite.idBaseSite);
-
-        if (existingSite == null) {
-          // Le site n'existe pas, l'ajouter
-          await database.insertSites([domainSite]);
+        final domainSite = BaseSiteEntity.fromJson(siteJson).toDomain();
+        if (knownIds.add(domainSite.idBaseSite)) {
+          toInsert.add(domainSite);
         } else {
           // Le site existe, le mettre à jour
           // Un site récupéré depuis l'API a isLocal = false (non modifiable)
           await database.updateSite(domainSite);
         }
-
-        // Créer la relation site-module (même si elle existe déjà, ça ne fait pas de doublon)
-        await database.insertSiteModule(SiteModule(
-          idSite: domainSite.idBaseSite,
-          idModule: module.id,
-        ));
+        // Lien site-module, sauf s'il existe déjà
+        if (linkedIds.add(domainSite.idBaseSite)) {
+          links.add(SiteModule(
+            idSite: domainSite.idBaseSite,
+            idModule: module.id,
+          ));
+        }
       }
+      await database.insertSites(toInsert);
+      await database.insertSiteModules(links);
+      await database.insertSiteComplements(moduleSiteComplements);
 
-      // Traiter les compléments de sites
-      for (final complement in moduleSiteComplements) {
-        await database.insertSiteComplements([complement]);
-      }
-
-      print('Fetched ${enrichedSites.length} sites for module $moduleCode');
+      // Durées réseau et base séparées : sur un gros protocole (#243),
+      // c'est ce qui dit où part le temps chez l'utilisateur.
+      AppLogger().i(
+          'Module $moduleCode : ${enrichedSites.length} sites, '
+          'serveur ${fetched.inMilliseconds} ms, '
+          'enregistrement ${(watch.elapsed - fetched).inMilliseconds} ms',
+          tag: 'sync');
     } catch (error) {
       print('Error fetching sites for module $moduleCode: $error');
       throw Exception('Failed to fetch sites for module $moduleCode');
@@ -361,38 +395,39 @@ class SitesRepositoryImpl implements SitesRepository {
       }
 
       // Récupérer les groupes de sites pour ce module
+      final watch = Stopwatch()..start();
       final siteGroups = await api.fetchSiteGroupsForModule(moduleCode, token);
+      final fetched = watch.elapsed;
 
+      // Groupes déjà présents, lus une seule fois : relire tous les groupes
+      // pour chacun rendait l'enregistrement quadratique (2 000 groupes :
+      // 4 millions de lignes lues, #243). Écritures groupées ensuite.
+      final knownIds = (await database.getAllSiteGroups())
+          .map((g) => g.idSitesGroup)
+          .toSet();
+      final toInsert = <SiteGroup>[];
+      final links = <SitesGroupModule>[];
       for (final siteGroup in siteGroups) {
         final domainSiteGroup = siteGroup.siteGroup.toDomain();
-
-        // Vérifier si le groupe existe déjà
-        final existingGroups = await database.getAllSiteGroups();
-        final existingGroup = existingGroups.firstWhere(
-          (g) => g.idSitesGroup == domainSiteGroup.idSitesGroup,
-          orElse: () => const SiteGroup(
-            idSitesGroup: -1,
-          ),
-        );
-
-        if (existingGroup.idSitesGroup == -1) {
-          // Le groupe n'existe pas, l'ajouter
-          await database.insertSiteGroups([domainSiteGroup]);
+        if (knownIds.add(domainSiteGroup.idSitesGroup)) {
+          toInsert.add(domainSiteGroup);
         } else {
-          // Le groupe existe, le mettre à jour
+          // Le groupe existe (partagé avec un autre module) : mise à jour
           await database.updateSiteGroup(domainSiteGroup);
         }
-
-        // Créer la relation groupe-module
-        await database.insertSiteGroupModules([
-          SitesGroupModule(
-            idSitesGroup: domainSiteGroup.idSitesGroup,
-            idModule: module.id,
-          )
-        ]);
+        links.add(SitesGroupModule(
+          idSitesGroup: domainSiteGroup.idSitesGroup,
+          idModule: module.id,
+        ));
       }
+      await database.insertSiteGroups(toInsert);
+      await database.insertSiteGroupModules(links);
 
-      print('Fetched ${siteGroups.length} site groups for module $moduleCode');
+      AppLogger().i(
+          'Module $moduleCode : ${siteGroups.length} groupes, '
+          'serveur ${fetched.inMilliseconds} ms, '
+          'enregistrement ${(watch.elapsed - fetched).inMilliseconds} ms',
+          tag: 'sync');
     } catch (error) {
       print('Error fetching site groups for module $moduleCode: $error');
       final errorStr = error.toString().toLowerCase();
@@ -463,6 +498,88 @@ class SitesRepositoryImpl implements SitesRepository {
     }
   }
 
+  /// Rapproche les sites créés sur le téléphone de ceux du serveur
+  /// (#261, #262). Un site créé sur le téléphone a un numéro local, qui peut
+  /// être celui d'un autre site du serveur ; seul l'identifiant que le
+  /// serveur lui a donné à l'envoi (serverSiteId) le désigne.
+  ///
+  /// 1. Numéro local porté aussi par un autre site du serveur : le site du
+  ///    téléphone change de numéro, au lieu d'être écrasé par ce site.
+  /// 2. Site envoyé, revenu du serveur : il prend son identifiant serveur,
+  ///    avec ses visites encore à envoyer, au lieu d'apparaître en double
+  ///    avec un faux conflit « supprimé du module ».
+  ///
+  /// Renvoie true si un site a changé de numéro.
+  Future<bool> _reconcileLocallyCreatedSites(Set<int> remoteIds) async {
+    if (remoteIds.isEmpty) return false;
+    final created = await database.getLocallyCreatedSites();
+    if (created.isEmpty) return false;
+    var changed = false;
+    var next = max(await database.maxSiteId(), remoteIds.reduce(max)) + 1;
+    final current = <int, int>{};
+    for (final s in created) {
+      if (remoteIds.contains(s.idBaseSite) && s.serverSiteId != s.idBaseSite) {
+        await database.moveSiteId(s.idBaseSite, next);
+        current[s.idBaseSite] = next++;
+        changed = true;
+      }
+    }
+    for (final s in created) {
+      final serverId = s.serverSiteId;
+      if (serverId == null || !remoteIds.contains(serverId)) continue;
+      final id = current[s.idBaseSite] ?? s.idBaseSite;
+      if (id == serverId) continue;
+      await database.moveSiteId(id, serverId);
+      changed = true;
+    }
+    return changed;
+  }
+
+  /// Même rapprochement pour les groupes de sites.
+  Future<bool> _reconcileLocallyCreatedSiteGroups(Set<int> remoteIds) async {
+    if (remoteIds.isEmpty) return false;
+    final created = await database.getLocallyCreatedSiteGroups();
+    if (created.isEmpty) return false;
+    var changed = false;
+    var next =
+        max(await database.maxSiteGroupId(), remoteIds.reduce(max)) + 1;
+    final current = <int, int>{};
+    for (final g in created) {
+      if (remoteIds.contains(g.idSitesGroup) &&
+          g.serverSiteGroupId != g.idSitesGroup) {
+        await database.moveSiteGroupId(g.idSitesGroup, next);
+        current[g.idSitesGroup] = next++;
+        changed = true;
+      }
+    }
+    for (final g in created) {
+      final serverId = g.serverSiteGroupId;
+      if (serverId == null || !remoteIds.contains(serverId)) continue;
+      final id = current[g.idSitesGroup] ?? g.idSitesGroup;
+      if (id == serverId) continue;
+      await database.moveSiteGroupId(id, serverId);
+      changed = true;
+    }
+    return changed;
+  }
+
+  /// Les compléments des sites du serveur désignent les groupes par leur
+  /// identifiant serveur : les groupes créés sur le téléphone sont
+  /// rapprochés avant, sinon un groupe local qui porte le même numéro
+  /// qu'un groupe du serveur recevrait ses sites.
+  Future<void> _reconcileSiteGroupsBeforeSites(
+      String moduleCode, String token) async {
+    try {
+      if ((await database.getLocallyCreatedSiteGroups()).isEmpty) return;
+      final groups = await api.fetchSiteGroupsForModule(moduleCode, token);
+      await _reconcileLocallyCreatedSiteGroups(
+          groups.map((g) => g.siteGroup.idSitesGroup).toSet());
+    } catch (e) {
+      print('Rapprochement des groupes créés sur le téléphone ($moduleCode) '
+          'reporté : $e');
+    }
+  }
+
   @override
   Future<SyncResult> incrementalSyncSiteGroupsWithConflictHandling(
       String token) async {
@@ -501,9 +618,9 @@ class SitesRepositoryImpl implements SitesRepository {
         // qui précède cette synchronisation des groupes de sites dans le processus complet
 
         // 1. Récupérer les groupes de sites LOCAUX pour CE MODULE spécifiquement
-        final localSiteGroupsForModule =
+        var localSiteGroupsForModule =
             await database.getSiteGroupsByModuleId(module.id);
-        final localSiteGroupIdsForModule =
+        var localSiteGroupIdsForModule =
             localSiteGroupsForModule.map((sg) => sg.idSitesGroup).toSet();
 
         print(
@@ -555,6 +672,22 @@ class SitesRepositoryImpl implements SitesRepository {
         // 3. Créer les ensembles d'IDs pour la comparaison
         final remoteSiteGroupIds =
             remoteSiteGroups.map((sg) => sg.idSitesGroup).toSet();
+
+        final bool reconciled;
+        try {
+          reconciled =
+              await _reconcileLocallyCreatedSiteGroups(remoteSiteGroupIds);
+        } catch (e) {
+          print('Groupes créés sur le téléphone non rapprochés '
+              '(${module.moduleCode}) : $e');
+          continue;
+        }
+        if (reconciled) {
+          localSiteGroupsForModule =
+              await database.getSiteGroupsByModuleId(module.id);
+          localSiteGroupIdsForModule =
+              localSiteGroupsForModule.map((sg) => sg.idSitesGroup).toSet();
+        }
 
         // 4. Identifier les changements pour CE MODULE
 
@@ -615,28 +748,26 @@ class SitesRepositoryImpl implements SitesRepository {
           }
         }
 
-        // 6. Ajouter les nouveaux groupes de sites
-        for (final siteGroup in siteGroupsToAdd) {
-          // Vérifier si le groupe existe déjà dans la base (pour un autre module)
-          final existingSiteGroups = await database.getAllSiteGroups();
-          final existingGroup = existingSiteGroups.firstWhere(
-            (g) => g.idSitesGroup == siteGroup.idSitesGroup,
-            orElse: () => const SiteGroup(idSitesGroup: -1),
-          );
-
-          if (existingGroup.idSitesGroup == -1) {
-            // Le groupe n'existe pas du tout, l'ajouter
-            await database.insertSiteGroups([siteGroup]);
-          }
-
-          // Créer la relation groupe-module
-          await database.insertSiteGroupModules([
-            SitesGroupModule(
-              idSitesGroup: siteGroup.idSitesGroup,
-              idModule: module.id,
-            )
+        // 6. Ajouter les nouveaux groupes de sites. Un groupe peut déjà
+        // exister pour un autre module : seul le lien est alors ajouté.
+        // Groupes existants lus une fois (une fois par groupe ajouté :
+        // quadratique, #243), écritures groupées.
+        if (siteGroupsToAdd.isNotEmpty) {
+          final knownIds = (await database.getAllSiteGroups())
+              .map((g) => g.idSitesGroup)
+              .toSet();
+          await database.insertSiteGroups([
+            for (final siteGroup in siteGroupsToAdd)
+              if (knownIds.add(siteGroup.idSitesGroup)) siteGroup,
           ]);
-          itemsAdded++;
+          await database.insertSiteGroupModules([
+            for (final siteGroup in siteGroupsToAdd)
+              SitesGroupModule(
+                idSitesGroup: siteGroup.idSitesGroup,
+                idModule: module.id,
+              ),
+          ]);
+          itemsAdded += siteGroupsToAdd.length;
         }
 
         // 7. Mettre à jour les groupes existants

@@ -1,3 +1,9 @@
+import 'package:gn_mobile_monitoring/data/datasource/implementation/api/observers_api_impl.dart';
+import 'package:gn_mobile_monitoring/data/datasource/implementation/database/observers_database_impl.dart';
+import 'package:gn_mobile_monitoring/data/datasource/interface/api/observers_api.dart';
+import 'package:gn_mobile_monitoring/data/datasource/interface/database/observers_database.dart';
+import 'package:gn_mobile_monitoring/data/repository/observers_repository_impl.dart';
+import 'package:gn_mobile_monitoring/domain/repository/observers_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/data/datasource/implementation/api/authentication_api_impl.dart';
 import 'package:gn_mobile_monitoring/data/datasource/implementation/api/global_api_impl.dart';
@@ -72,6 +78,12 @@ import 'package:gn_mobile_monitoring/domain/service/app_info_service.dart';
 import 'package:gn_mobile_monitoring/domain/service/location_service.dart';
 
 final globalApiProvider = Provider<GlobalApi>((_) => GlobalApiImpl());
+final observersApiProvider = Provider<ObserversApi>((_) => ObserversApiImpl());
+final observersDatabaseProvider =
+    Provider<ObserversDatabase>((_) => ObserversDatabaseImpl());
+final observersRepositoryProvider = Provider<ObserversRepository>((ref) =>
+    ObserversRepositoryImpl(
+        ref.watch(observersApiProvider), ref.watch(observersDatabaseProvider)));
 final globalDatabaseProvider =
     Provider<GlobalDatabase>((_) => GlobalDatabaseImpl());
 final globalDatabaseRepositoryProvider = Provider<GlobalDatabaseRepository>(
@@ -176,6 +188,7 @@ final modulesRepositoryProvider =
           ref.watch(taxonRepositoryProvider),
           ref.watch(sitesRepositoryProvider),
           ref.watch(versionApiProvider),
+          observersRepository: ref.watch(observersRepositoryProvider),
         ));
 
 // Fournisseur pour le repository de synchronisation descendante (serveur vers appareil)
@@ -191,6 +204,7 @@ final downstreamSyncRepositoryProvider = Provider<DownstreamSyncRepository>(
     sitesRepository: ref.watch(sitesRepositoryProvider),
     visitesDatabase: ref.watch(visitDatabaseProvider),
     observationsDatabase: ref.watch(observationsDatabaseProvider),
+    observersRepository: ref.watch(observersRepositoryProvider),
   ),
 );
 

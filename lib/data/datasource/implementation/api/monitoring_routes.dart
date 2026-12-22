@@ -67,8 +67,9 @@ class MonitoringApiRoutes {
 /// API.
 ///
 /// La nouvelle API est servie sous un préfixe (`/monitorings/refacto`,
-/// gn_module_monitoring#748) appelé à disparaître (`/monitorings`, annoncé
-/// pour GeoNature 2.18.1). Plutôt que de déduire le préfixe d'une version,
+/// gn_module_monitoring#748, conservé par monitoring 1.4.0 / GeoNature
+/// 2.18.0) qui pourrait disparaître (`/monitorings`) quand les routes legacy,
+/// dépréciées, seront retirées. Plutôt que de déduire le préfixe d'une version,
 /// on demande au serveur les méthodes acceptées (`OPTIONS`, en-tête `Allow`)
 /// sur `<base>/<module>/sites` pour chaque base candidate :
 /// - lectures : première base qui accepte GET ;
@@ -79,7 +80,8 @@ class MonitoringApiRoutes {
 /// | monitoring 1.3.x        | /monitorings/refacto     | legacy `/object/...` |
 /// | develop avant #748      | /monitorings/refacto     | /monitorings         |
 /// | refact-hotfixes (#748)  | /monitorings/refacto     | /monitorings/refacto |
-/// | 2.18.1 (préfixe retiré) | /monitorings             | /monitorings         |
+/// | monitoring 1.4.0 (2.18) | /monitorings/refacto     | /monitorings/refacto |
+/// | préfixe retiré (futur)  | /monitorings             | /monitorings         |
 class MonitoringApiModeResolver {
   static const refactoBase = '/monitorings/refacto';
   static const rootBase = '/monitorings';

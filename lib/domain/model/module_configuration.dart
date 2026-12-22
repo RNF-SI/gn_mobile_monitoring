@@ -492,6 +492,8 @@ abstract class GenericFieldConfig with _$GenericFieldConfig {
     String? designStyle,
     String? dataPath,
     @JsonKey(name: 'id_list') dynamic idList,
+    /// Liste d'observateurs par code UsersHub (`users/menu_from_code`).
+    @JsonKey(name: 'code_list') String? codeList,
     /// Configuration des règles de changement automatique
     /// Format: {"rules": [{"when": "...", "set": {...}}, ...]}
     dynamic change,
@@ -517,6 +519,10 @@ abstract class GenericFieldConfig with _$GenericFieldConfig {
       designStyle: json['designStyle'] as String?,
       dataPath: json['data_path'] as String?,
       idList: json['id_list'],
+      // Un `code_list` numérique (ex. `__MODULE.ID_LIST_OBSERVER` résolu en
+      // 1, écrevisses) n'est pas un code UsersHub : on l'ignore et le champ
+      // retombe sur la liste d'observateurs du module (ObserverLists.pathFor).
+      codeList: json['code_list'] is String ? json['code_list'] as String : null,
       change: json['change'],
     );
   }
@@ -538,6 +544,7 @@ extension GenericFieldConfigX on GenericFieldConfig {
         if (multiple != null) 'multiple': multiple,
         if (values != null) 'values': values,
         if (default_ != null) 'default': default_,
+        if (codeList != null) 'code_list': codeList,
         if (designStyle != null) 'designStyle': designStyle,
         if (dataPath != null) 'data_path': dataPath,
         if (idList != null) 'id_list': idList,
@@ -684,9 +691,13 @@ abstract class ObjectConfig with _$ObjectConfig {
       try {
         final result = <String, GenericFieldConfig>{};
         value.forEach((k, v) {
-          if (v is Map<String, dynamic>) {
-            result[k.toString()] = GenericFieldConfig.fromJson(v);
-          } else {
+          // Un champ illisible ne doit pas faire perdre tous les autres
+          // (base_site_name, comments… disparaissaient du formulaire).
+          try {
+            result[k.toString()] = v is Map<String, dynamic>
+                ? GenericFieldConfig.fromJson(v)
+                : GenericFieldConfig();
+          } catch (_) {
             result[k.toString()] = GenericFieldConfig();
           }
         });

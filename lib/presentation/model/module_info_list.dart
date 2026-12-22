@@ -20,7 +20,9 @@ abstract class ModuleInfoList with _$ModuleInfoList {
   ModuleInfoList updateModuleInfo(final ModuleInfo newModuleInfo) {
     return copyWith(
         values: values
-            .map((moduleInfo) => newModuleInfo.module == moduleInfo.module
+            // Par identifiant : le module peut avoir été relu en base
+            // entre-temps (rechargement de la liste pendant un téléchargement).
+            .map((moduleInfo) => newModuleInfo.module.id == moduleInfo.module.id
                 ? newModuleInfo
                 : moduleInfo)
             .toList());

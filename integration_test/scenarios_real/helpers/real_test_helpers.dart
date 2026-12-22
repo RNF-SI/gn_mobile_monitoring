@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -460,8 +462,9 @@ class RealTestHelpers {
   /// telecharger un autre module qui apparait avant dans la liste.
   static Future<void> downloadAndOpenModule(
     WidgetTester tester,
-    String moduleCode,
-  ) async {
+    String moduleCode, {
+    Duration downloadTimeout = const Duration(minutes: 5),
+  }) async {
     final moduleCardKey = 'module-card-$moduleCode';
     final moduleCard = find.byKey(Key(moduleCardKey));
 
@@ -527,7 +530,7 @@ class RealTestHelpers {
         moduleCard: moduleCard,
         targetButton: openButtonInCard,
         moduleCode: moduleCode,
-        timeout: const Duration(minutes: 5),
+        timeout: downloadTimeout,
       );
       debugPrint('Telechargement de $moduleCode termine');
       await pumpFor(tester, visualDelay);
@@ -1088,6 +1091,32 @@ class RealTestHelpers {
 
   /// Client HTTP authentifié sur le serveur de test, pour vérifier côté
   /// serveur ce que l'app a envoyé ou téléchargé.
+  /// Observations d'une visite sur le serveur (propriétés de chacune).
+  /// Monitoring 1.3 (GeoNature 2.17) n'a pas de liste des observations : on
+  /// les lit alors dans la visite.
+  static Future<List<Map>> serverObservationsOfVisit(
+      Dio dio, String moduleCode, int visitId) async {
+    final r = await dio.get('/monitorings/refacto/$moduleCode/observations',
+        queryParameters: {'id_base_visit': visitId},
+        options: Options(validateStatus: (s) => s == 200 || s == 404));
+    if (r.statusCode == 200) {
+      return (r.data['items'] as List).cast<Map>();
+    }
+    final visit = await dio.get(
+        '/monitorings/object/$moduleCode/visit/$visitId',
+        queryParameters: {'depth': 1});
+    // Les observations de la visite n'y ont pas toutes leurs propriétés
+    // (ni commentaire ni UUID) : on lit chacune.
+    final observations = <Map>[];
+    for (final o in (visit.data['children']?['observation'] as List?) ??
+        const []) {
+      final r = await dio
+          .get('/monitorings/object/$moduleCode/observation/${o['id']}');
+      observations.add(r.data['properties'] as Map);
+    }
+    return observations;
+  }
+
   static Future<Dio> serverClient(RealE2EConfig config) async {
     final dio = Dio(BaseOptions(baseUrl: Config.apiBase));
     final login = await dio.post('/auth/login',
@@ -1113,6 +1142,28 @@ class RealTestHelpers {
       await tester.tap(target.first);
       await pumpFor(tester, const Duration(seconds: 4));
     }
+  }
+
+  /// Vrai si l'arbre du protocole a un niveau [object] (`observation`,
+  /// `sites_group`…), d'après la configuration du serveur : craves ou
+  /// apollons s'arrêtent à la visite.
+  static Future<bool> protocolHas(RealE2EConfig config, String object) async {
+    final dio = await serverClient(config);
+    final code = config.moduleCode;
+    for (final path in [
+      '/monitorings/refacto/$code/config',
+      '/monitorings/config/$code',
+    ]) {
+      try {
+        final data = (await dio.get(path)).data;
+        if (data is Map && data['tree'] != null) {
+          return jsonEncode(data['tree']).contains('"$object"');
+        }
+      } on DioException catch (e) {
+        if (e.response?.statusCode != 404) rethrow;
+      }
+    }
+    return true;
   }
 
   /// Vrai si le module affiché gère des groupes de sites.

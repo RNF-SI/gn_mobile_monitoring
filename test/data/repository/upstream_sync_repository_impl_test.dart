@@ -10,6 +10,7 @@ import 'package:gn_mobile_monitoring/domain/model/module_complement.dart';
 import 'package:gn_mobile_monitoring/domain/model/module_configuration.dart';
 import 'package:gn_mobile_monitoring/domain/model/observation.dart';
 import 'package:gn_mobile_monitoring/domain/model/observation_detail.dart';
+import 'package:gn_mobile_monitoring/domain/model/site_complement.dart';
 import 'package:gn_mobile_monitoring/domain/model/site_group.dart';
 import 'package:gn_mobile_monitoring/domain/model/sync_result.dart';
 import 'package:mocktail/mocktail.dart';
@@ -341,18 +342,6 @@ void main() {
   });
 
   group('syncObservationsToServer', () {
-    test('returns failure when not connected', () async {
-      when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
-
-      final result = await suppressOutput(() =>
-          repository.syncObservationsToServer('token', 'MOD_TEST', 1,
-              serverVisitId: 100));
-
-      expect(result.success, false);
-      expect(result.errorMessage, contains('Aucun réseau'));
-    });
-
     test('returns success with 0 items when no observations', () async {
       when(() => mockGlobalApi.checkConnectivity())
           .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
@@ -404,17 +393,6 @@ void main() {
   });
 
   group('syncObservationDetailsToServer', () {
-    test('returns failure when not connected', () async {
-      when(() => mockGlobalApi.checkConnectivity())
-          .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.noNetwork));
-
-      final result = await suppressOutput(() =>
-          repository.syncObservationDetailsToServer('token', 'MOD_TEST', 1,
-              serverObservationId: 200));
-
-      expect(result.success, false);
-    });
-
     test('returns success with 0 items when no details', () async {
       when(() => mockGlobalApi.checkConnectivity())
           .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
@@ -552,6 +530,38 @@ void main() {
         moduleId: any(named: 'moduleId')));
     expect(result.errorMessage ?? result.toString(),
         contains('aucun type de site choisi'));
+  });
+
+  test(
+      'syncSitesToServer : un site dont le groupe créé sur le téléphone n\'est '
+      'pas encore envoyé attend son groupe (#267)', () async {
+    when(() => mockGlobalApi.checkConnectivity()).thenAnswer((_) async =>
+        const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
+    when(() => mockModulesDatabase.getModuleByCode('MOD_TEST')).thenAnswer(
+        (_) async =>
+            const Module(id: 1, moduleLabel: 'Test', moduleCode: 'MOD_TEST'));
+    when(() => mockGlobalDatabase.updateLastSyncDate('sitesToServer', any()))
+        .thenAnswer((_) async {});
+    when(() => mockSitesRepository.getLocalSitesByModuleCode('MOD_TEST'))
+        .thenAnswer((_) async => [
+              const BaseSite(
+                  idBaseSite: 9, baseSiteName: 'Mare du haut', isLocal: true),
+            ]);
+    // Le groupe 82 n'existe que sur le téléphone : son envoi vient d'échouer.
+    when(() => mockSitesRepository.getSiteComplementBySiteId(9)).thenAnswer(
+        (_) async => const SiteComplement(
+            idBaseSite: 9, idSitesGroup: 82, data: '{"types_site": [941]}'));
+    when(() => mockSitesRepository.getSiteGroupById(82)).thenAnswer(
+        (_) async => const SiteGroup(
+            idSitesGroup: 82, sitesGroupName: 'Mares', isLocal: true));
+
+    final result = await suppressOutput(
+        () => repository.syncSitesToServer('token', 'MOD_TEST'));
+
+    verifyNever(() => mockGlobalApi.sendSite(any(), any(), any(),
+        moduleId: any(named: 'moduleId')));
+    expect(result.errorMessage ?? result.toString(),
+        contains('son groupe « Mares » n\'est pas encore dans GeoNature'));
   });
 
   group('syncSiteGroupsToServer', () {

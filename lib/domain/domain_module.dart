@@ -1,3 +1,13 @@
+import 'package:gn_mobile_monitoring/domain/usecase/get_observer_list_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_observer_list_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_observer_names_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_observer_names_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_default_observers_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_default_observers_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_known_observers_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_known_observers_use_case_impl.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/set_default_observers_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/set_default_observers_use_case_impl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/data/data_module.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/check_app_update_use_case.dart';
@@ -52,6 +62,8 @@ import 'package:gn_mobile_monitoring/domain/usecase/set_dismissed_app_version_us
 import 'package:gn_mobile_monitoring/domain/usecase/download_complete_module_usecase.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/download_complete_module_usecase_impl.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_module_uninstall_stats_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_module_permissions_use_case.dart';
+import 'package:gn_mobile_monitoring/domain/usecase/get_module_permissions_use_case_impl.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/get_module_uninstall_stats_use_case_impl.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/uninstall_module_use_case.dart';
 import 'package:gn_mobile_monitoring/domain/usecase/uninstall_module_use_case_impl.dart';
@@ -293,6 +305,29 @@ final getModuleUninstallStatsUseCaseProvider =
     Provider<GetModuleUninstallStatsUseCase>((ref) =>
         GetModuleUninstallStatsUseCaseImpl(
             ref.watch(modulesRepositoryProvider)));
+
+final getObserverListUseCaseProvider = Provider<GetObserverListUseCase>(
+    (ref) => GetObserverListUseCaseImpl(ref.watch(observersRepositoryProvider)));
+
+final getObserverNamesUseCaseProvider = Provider<GetObserverNamesUseCase>(
+    (ref) =>
+        GetObserverNamesUseCaseImpl(ref.watch(observersRepositoryProvider)));
+
+final getKnownObserversUseCaseProvider = Provider<GetKnownObserversUseCase>(
+    (ref) =>
+        GetKnownObserversUseCaseImpl(ref.watch(observersRepositoryProvider)));
+
+final getDefaultObserversUseCaseProvider =
+    Provider<GetDefaultObserversUseCase>((ref) =>
+        GetDefaultObserversUseCaseImpl(ref.watch(observersRepositoryProvider)));
+
+final setDefaultObserversUseCaseProvider =
+    Provider<SetDefaultObserversUseCase>((ref) =>
+        SetDefaultObserversUseCaseImpl(ref.watch(observersRepositoryProvider)));
+
+final getModulePermissionsUseCaseProvider =
+    Provider<GetModulePermissionsUseCase>((ref) =>
+        GetModulePermissionsUseCaseImpl(ref.watch(modulesRepositoryProvider)));
 
 final getSiteGroupsUseCaseProvider = Provider<GetSiteGroupsUseCase>(
     (ref) => GetSiteGroupsUseCaseImpl(ref.watch(sitesRepositoryProvider)));

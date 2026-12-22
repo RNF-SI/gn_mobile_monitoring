@@ -368,7 +368,9 @@ void main() {
       expect(result.success, false);
     });
 
-    test('returns success (stub implementation)', () async {
+    test('sans module téléchargé : aucune liste à télécharger (#230)', () async {
+      when(() => mockModulesRepository.getModulesFromLocal())
+          .thenAnswer((_) async => []);
       when(() => mockGlobalApi.checkConnectivity())
           .thenAnswer((_) async => const ServerPingResult(ServerPingStatus.reachable, statusCode: 200));
       when(() => mockGlobalDatabase.getLastSyncDate('observers'))

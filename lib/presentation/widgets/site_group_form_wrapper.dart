@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/module_permissions_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/domain/model/module.dart';
@@ -240,9 +242,8 @@ class _SiteGroupFormWrapperState extends ConsumerState<SiteGroupFormWrapper> {
       'first_use_date': DateTime.now().toIso8601String().split('T')[0],
     };
 
-    // Note: id_inventor n'est pas initialisé ici car il n'existe pas dans la configuration
-    // des groupes de sites (sites_group). Il est uniquement utilisé pour les sites.
-    // L'utilisateur sera automatiquement ajouté comme observateur lors de la sauvegarde.
+    // `id_inventor` (observateur principal), s'il est dans la configuration,
+    // est pré-rempli par le formulaire avec l'utilisateur connecté (#230).
 
     // Ajouter l'ID du module si disponible
     if (widget.moduleId != null) {
@@ -300,7 +301,10 @@ class _SiteGroupFormWrapperState extends ConsumerState<SiteGroupFormWrapper> {
           // Naviguer vers le formulaire du site
           final newSiteGroup = await viewModel.getSiteGroupById(siteGroupId);
           if (context.mounted) {
-            final createSite = await _askForSite(context);
+            final createSite = await canCreateNow(
+                    ref, widget.moduleId, PermissionObject.site) &&
+                context.mounted &&
+                await _askForSite(context);
             if (createSite) {
               if (newSiteGroup != null && context.mounted) {
                   await _navigateToSiteForm(context, newSiteGroup, formData);

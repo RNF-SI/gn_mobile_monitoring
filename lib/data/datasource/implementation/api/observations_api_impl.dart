@@ -81,9 +81,11 @@ class ObservationsApiImpl extends BaseApi implements ObservationsApi {
       // Ajouter l'UUID s'il est disponible (toujours inclure cette donnée importante pour tous les modules)
       // Mais gérer ce champ différemment car il semble causer des problèmes de type
       if (observation.uuidObservation != null) {
-        // Au lieu d'ajouter directement à properties, l'ajouter au niveau supérieur du requestBody
-        // pour éviter les conflits de type dans la section properties
-        requestBody['uuid_observation'] = observation.uuidObservation;
+        // Dans properties : c'est là que le serveur le lit (au niveau
+        // supérieur, il l'ignorait et en créait un autre). Sert à retrouver
+        // l'observation si la réponse se perd (#266).
+        requestBody['properties']['uuid_observation'] =
+            observation.uuidObservation;
 
         // Ajouter un log pour déboguer
         debugPrint(

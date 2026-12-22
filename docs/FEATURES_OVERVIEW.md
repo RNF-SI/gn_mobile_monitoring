@@ -4,7 +4,20 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 
 > 💡 Pour la documentation technique détaillée des expressions JavaScript (`hidden`, `required`, règles `change`), voir [JAVASCRIPT_EXPRESSIONS.md](JAVASCRIPT_EXPRESSIONS.md)
 
-## 🆕 Dernières Améliorations (Décembre 2026 — `v1.3.1+6`)
+## 🆕 Dernières Améliorations (Décembre 2026 — `v1.4.0+7`)
+
+### `v1.4.0`
+- ✅ **Aide dans l'application** : menu ☰ → « Aide », en rubriques ; le bilan d'un téléversement incomplet et le message « Aucun jeu de données » y renvoient (voir [Aide](#-aide-dans-lapplication)).
+- ✅ **Permissions du web** (#257) : l'app ne propose que les créations et les jeux de données que le web autorise au compte connecté (voir [Permissions](#-permissions-257)).
+- ✅ **Plusieurs observateurs** (#230) : choix dans la liste d'observateurs du module, utilisateur connecté coché d'office et pouvant se retirer, personnes reprises d'une saisie enchaînée selon `keep`, **observateurs par défaut** réglés dans le menu ; observateur principal et déterminateur choisis dans la liste ; noms affichés (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)).
+- ✅ **Téléversements interrompus** (#263, #265, #267) : bilan qui dit ce qui est parti et ce qui reste sur le téléphone ; une visite créée sans ses observations reste à envoyer ; un site attend que son groupe soit envoyé.
+- ✅ **Pas de doublon ni de confusion** (#261, #262, #266, #253) : un site créé sur le téléphone n'est plus doublé ni confondu avec un site du serveur au téléchargement ; un objet dont la réponse du serveur s'est perdue n'est pas renvoyé (recherche par UUID). Testé sur téléphone en coupant le serveur à chaque étape (2.17.6 et 2.18.0).
+- ✅ **Tous les champs du protocole dans les formulaires** (#270) : comme sur le web (monitoring 1.3 et 1.4), un champ qui a un widget est affiché même s'il n'est pas dans `display_properties`, qui ne sert plus qu'à l'ordre. Exemple : « Commentaires » apparaît enfin sur les visites de craves, chronoventaire, osmodermes et ligne_lecture. Seul écart restant : les **médias** (photos), que l'app ne sait pas encore envoyer, ne sont pas proposés.
+- ✅ **Écrevisses** : une liste d'observateurs déclarée par un identifiant numérique (`code_list: 1`) ne fait plus disparaître les champs de base du site et de la visite (régression trouvée avant sortie).
+- ✅ **Champ « Modules » des groupes** : il n'est plus demandé (le web le préremplit avec le module courant, l'app rattache le groupe au module à l'envoi) ; il bloquait l'enregistrement d'un groupe POP ou blaireau depuis #270.
+- ✅ **Visite d'un protocole sans observations** (craves, apollons, osmodermes) : après « Enregistrer », la fiche de la visite remplace le formulaire ; « Retour » ne ramène plus au formulaire rempli.
+- ✅ **Noms des observateurs dans le tableau des visites** d'un site (#258), au lieu de « 2 observateurs ».
+- ✅ **Gros protocoles** (#243) : sites et groupes téléchargés par pages de 1 000 (24 000 sites d'un bloc : 154 s au serveur, au-delà du délai de l'app, d'où l'échec) et enregistrés par lots (avant : relecture de tous les groupes pour chaque groupe, trois requêtes par site). Sur PC, enregistrement de 2 000 groupes et 24 000 sites : 18 s → 0,8 s ; « Mettre à jour les données » : 4,6 s → 1,6 s. Sur téléphone (Pixel 6a, 2 000 groupes, 24 000 sites) : téléchargement complet en ~85 s, dont 74 s d'attente du serveur. Corrigés au passage : module marqué téléchargé avant ses sites (« Ouvrir » sur un module vide), liste de l'accueil qui lisait tous les sites à chaque rafraîchissement (écran figé), index des sites par groupe (migration 33), tri des groupes et marqueurs de la carte recalculés à chaque reconstruction ou position GPS. Le journal donne les durées serveur / enregistrement / ouverture. Banc : `.github/geonature-e2e/big_volume.sh`, `test/perf/`, scénario `real_big_volume_e2e_test.dart`.
 
 ### `v1.3.1`
 - ✅ **Recherche de taxons** : pastille « valide » (verte, nom en gras) ou « synonyme » (orange, nom en gris) devant chaque résultat ; liste des résultats plus haute.
@@ -38,7 +51,7 @@ Ce document présente les capacités et limitations de l'application mobile GeoN
 - ✅ Désinstallation de modules depuis le menu détail
 - ✅ Refonte des appels d'API de synchronisation (endpoints `/refacto/` du module serveur)
 - ✅ Modules mixtes : onglets **Groupes** + **Sites** (sites sans groupe parent) sur la page module (#157)
-- ✅ Déterminateur (`datalist` + `type_util: "user"` mono) auto-rempli avec l'utilisateur connecté
+- ✅ Déterminateur (`datalist` + `type_util: "user"` mono) choisi dans la liste d'observateurs, vide au départ comme sur le web (#230)
 - ✅ `min`/`max` d'un `NumberField` pouvant référencer un autre champ (`"min": "({value}) => value.count_min"`)
 - ✅ Pré-remplissage aligné sur le web : seul `value` pré-remplit un champ (`default` est ignoré)
 
@@ -50,8 +63,10 @@ L'app gère désormais la création et l'édition de géométries de site direct
 - ✅ Détection et refus des polygones auto-intersectés avant envoi serveur
 - ✅ Mini-carte en lecture seule sur la page de détail d'un site, avec bouton « Ajuster sur la carte »
 - ✅ Calcul de distance GPS → site avec support `Point`, `LineString`, `Polygon`, `MultiPoint`, `MultiLineString`, `MultiPolygon`
+- ✅ Aire sans contour propre située d'après ses sites du protocole, tous types de géométrie compris (transects POPReptile, issue #259)
 - ✅ Marker bleu `Icons.my_location` superposé sur le picker et les mini-cartes pour situer l'utilisateur
 - ✅ Indicateur « Calcul… » avec spinner pendant l'acquisition GPS (au lieu d'un badge qui disparaît)
+- ✅ Liste des aires : badge « Calcul… » tant que la position GPS ou les géométries se chargent, puis la distance, ou « Position inconnue » pour une aire sans contour ni site du protocole (issue #260)
 
 ### Synchronisation plus robuste
 - ✅ Remapping à la volée des `id_sites_group` lors du push d'un site pour éviter les conflits serveur
@@ -59,10 +74,10 @@ L'app gère désormais la création et l'édition de géométries de site direct
 - ✅ Menu burger `Mettre à jour les données` / `Téléversement` testés en E2E réel contre un GeoNature local
 
 ### Infrastructure de tests
-- ✅ **15 scénarios E2E réels** (11 fichiers dans `integration_test/scenarios_real/`, dont 1 désactivé : `real_many_taxa_e2e_test`) contre un GeoNature local (auth, module, sites, groupes, visites, observations, sync download, sync upload, stress multi-modules)
-- ✅ **54 scénarios E2E mock** (11 fichiers dans `integration_test/scenarios/`, dont 19 de non-régression des formulaires dans `audit_bugs_e2e_test.dart`) avec bases in-memory et interceptor Dio, lancés sur émulateur Pixel 6 (API 35) via `scripts/run_device_test.sh`
+- ✅ **29 scénarios E2E réels** (22 fichiers dans `integration_test/scenarios_real/`) contre un GeoNature local : auth, module, sites, groupes, visites, observations, synchronisation, aller-retour complet sur n'importe quel protocole, droits (13 comptes, #257), plusieurs observateurs (#230), téléversements coupés (#263-#267), gros volume (#243). Avant une release, ils tournent sur téléphone pour 12 protocoles, sur GeoNature 2.18 et 2.17 (voir [E2E_REAL_API_TESTS.md](E2E_REAL_API_TESTS.md#campagne-avant-une-release))
+- ✅ **57 scénarios E2E mock** (12 fichiers dans `integration_test/scenarios/`, dont 19 de non-régression des formulaires dans `audit_bugs_e2e_test.dart`) avec bases in-memory et interceptor Dio, lancés sur émulateur Pixel 6 (API 35) via `scripts/run_device_test.sh`
 - ✅ Helpers communs pour dismiss de dialogs bloquants et attente de fin de sync post-login
-- ✅ **~1565 tests unitaires/widget** (`flutter test test/`) : tous passent (7 tests marqués `skip`) — septembre 2026, dont un corpus de 1 330 évaluations d'expressions comparées à JavaScript (`test/fixtures/js_expressions_corpus.json`)
+- ✅ **Plus de 2 000 tests unitaires et de widgets** (`flutter test test/`, décembre 2026), dont un corpus de 1 330 évaluations d'expressions comparées à JavaScript (`test/fixtures/js_expressions_corpus.json`), des tests de performance sur 24 000 sites (`test/perf/`) et un garde-fou d'architecture (`test/architecture/`)
 
 ### Expressions conditionnelles et règles de changement (rappel)
 L'application supporte les **validations conditionnelles dynamiques** avec évaluation des expressions JavaScript pour `required` et `hidden` (astérisque rouge mis à jour en temps réel, champs cachés ignorés par la validation), ainsi que les **règles `change`** (mise à jour automatique de champs, ex. `presence = "Non"` → `cd_nom` fixé).
@@ -160,10 +175,10 @@ Comportement selon la configuration :
 | `values` statiques, `multiple: false` | Autocomplete avec recherche | ✅ |
 | `values` statiques, `multiple: true` | Liste de cases à cocher (valeurs stockées en `List<String>`) | ✅ (⚠️ `required` non bloquant, voir limitations) |
 | `api: "nomenclatures/nomenclature/XXX"` ou `type_util: "nomenclature"` | Redirigé vers **NomenclatureSelector** | ✅ |
-| `type_util: "user"` + `multiple: false` | Redirigé vers **CurrentUserField** (auto-rempli) | ✅ |
+| `type_util: "user"` | Choix dans la liste d'observateurs du module, une personne ou plusieurs selon `multiple` (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)) | ✅ |
 | `type_util: "taxonomy"` | Redirigé vers **TaxonSelector** | ✅ |
 | `type_util: "dataset"` | Redirigé vers **DatasetSelector** | ✅ |
-| Autre `api` (ex. `users/menu/…` avec `multiple: true`, habitats, listes monitoring…) | Liste **vide** : les données d'API ne sont pas chargées | ❌ |
+| Autre `api` (habitats, listes monitoring…) | Liste **vide** : les données d'API ne sont pas chargées | ❌ |
 | `values` en objets avec d'autres clés que `value`/`label` (`keyValue`/`keyLabel`) | Libellés vides | ❌ |
 
 #### RadioButton - Boutons radio pour choix unique
@@ -339,49 +354,104 @@ ou avec API :
 }
 ```
 - ✅ Détection par `type_widget: "dataset"` ou `type_util: "dataset"`
-- ✅ Liste des jeux de données du module (hors-ligne), **sélection automatique s'il n'y en a qu'un**
+- ✅ Jeux de données du module où le compte connecté peut saisir des visites, comme le web (voir [Permissions](#-permissions-257)) ; hors ligne, **sélection automatique s'il n'y en a qu'un**
+- ✅ Affiché même si le protocole ne le cite pas dans `display_properties` (#270) : on choisit le jeu de données de la visite quand le module en a plusieurs
 - ✅ Pour une visite, si aucun jeu n'est choisi, le premier jeu du module est utilisé à l'enregistrement
 - ℹ️ L'expression `hidden` ci-dessus ne masque pas le champ : `meta.dataset` n'est pas fourni (le web ne le renseigne que par effet de bord de cache). Le champ reste visible et pré-sélectionné s'il n'y a qu'un jeu de données
 
-#### ObserverField - Gestion des observateurs
-⚠️ **Note** : Ce champ n'est **pas éditable** dans cette version : l'utilisateur connecté est automatiquement ajouté aux observateurs.
+#### Champs « personne » : observateurs, observateur principal, déterminateur (#230)
+Tous les champs qui désignent des personnes se choisissent dans la **liste d'observateurs du module**, comme sur le web :
+- `"type_widget": "observers"` (ou champ nommé `observers`) : plusieurs personnes ;
+- `"type_widget": "datalist"` + `"type_util": "user"` : une personne (ex. « Observateur principal » `id_inventor`, « Déterminateur »), ou plusieurs si `multiple` / `multi_select` (ex. « Déterminateurs » des Pelotes de réjection).
 
 ```json
 {
   "observers": {
     "type_widget": "observers",
+    "type_util": "user",
+    "code_list": "obsocctax",
+    "multi_select": true,
     "attribut_label": "Observateurs",
     "required": true
-  }
-}
-```
-
-Comportement réel (tout champ nommé `observers`, quel que soit son `type_widget`) :
-- **Création** : liste vide dans le formulaire, message « Vous êtes automatiquement ajouté comme observateur » ; l'ID de l'utilisateur connecté est ajouté à l'enregistrement de la visite
-- **Édition d'une visite avec plusieurs observateurs** : les observateurs existants sont conservés et affichés en chips « Observateur #<id> » (ID numérique, pas de nom) qu'on peut retirer ; l'utilisateur courant est ré-ajouté à l'enregistrement même s'il a été retiré
-- ❌ Impossible d'ajouter un autre observateur (pas de sélection dans la liste des observateurs)
-- ⚠️ En page de détail d'une visite, seul le nombre d'observateurs est affiché (« N observateur(s) »)
-
-#### CurrentUserField - Datalist mono-utilisateur (ex: déterminateur)
-⚠️ **Note** : Tant que l'API `users/menu/<id_list>` n'est pas câblée localement, tout champ `datalist` ciblant un utilisateur unique (`type_util: "user"`, `multiple: false`) est traité comme `ObserverField` : auto-rempli avec l'utilisateur connecté et affiché en lecture seule (chrome partagé via `_buildAutoFilledUserField`). En édition, une valeur existante (autre utilisateur) est conservée, mais le message affiché reste « Vous êtes automatiquement assigné… ».
-
-```json
-{
-  "determiner": {
+  },
+  "id_inventor": {
     "type_widget": "datalist",
-    "attribut_label": "Déterminateur",
-    "api": "users/menu/__MODULE.ID_LIST_OBSERVER",
     "type_util": "user",
-    "multiple": false,
+    "api": "users/menu/__MODULE.ID_LIST_OBSERVER",
+    "keyValue": "id_role",
+    "attribut_label": "Observateur principal",
     "required": true
   }
 }
 ```
+
+Comportement :
+- **Liste utilisée** : celle du champ, comme le web : `api` (`users/menu/<id>`), sinon `code_list` (`users/menu_from_code/<code>`), sinon la liste du module (`__MODULE.ID_LIST_OBSERVER`). Les listes sont téléchargées avec le module et à chaque « Mettre à jour les données » (étape « Observateurs »), et utilisables hors ligne.
+- **Création** : les **observateurs** (quel que soit leur widget) et l'**observateur principal** (`id_inventor`) partent de l'utilisateur connecté, coché d'office ; on ajoute les personnes qui accompagnent (dialogue à cases, recherche au-delà de 8 personnes) et on peut se décocher soi-même (saisie pour un autre). S'il n'est pas dans la liste, l'utilisateur connecté y est ajouté. Les autres champs « personne » (déterminateur, descripteur, opérateur…) restent **vides, à choisir**, comme sur le web.
+- **Observateurs par défaut** (menu ☰ → « Observateurs par défaut ») : on choisit une fois les personnes avec qui on part sur le terrain, parmi toutes les listes d'observateurs téléchargées. Elles sont cochées d'office, avec l'utilisateur connecté, dans les observateurs de chaque nouvelle saisie, si la liste du protocole les propose ; on peut les retirer au cas par cas. Elles ne touchent ni le déterminateur ni l'observateur principal, ni une saisie déjà enregistrée qu'on modifie. Réglage propre au téléphone, effacé à la déconnexion. Le web n'a pas d'équivalent.
+- **Saisies enchaînées** (« Enchaîner les saisies ») : comme sur le web, les champs listés dans `keep` de la configuration sont repris d'une saisie à la suivante (ex. `observers` des visites de POPAmphibien, `determiner` des observations STERF) ; les autres repartent de zéro (observateurs : utilisateur connecté et observateurs par défaut).
+- **Modification, pages de détail et tableau des visites d'un site** : noms affichés, tels que UsersHub les donne (`nom_complet`) (#258). Une personne absente des listes téléchargées (module téléchargé avec une version antérieure à la v1.4.0, personne retirée de la liste) s'affiche « Observateur #id » jusqu'au prochain « Mettre à jour les données ».
+- **Champ obligatoire vidé** : l'enregistrement est bloqué (« Choisissez au moins une personne »).
+- **Observateurs facultatifs vidés** (ex. Craves) : la visite est enregistrée sans observateur, comme sur le web. Observateurs absents du formulaire (champ caché) : l'utilisateur connecté.
+- **Écart volontaire avec le web** : GeoNature 2.18 (monitoring 1.4) ne coche plus l'utilisateur connecté dans les observateurs d'une nouvelle visite (2.17 le faisait) ; l'app continue de le cocher. Écrevisses et Osmodermes donnent un numéro de liste dans `code_list` : le web n'y trouve aucune personne, l'app prend la liste du module.
+- **Liste pas encore téléchargée** (module téléchargé avec une version précédente) : message invitant à mettre à jour les données ; l'utilisateur connecté reste proposé.
+- **Droits** : le serveur applique les droits « mes données » aux observateurs. Une visite saisie sur le mobile avec un collègue comme observateur est visible et modifiable par ce collègue sur le web s'il a la portée 1 (vérifié par `real_observers_e2e_test`).
 
 #### Champs non supportés
 - ❌ **`medias`** : le parseur le mappe vers `MediaUploadField`, mais aucun widget n'existe → il est rendu comme un **simple champ texte** (aucun upload de fichier/photo)
 - ❌ **`html`** : exclu du formulaire (comme sur le web)
 - ℹ️ **Tout `type_widget` inconnu** (ou absent sur un champ `specific`) → champ texte simple
+
+## 🔐 Permissions (#257)
+
+L'app propose les mêmes créations que le web, compte par compte.
+
+- **Droits lus sur le serveur** : à chaque synchronisation des modules, les droits du compte connecté par module et par objet (groupes de sites, sites, visites) sont lus dans `/gn_commons/modules`, la route utilisée par le web, et gardés sur le téléphone (hors ligne).
+- **Boutons de création** (groupe, site, visite, observation, complément, propositions d'enchaîner, carte) : affichés seulement si le droit de création (C) a une portée supérieure à 0, comme le bouton « Ajouter » du web. Droits jamais reçus (serveur ancien, première ouverture hors ligne) : rien n'est masqué, le serveur tranche à l'envoi.
+- **Jeux de données** : seuls ceux où le compte peut saisir des visites du module sont proposés (`POST /meta/datasets` avec `create = <module>.MONITORINGS_VISITES`, la requête du formulaire web). Aucun : message clair au lieu d'un formulaire impossible à enregistrer. Visite modifiée dont le jeu n'est plus ouvert : il faut en choisir un autre.
+- **Lecture** : les groupes et sites listés sont ceux que le serveur renvoie au compte (portées 1, 2, 3, droits hérités d'un groupe d'utilisateurs).
+- **Changement de compte** : les droits du compte précédent sont effacés à la déconnexion.
+- **Modification et suppression** : inchangées, limitées aux objets créés sur le téléphone et pas encore envoyés (choix de synchronisation) ; visites et observations ne sont jamais téléchargées.
+
+**Comparaison au web** : banc `.github/geonature-e2e/permissions/` (13 comptes aux droits différents : lecture seule, « mes données », mon organisme, tout, sans jeu de données, sans module, droits hérités d'un groupe…). `web_reference.py` relève ce que le web autorise et vérifie que le serveur accepte ou refuse comme il l'annonce ; le test sur téléphone `real_permissions_e2e_test` vérifie, compte par compte, que l'app propose les mêmes créations, jeux de données, groupes et sites. Vert sur GeoNature 2.17.6 et 2.18.0. Plusieurs observateurs aux droits différents : `real_observers_e2e_test` (voir [Champs « personne »](#champs--personne---observateurs-observateur-principal-déterminateur-230)). Mode d'emploi dans le README du banc.
+
+## 🔄 Synchronisation : téléchargement et téléversement
+
+Deux actions du menu ☰ :
+- **« Mettre à jour les données »** (serveur → téléphone) : modules, configuration, nomenclatures, taxons, jeux de données, listes d'observateurs, droits, groupes de sites et sites. Les visites et observations ne sont jamais téléchargées.
+- **« Téléversement »** (téléphone → serveur) : module par module, dans l'ordre groupes de sites, sites, visites, observations, détails.
+
+### Téléversement interrompu (#263, #265, #267)
+- **Bilan réel** : pour chaque type de saisie, « Envoyés à GeoNature » et « Restent sur ce téléphone », calculés objet par objet (plus de chiffres estimés). Titre « Téléversement incomplet » ou « non effectué » au lieu de « Échec », avec une phrase qui dit où sont les données ; « Que faire ? » ouvre l'aide.
+- **Visite à moitié envoyée** (#265) : une visite créée sur le serveur dont les observations ne sont pas toutes parties reste « à téléverser » ; la reprise envoie les observations restantes sur la même visite, et ses observations restent protégées sur le téléphone.
+- **Site d'un groupe pas encore envoyé** (#267) : le site attend que son groupe créé sur le téléphone soit envoyé, au lieu de partir avec l'identifiant local du groupe.
+- Les visites et observations envoyées sont supprimées du téléphone seulement après confirmation du serveur ; les groupes et sites envoyés restent, verrouillés.
+
+### Réponse perdue : pas de doublon (#266, #253)
+- Chaque groupe, site, visite et observation porte un UUID créé sur le téléphone, envoyé dans `properties` (`uuid_sites_group`, `uuid_base_site`, `uuid_base_visit`, `uuid_observation`) et gardé par le serveur.
+- Avant chaque création, l'app note l'envoi en cours (`app_metadata`, clé `upload_in_flight:`). Si la réponse se perd (coupure, appel reçu), la reprise cherche d'abord l'objet sur le serveur par son UUID (listes filtrées par `uuid_*` ; sur monitoring 1.3, lecture des observations de la visite une à une) et reprend son identifiant au lieu de le recréer.
+
+### Objets créés sur le téléphone et « Mettre à jour les données » (#261, #262)
+- Un groupe ou un site créé sur le téléphone est rapproché de sa version serveur par l'identifiant que le serveur lui a donné (`server_site_id`, `server_site_group_id`), plus par son numéro local : il n'apparaît qu'une fois, sans faux conflit (#261).
+- Si son numéro local est déjà celui d'un autre site ou groupe du serveur, il est renuméroté avant le téléchargement, avec ses visites, compléments et rattachements : il n'est plus écrasé (#262).
+
+**Tests sur téléphone** : coupures du serveur à chaque étape par `integration_test/tools/flaky_proxy.py` (7 pendant l'envoi des groupes et sites, 7 pendant les visites et observations) et scénario #261, verts sur GeoNature 2.17.6 et 2.18.0 (voir [E2E_REAL_API_TESTS.md](E2E_REAL_API_TESTS.md)).
+
+## ❓ Aide dans l'application
+
+Menu ☰ → **« Aide »** : rubriques dépliables, écrites pour les personnes qui saisissent sur le terrain.
+
+| Rubrique | Contenu | Ouverte depuis |
+|---|---|---|
+| Saisir sur le terrain, envoyer au retour | Parcours télécharger → saisir hors ligne → téléverser ; durée du téléchargement d'un gros protocole | menu |
+| Observateurs (#230, #258) | Utilisateur coché d'office, « Ajouter / retirer », observateurs par défaut, déterminateur à choisir, enchaînement, numéro affiché au lieu d'un nom | menu |
+| Pourquoi je ne peux pas créer… (#257) | Boutons selon les droits du web, jeux de données ouverts en saisie, « Mettre à jour les données » après un changement de droits | menu, « En savoir plus » sous « Aucun jeu de données… » |
+| Téléversement interrompu (#263, #265, #267) | Lire le bilan, relancer, visite gardée tant que ses observations ne sont pas parties, site qui attend son aire | menu, « Que faire ? » du bilan incomplet |
+| Relancer sans créer de doublon (#266, #253) | Réponse perdue, identifiant unique vérifié à la reprise | menu |
+| Mettre à jour avec des saisies en attente (#261, #262) | Aires et sites du téléphone gardés, reconnus après envoi, pas écrasés | menu |
+| En cas de problème | « Export des logs », « Informations de connexion » | menu |
+
+Le contenu est dans `lib/presentation/view/help/help_content.dart`. Un test (`test/presentation/view/help_page_test.dart`) vérifie que chaque libellé cité entre « » (bouton, menu, message) existe dans l'app : renommer un bouton sans mettre l'aide à jour fait échouer la suite.
 
 ## 🔄 Mapping Configuration → Widget
 
@@ -399,8 +469,8 @@ Comportement réel (tout champ nommé `observers`, quel que soit son `type_widge
 | `"type_widget": "bool_checkbox"` / `"checkbox"` | Checkbox | Valeur booléenne, `false` par défaut |
 | `"type_widget": "nomenclature"` (ou `type_util`/`api` nomenclature) | NomenclatureSelector | Simple (dropdown) ou `multiple` / `multi_select` (cases à cocher) ; liste restreinte par `filters` (datalist) ou `cd_nomenclatures` (nomenclature) |
 | `"type_widget": "taxonomy"` (ou `type_util: "taxonomy"`) | TaxonSelector | Recherche hors-ligne, résultats au format web (`nom = nom valide - [rang - code]`), sélection simple |
-| `"type_widget": "observers"` (ou champ nommé `observers`) | ObserverField | Auto-rempli avec l'utilisateur connecté, non éditable (chips retirables en édition) |
-| `"type_widget": "datalist"` + `"type_util": "user"` (`multiple: false`) | CurrentUserField | Auto-rempli avec l'utilisateur connecté (chrome partagé avec ObserverField) |
+| `"type_widget": "observers"` (ou champ nommé `observers`) | ObserverField | Plusieurs personnes de la liste d'observateurs, utilisateur connecté coché d'office |
+| `"type_widget": "datalist"` + `"type_util": "user"` | CurrentUserField / ObserverField | Une personne (ou plusieurs si `multiple`) de la liste d'observateurs ; utilisateur connecté par défaut seulement pour `observers` et `id_inventor` |
 | `"type_widget": "dataset"` ou `"type_util": "dataset"` | DatasetSelector | Auto-sélection si un seul jeu de données |
 | `"type_widget": "medias"` | ❌ (TextField) | Pas de widget d'upload |
 | `"type_widget": "html"` | — | Champ exclu |
@@ -475,19 +545,21 @@ Comportement réel (tout champ nommé `observers`, quel que soit son `type_widge
 | Groupe de sites (`id_sites_group`) | Nom du groupe | ✅ |
 | Nombre égal à `0` | « Non renseigné » | ⚠️ (un comptage à 0 apparaît comme vide) |
 | Booléen (`bool_checkbox`) | `true` / `false` (seul `type_widget: "checkbox"` est traduit en Oui/Non dans les tableaux) | ⚠️ |
-| Observateurs | Nombre d'observateurs uniquement | ⚠️ |
+| Observateurs et autres champs « personne » | Noms des personnes | ✅ |
 | Autre champ taxonomique que `cd_nom` | `cd_nom` brut | ⚠️ |
 
 ## 📊 Statut de Test des Modules
 
 > 📋 **Tableau complet par module** (37 protocoles : analyse des configurations, tests automatisés, retours terrain) : [MODULES_COMPATIBILITY.md](MODULES_COMPATIBILITY.md).
 
+Avant chaque release, les scénarios E2E réels font un aller-retour complet (téléchargement, saisie, envoi, contrôle sur le serveur) sur 12 protocoles : POPAmphibien, POPReptile, Écrevisses à pattes blanches, Blaireautières, STOM, Nidification du Gypaète barbu, ChronoVentaire, Osmodermes, Craves, Apollons, Lichens bio-indicateurs et Ligne de lecture (voir [MODULES_COMPATIBILITY.md](MODULES_COMPATIBILITY.md)).
+
 Modules validés en conditions de terrain :
 
 | Module | Testé | Fonctionne | Notes |
 |--------|-------|------------|-------|
 | **POPAmphibien** | ✅ | ✅ | Écarts d'expressions avec le web (« Etat du site » demandé à chaque passage, `count_max` requis quand `count_min` est vide) corrigés en septembre 2026, vérifiés sur émulateur ; nouvelle validation terrain recommandée |
-| **POPReptile** | ✅ | ✅ | Distance GPS sur transect OK (issue #154). Mêmes correctifs que POPAmphibien |
+| **POPReptile** | ✅ | ✅ | Distance GPS sur transect OK (issue #154), et sur une aire qui ne contient que des transects (issue #259). Mêmes correctifs que POPAmphibien |
 
 **Légende** : ✅ Testé et fonctionne | 🔄 Partiellement testé | ⚠️ Fonctionne partiellement | ❌ Incompatible
 
@@ -496,7 +568,7 @@ Modules validés en conditions de terrain :
 ## ⚠️ Limitations Connues
 
 ### Fonctionnalités applicatives non couvertes
-- ❌ **Permissions CRUVED non appliquées côté UI** : le schéma est parsé mais n'est lu nulle part dans `lib/presentation/`. Tout utilisateur authentifié avec un module téléchargé peut créer/modifier/supprimer visites et observations, indépendamment de ses droits serveur.
+- ✅ **Permissions de création (#257)** : voir [Permissions](#-permissions-257). Modification et suppression restent limitées aux objets créés sur le mobile et pas encore envoyés (choix de synchronisation) ; le serveur refuse toujours ce qui n'est pas permis.
 - ❌ **Formulaire « Individus »** : le formulaire complémentaire de suivi individuel (marquage/recapture) exposé par certains modules monitoring côté web n'est pas pris en charge — ni UI de saisie, ni sync.
 - ⚠️ **Modules mixtes sites + groupes de sites** : depuis `v1.1.0` (#157), la page module affiche deux onglets **Groupes** / **Sites** lorsque le module déclare `site` dans `children_types` ou possède des sites sans groupe parent. Si `children_types` ne contient que `sites_group` et qu'aucun site orphelin n'existe, les sites ne se créent que depuis un groupe. La création de site dépend aussi de `is_editable_on_field`.
 - ⚠️ **Compléments d'observation (`observation_detail`)** : saisie et affichage supportés, mais la navigation depuis une erreur de synchronisation vers un détail d'observation n'est pas implémentée (message « non implémentée »), et la couverture de tests reste inférieure à celle des visites/sites.
@@ -540,8 +612,8 @@ Les 289 expressions `hidden`/`required` (28 modules) de [PnX-SI/protocoles_suivi
 
 ### Types de Widgets Manquants
 - ❌ **Champs de fichiers/médias** : `medias` rendu en champ texte, pas d'upload d'images ou documents
-- ❌ **Datalist alimentées par API** (hors nomenclatures et utilisateur unique) : liste vide ; bloquant quand le champ est obligatoire (« Déterminateurs » de la visite dans micromam_analyse_pelotes_rejection_gmb)
-- ❌ **Sélection multiple de taxons** et **sélection libre d'observateurs**
+- ❌ **Datalist alimentées par API** (hors nomenclatures, personnes et groupes de sites) : liste vide (habitats `habref`, #202)
+- ❌ **Sélection multiple de taxons**
 - ❌ **Champs avancés** : Couleurs, sliders, ranges
 - ❌ **Composants complexes** : Tables dynamiques, formulaires imbriqués
 
@@ -563,7 +635,7 @@ Les 289 expressions `hidden`/`required` (28 modules) de [PnX-SI/protocoles_suivi
 - **Framework** : Flutter 3.47.7 (Dart 3.13.5)
 - **Architecture** : Clean Architecture (Domain/Data/Presentation)
 - **State Management** : Riverpod
-- **Base de données locale** : Drift (SQLite, schéma version 29)
+- **Base de données locale** : Drift (SQLite, schéma version 33)
 - **Carte** : `flutter_map` 8.x + tuiles OpenStreetMap
 - **Localisation** : `geolocator` 14.x
 - **HTTP** : Dio 5.x
@@ -577,7 +649,7 @@ Configuration JSON (GeoNature)
     ↓ (téléchargement du module : stockage tel quel, sans conversion)
     ↓
 FormConfigParser.generateUnifiedSchema()
-    ↓ (fusion generic + specific, substitution __MODULE.*, filtrage display_form/display_properties)
+    ↓ (fusion generic + specific, substitution __MODULE.*, tous les champs à widget, ordre selon display_properties (#270))
     ↓
 DynamicFormBuilder (State Management)
     ↓
@@ -683,11 +755,22 @@ Pour mettre à jour le tableau après avoir testé un module :
 
 ---
 
-**Dernière mise à jour** : septembre 2026 (`v1.1.1+3` + commits post-release, dont les correctifs de l'audit des formulaires)
+**Dernière mise à jour** : décembre 2026 (`v1.4.0+7`)
 **Version de l'application** : Flutter 3.47.7 / Dart 3.13.5
 **Architecture** : Clean Architecture avec Riverpod
 
 ## 📋 Historique des Changements
+
+### Décembre 2026 — `v1.4.0`
+- ✅ Droits du web appliqués (#257), plusieurs observateurs et observateurs par défaut (#230), noms des observateurs (#258), téléversements interrompus et reprise sans doublon (#253, #261-#267), tous les champs du protocole (#270), gros protocoles (#243), aide dans l'application, distance des aires (#259, #260) : voir [`v1.4.0`](#v140) en tête de document
+- ✅ Base locale : migration 33 (index des sites par groupe et par module)
+
+### Décembre 2026 — `v1.3.0` et `v1.3.1`
+- ✅ Recherche de taxons au format web, pastilles « valide » / « synonyme », listes de nomenclatures restreintes comme sur le web, confirmation avant de quitter un formulaire modifié, décimaux et négatifs (voir [`docs/VERSIONS.md`](VERSIONS.md))
+- ✅ Code réorganisé en Clean Architecture
+
+### Octobre 2026 — `v1.2.0`
+- ✅ Nouvel identifiant `org.reserves_naturelles.monitoring`, compatibilité avec la refonte du module monitoring (GeoNature 2.18), champs propres aux types de site (voir [`docs/VERSIONS.md`](VERSIONS.md))
 
 ### Septembre 2026 — post `v1.1.1`
 - ✅ Correctifs de l'audit des formulaires : enregistrement des visites avec nomenclature simple (blaireautière), interpréteur JavaScript, champs masqués à valeur fixe, nomenclatures multiples, règles `change` conservées au format d'origine, contexte `meta.nomenclatures` et taxon en objet, clé `multi_select` (voir [Bugs corrigés](#bugs-corrigés-audit-septembre-2026))

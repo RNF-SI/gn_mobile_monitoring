@@ -84,8 +84,8 @@ void main() {
         null,
         objectType: 'site');
     expect(schema.containsKey('types_site'), isTrue);
-    expect(schema.containsKey('base_site_code'), isFalse,
-        reason: 'les autres champs suivent toujours display_properties');
+    expect(schema.containsKey('base_site_code'), isTrue,
+        reason: 'display_properties ne filtre pas, comme sur le web (#270)');
   });
 
   testWidgets('seuls les champs des types sélectionnés sont affichés',

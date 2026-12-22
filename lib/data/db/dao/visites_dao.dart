@@ -76,26 +76,28 @@ class VisitesDao extends DatabaseAccessor<AppDatabase> with _$VisitesDaoMixin {
     return row.read(tBaseVisits.idBaseVisit.count()) ?? 0;
   }
 
-  /// Nombre de visites locales non encore téléversées pour un module.
-  /// Crée un sous-ensemble de [countVisitsForModule] : les visites déjà
-  /// poussées sur le serveur peuvent être désinstallées sans perte.
+  /// Nombre de visites locales pas entièrement téléversées pour un module.
+  ///
+  /// Une visite quitte le téléphone dès que le serveur a confirmé la visite
+  /// et toutes ses observations. Toute visite encore présente a donc quelque
+  /// chose à envoyer, même si elle a déjà un `serverVisitId` : elle a pu être
+  /// créée sur le serveur sans ses observations lors d'un envoi interrompu.
+  /// Ne filtrer que sur `serverVisitId` faisait croire le module à jour et
+  /// bloquait la reprise du téléversement.
   Future<int> countUnsyncedVisitsForModule(int moduleId) async {
     final query = selectOnly(tBaseVisits)
       ..addColumns([tBaseVisits.idBaseVisit.count()])
-      ..where(tBaseVisits.idModule.equals(moduleId) &
-          tBaseVisits.serverVisitId.isNull());
+      ..where(tBaseVisits.idModule.equals(moduleId));
     final row = await query.getSingle();
     return row.read(tBaseVisits.idBaseVisit.count()) ?? 0;
   }
 
-  /// IDs des modules ayant au moins une visite locale non téléversée.
-  /// Utilisé par la home page pour signaler les modules avec des saisies en
-  /// attente de sync — équivalent global de
-  /// `getSiteIdsWithUnsyncedVisitsForModule`, mais agrégé sur tous les modules.
+  /// IDs des modules ayant au moins une visite locale pas entièrement
+  /// téléversée (voir [countUnsyncedVisitsForModule]). Utilisé par la home
+  /// page et le choix du module à téléverser.
   Future<Set<int>> getModuleIdsWithUnsyncedVisits() async {
     final query = selectOnly(tBaseVisits, distinct: true)
-      ..addColumns([tBaseVisits.idModule])
-      ..where(tBaseVisits.serverVisitId.isNull());
+      ..addColumns([tBaseVisits.idModule]);
     final rows = await query.get();
     return rows
         .map((r) => r.read(tBaseVisits.idModule))
@@ -103,14 +105,13 @@ class VisitesDao extends DatabaseAccessor<AppDatabase> with _$VisitesDaoMixin {
         .toSet();
   }
 
-  /// IDs des sites du module qui ont au moins une visite pas encore téléversée
-  /// (serverVisitId NULL). Utilisé par l'UI pour signaler visuellement les
-  /// sites ayant des saisies locales en attente de synchronisation.
+  /// IDs des sites du module qui ont au moins une visite pas entièrement
+  /// téléversée (voir [countUnsyncedVisitsForModule]). Utilisé par l'UI pour
+  /// signaler les sites ayant des saisies locales en attente.
   Future<Set<int>> getSiteIdsWithUnsyncedVisitsForModule(int moduleId) async {
     final query = selectOnly(tBaseVisits, distinct: true)
       ..addColumns([tBaseVisits.idBaseSite])
       ..where(tBaseVisits.idModule.equals(moduleId) &
-          tBaseVisits.serverVisitId.isNull() &
           tBaseVisits.idBaseSite.isNotNull());
     final rows = await query.get();
     return rows
@@ -160,7 +161,6 @@ class VisitesDao extends DatabaseAccessor<AppDatabase> with _$VisitesDaoMixin {
       'INNER JOIN t_site_complements tsc '
       '  ON tsc.id_base_site = tbv.id_base_site '
       'WHERE tbv.id_module = ? '
-      '  AND tbv.server_visit_id IS NULL '
       '  AND tsc.id_sites_group IS NOT NULL',
       variables: [Variable.withInt(moduleId)],
       readsFrom: {tBaseVisits, tSiteComplements},

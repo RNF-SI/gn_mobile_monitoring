@@ -100,6 +100,19 @@ class SyncErrorBanner extends StatelessWidget {
 
   /// Formate le message d'erreur pour un affichage plus user-friendly
   String _formatErrorMessage(String message) {
+    // Phrases du téléversement : où l'envoi s'est arrêté, visite par visite
+    final visitSteps = message
+        .split('\n')
+        .map((line) => line.trim())
+        .map((line) => line.startsWith('Visites: ') ? line.substring(9) : line)
+        .where((line) => line.startsWith('Visite du '))
+        .toList();
+    if (visitSteps.isNotEmpty) {
+      return visitSteps.length == 1
+          ? visitSteps.first
+          : '• ${visitSteps.join('\n• ')}';
+    }
+
     // Extraire les erreurs spécifiques d'observations si présentes
     if (message.contains('Observation') && message.contains(':')) {
       final lines = message.split('\n');

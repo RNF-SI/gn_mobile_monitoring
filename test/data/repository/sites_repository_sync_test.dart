@@ -35,6 +35,7 @@ void main() {
     ));
     registerFallbackValue(<SiteComplement>[]);
     registerFallbackValue(<BaseSite>[]);
+    registerFallbackValue(<SiteModule>[]);
   });
 
   setUp(() {
@@ -42,6 +43,24 @@ void main() {
     mockSitesDatabase = MockSitesDatabase();
     mockModulesDatabase = MockModulesDatabase();
     mockVisitesDatabase = MockVisitesDatabase();
+    // Aucun site ni groupe créé sur le téléphone (#261, #262).
+    when(() => mockSitesDatabase.getLocallyCreatedSites())
+        .thenAnswer((_) async => []);
+    when(() => mockSitesDatabase.getLocallyCreatedSiteGroups())
+        .thenAnswer((_) async => []);
+    // Sites lus d'un coup (#243) : le site 100 des tests, s'il existe.
+    when(() => mockSitesDatabase.getAllSites()).thenAnswer((_) async {
+      try {
+        final site = await mockSitesDatabase.getSiteById(100);
+        return [if (site != null) site];
+      } catch (_) {
+        return [];
+      }
+    });
+    when(() => mockSitesDatabase.updateSites(any()))
+        .thenAnswer((_) async {});
+    when(() => mockSitesDatabase.insertSiteModules(any()))
+        .thenAnswer((_) async {});
     
     repository = SitesRepositoryImpl(
       mockSitesApi,
@@ -136,8 +155,8 @@ void main() {
       expect(savedComplement.data, contains('id_nomenclature_type_site'));
       
       // Verify the site module relationship was created
-      verify(() => mockSitesDatabase.insertSiteModule(
-        SiteModule(idSite: testSiteId, idModule: testModuleId)
+      verify(() => mockSitesDatabase.insertSiteModules(
+        [SiteModule(idSite: testSiteId, idModule: testModuleId)]
       )).called(1);
     });
 

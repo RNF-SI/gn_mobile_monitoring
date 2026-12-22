@@ -2,6 +2,8 @@ import 'package:gn_mobile_monitoring/core/errors/exceptions/module_not_configure
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/widgets/if_can_create.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/core/helpers/form_config_parser.dart';
 import 'package:gn_mobile_monitoring/core/helpers/value_formatter.dart';
@@ -26,6 +28,7 @@ import 'package:gn_mobile_monitoring/presentation/view/site/site_form_page.dart'
 import 'package:gn_mobile_monitoring/presentation/view/site_group_detail_page.dart';
 import 'package:gn_mobile_monitoring/presentation/widgets/breadcrumb_navigation.dart';
 import 'package:gn_mobile_monitoring/presentation/widgets/list_toolbar_widget.dart';
+import 'package:gn_mobile_monitoring/presentation/widgets/distance_badge_widget.dart';
 import 'package:latlong2/latlong.dart';
 
 /// Widget personnalisé pour le breadcrumb avec description du module dans les détails
@@ -1210,6 +1213,11 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
                 tooltip:
                     'Ajouter un ${sitesGroupConfig?.label ?? 'groupe de sites'}',
               );
+              addButton = IfCanCreate(
+                moduleId: module.id,
+                object: PermissionObject.sitesGroup,
+                child: addButton,
+              );
             }
             return ListToolbarWidget(
               label: sitesGroupConfig?.labelList ??
@@ -1276,116 +1284,41 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
   /// Utilise la même logique que site_group_detail_page.dart pour charger depuis la base de données
   Future<List<SiteGroup>> _loadGroupsWithGeometry(
       List<SiteGroup> groupsFromModule) async {
-    debugPrint('=== DÉBUT CHARGEMENT GROUPES AVEC GÉOMÉTRIE ===');
-    debugPrint(
-        'Nombre de groupes depuis le module: ${groupsFromModule.length}');
+    if (widget.ref == null) return groupsFromModule;
 
-    if (widget.ref == null) {
-      debugPrint(
-          '⚠️ Pas de ref disponible, retour des groupes du module sans géométrie');
-      return groupsFromModule;
-    }
-
+    // Pas de journal par groupe : sur un gros protocole (2 000 groupes,
+    // #243) il en sortait des dizaines de milliers de lignes.
     try {
-      // Charger tous les groupes depuis la base de données (comme dans site_group_detail_page)
-      debugPrint('Chargement des groupes depuis la base de données...');
+      final watch = Stopwatch()..start();
       final getSitesOfGroup =
           widget.ref!.read(getSitesBySiteGroupAndModuleUseCaseProvider);
       final allDbGroups =
           await widget.ref!.read(getSiteGroupsUseCaseProvider).execute();
-      debugPrint(
-          '✓ ${allDbGroups.length} groupes chargés depuis la base de données');
-
-      // Log pour vérifier les géométries dans les groupes de la base de données
-      debugPrint('=== VÉRIFICATION GÉOMÉTRIES DANS LA BASE DE DONNÉES ===');
-      for (var dbGroup in allDbGroups) {
-        debugPrint(
-            'Groupe DB ${dbGroup.idSitesGroup} (${dbGroup.sitesGroupName ?? dbGroup.sitesGroupCode ?? "sans nom"}):');
-        if (dbGroup.geom != null && dbGroup.geom!.isNotEmpty) {
-          debugPrint(
-              '  ✓ geom non null et non vide (longueur: ${dbGroup.geom!.length})');
-          try {
-            final geomData = jsonDecode(dbGroup.geom!);
-            debugPrint('  Type: ${geomData['type'] ?? "non défini"}');
-          } catch (e) {
-            debugPrint('  ⚠️ Erreur parsing: $e');
-          }
-        } else {
-          debugPrint('  ✗ geom est null ou vide');
-        }
-      }
-      debugPrint('=== FIN VÉRIFICATION GÉOMÉTRIES ===');
-
-      // Créer un map pour un accès rapide par ID
       final Map<int, SiteGroup> dbGroupsMap = {
         for (var group in allDbGroups) group.idSitesGroup: group
       };
 
-      // Enrichir les groupes filtrés avec leur géométrie depuis la base de données
-      // ou calculer la géométrie à partir des sites enfants
+      // Géométrie de la base si le groupe en a une, sinon déduite de ses
+      // sites ; à défaut, le groupe du module tel quel.
       final enrichedGroups = await Future.wait(
         groupsFromModule.map((group) async {
           final dbGroup = dbGroupsMap[group.idSitesGroup];
-          if (dbGroup != null) {
-            debugPrint(
-                'Groupe ${group.idSitesGroup} (${group.sitesGroupName ?? group.sitesGroupCode ?? "sans nom"}):');
-            if (dbGroup.geom != null && dbGroup.geom!.isNotEmpty) {
-              debugPrint('  ✓ Géométrie présente dans la base de données');
-              try {
-                final geomData = jsonDecode(dbGroup.geom!);
-                debugPrint('  Type: ${geomData['type'] ?? "non défini"}');
-                if (geomData['coordinates'] != null) {
-                  final coordsStr = geomData['coordinates'].toString();
-                  debugPrint(
-                      '  Coordonnées: ${coordsStr.length > 100 ? "${coordsStr.substring(0, 100)}..." : coordsStr}');
-                }
-              } catch (e) {
-                debugPrint('  ⚠️ Erreur parsing géométrie: $e');
-              }
-              // Utiliser le groupe de la base de données qui a la géométrie
-              return dbGroup;
-            } else {
-              debugPrint(
-                  '  ✗ Aucune géométrie dans la base de données, calcul depuis les sites enfants...');
-              // Calculer la géométrie à partir des sites enfants
-              final calculatedGeom = await _calculateGroupGeometryFromSites(
-                  group.idSitesGroup,
-                  widget.moduleInfo.module.id,
-                  getSitesOfGroup);
-              if (calculatedGeom != null) {
-                debugPrint('  ✓ Géométrie calculée depuis les sites enfants');
-                // Retourner le groupe avec la géométrie calculée
-                return group.copyWith(geom: calculatedGeom);
-              } else {
-                debugPrint(
-                    '  ✗ Impossible de calculer la géométrie (pas de sites avec géométrie)');
-              }
-            }
-          } else {
-            debugPrint(
-                'Groupe ${group.idSitesGroup} (${group.sitesGroupName ?? group.sitesGroupCode ?? "sans nom"}):');
-            debugPrint(
-                '  ✗ Groupe non trouvé dans la base de données, calcul depuis les sites enfants...');
-            // Calculer la géométrie à partir des sites enfants
-            final calculatedGeom = await _calculateGroupGeometryFromSites(
-                group.idSitesGroup,
-                widget.moduleInfo.module.id,
-                getSitesOfGroup);
-            if (calculatedGeom != null) {
-              debugPrint('  ✓ Géométrie calculée depuis les sites enfants');
-              // Retourner le groupe avec la géométrie calculée
-              return group.copyWith(geom: calculatedGeom);
-            } else {
-              debugPrint(
-                  '  ✗ Impossible de calculer la géométrie (pas de sites avec géométrie)');
-            }
+          if (dbGroup?.geom != null && dbGroup!.geom!.isNotEmpty) {
+            return dbGroup;
           }
-          // Si pas de géométrie, retourner le groupe du module
-          return group;
+          final calculatedGeom = await _calculateGroupGeometryFromSites(
+              group.idSitesGroup, widget.moduleInfo.module.id, getSitesOfGroup);
+          return calculatedGeom != null
+              ? group.copyWith(geom: calculatedGeom)
+              : group;
         }),
       );
 
-      debugPrint('=== FIN CHARGEMENT GROUPES AVEC GÉOMÉTRIE ===');
+      final located = enrichedGroups
+          .where((g) => g.geom != null && g.geom!.isNotEmpty)
+          .length;
+      debugPrint('Groupes du module : ${groupsFromModule.length}, '
+          '$located situés sur la carte (${watch.elapsedMilliseconds} ms)');
       return enrichedGroups;
     } catch (e, stackTrace) {
       debugPrint('❌ Erreur lors du chargement des groupes avec géométrie: $e');
@@ -1395,153 +1328,22 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     }
   }
 
-  /// Calcule la géométrie d'un groupe à partir de ses sites enfants
-  /// Retourne un Polygon GeoJSON représentant l'enveloppe convexe (convex hull) des sites
+  /// Situe un groupe sans géométrie propre à partir de ses sites du module
+  /// courant, quel que soit leur type de géométrie (#259) : Point, ligne
+  /// (transects POPReptile), polygone ou Multi*.
   Future<String?> _calculateGroupGeometryFromSites(int siteGroupId,
       int moduleId, GetSitesBySiteGroupAndModuleUseCase getSitesOfGroup) async {
     try {
-      // Récupérer les sites du groupe liés au module courant
       final sites = await getSitesOfGroup.execute(siteGroupId, moduleId);
-      debugPrint('  Nombre de sites dans le groupe: ${sites.length}');
-
-      // Extraire les coordonnées de tous les sites qui ont une géométrie
-      final List<List<double>> coordinates = [];
-      for (var site in sites) {
-        if (site.geom != null && site.geom!.isNotEmpty) {
-          try {
-            final geomData = jsonDecode(site.geom!);
-            if (geomData is Map<String, dynamic>) {
-              final type = geomData['type'];
-              final coords = geomData['coordinates'];
-
-              if (type == 'Point' && coords is List && coords.length >= 2) {
-                // Format GeoJSON: [longitude, latitude]
-                coordinates.add([
-                  coords[0].toDouble(),
-                  coords[1].toDouble(),
-                ]);
-              } else if (type == 'Polygon' && coords is List) {
-                // Pour un polygon, extraire tous les points du premier ring
-                if (coords.isNotEmpty && coords[0] is List) {
-                  final firstRing = coords[0] as List;
-                  for (var point in firstRing) {
-                    if (point is List && point.length >= 2) {
-                      coordinates.add([
-                        point[0].toDouble(),
-                        point[1].toDouble(),
-                      ]);
-                    }
-                  }
-                }
-              }
-            }
-          } catch (e) {
-            debugPrint(
-                '  ⚠️ Erreur parsing géométrie du site ${site.idBaseSite}: $e');
-          }
-        }
-      }
-
-      if (coordinates.isEmpty) {
-        debugPrint('  ✗ Aucun site avec géométrie valide trouvé');
-        return null;
-      }
-
-      // Si on a un seul point, retourner un Point GeoJSON
-      if (coordinates.length == 1) {
-        final lon = coordinates[0][0];
-        final lat = coordinates[0][1];
-        final pointGeom = {
-          'type': 'Point',
-          'coordinates': [lon, lat],
-        };
-        debugPrint('  Point unique: lon=$lon, lat=$lat');
-        return jsonEncode(pointGeom);
-      }
-
-      // Calculer l'enveloppe convexe (convex hull) des points
-      final hull = _calculateConvexHull(coordinates);
-
-      if (hull.isEmpty) {
-        debugPrint('  ✗ Impossible de calculer l\'enveloppe convexe');
-        return null;
-      }
-
-      // Fermer le polygone en ajoutant le premier point à la fin
-      if (hull.first[0] != hull.last[0] || hull.first[1] != hull.last[1]) {
-        hull.add([hull.first[0], hull.first[1]]);
-      }
-
-      debugPrint('  Enveloppe convexe calculée avec ${hull.length} points');
-
-      // Créer un Polygon GeoJSON
-      final polygonGeom = {
-        'type': 'Polygon',
-        'coordinates': [hull],
-      };
-
-      return jsonEncode(polygonGeom);
+      final geoms = [
+        for (final site in sites)
+          if (site.geom != null && site.geom!.isNotEmpty) site.geom!,
+      ];
+      return widget.ref?.read(mapGeometryServiceProvider).enclosingGeoJson(geoms);
     } catch (e) {
       debugPrint('  ❌ Erreur lors du calcul de la géométrie: $e');
       return null;
     }
-  }
-
-  /// Calcule l'enveloppe convexe (convex hull) d'un ensemble de points
-  /// Utilise l'algorithme de Graham scan
-  List<List<double>> _calculateConvexHull(List<List<double>> points) {
-    if (points.length < 3) {
-      // Si moins de 3 points, retourner tous les points
-      return List.from(points);
-    }
-
-    // Trier les points par x, puis par y
-    final sortedPoints = List<List<double>>.from(points);
-    sortedPoints.sort((a, b) {
-      if (a[0] != b[0]) {
-        return a[0].compareTo(b[0]);
-      }
-      return a[1].compareTo(b[1]);
-    });
-
-    // Fonction pour calculer l'orientation (cross product)
-    int orientation(List<double> p, List<double> q, List<double> r) {
-      final val = (q[1] - p[1]) * (r[0] - q[0]) - (q[0] - p[0]) * (r[1] - q[1]);
-      if (val == 0) return 0; // Collinear
-      return (val > 0) ? 1 : 2; // Clockwise or Counterclockwise
-    }
-
-    // Construire la partie inférieure de l'enveloppe convexe
-    final lower = <List<double>>[];
-    for (var point in sortedPoints) {
-      while (lower.length >= 2 &&
-          orientation(
-                  lower[lower.length - 2], lower[lower.length - 1], point) !=
-              2) {
-        lower.removeLast();
-      }
-      lower.add(point);
-    }
-
-    // Construire la partie supérieure de l'enveloppe convexe
-    final upper = <List<double>>[];
-    for (var i = sortedPoints.length - 1; i >= 0; i--) {
-      final point = sortedPoints[i];
-      while (upper.length >= 2 &&
-          orientation(
-                  upper[upper.length - 2], upper[upper.length - 1], point) !=
-              2) {
-        upper.removeLast();
-      }
-      upper.add(point);
-    }
-
-    // Combiner les deux parties (enlever le dernier point de chaque pour éviter la duplication)
-    lower.removeLast();
-    upper.removeLast();
-    lower.addAll(upper);
-
-    return lower;
   }
 
   Widget _buildGroupsExpansionPanelList(
@@ -1556,28 +1358,25 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
       );
     }
 
-    // Trier les groupes selon le mode sélectionné
+    // Trier les groupes selon le mode sélectionné. La clé de tri de chaque
+    // groupe (distance, libellé) est calculée une seule fois et non à
+    // chaque comparaison : avec 2 000 groupes (#243), relire la géométrie
+    // dans le comparateur coûtait ~70 ms (PC) à chaque reconstruction.
     List<SiteGroup> sortedGroups = List.from(groups);
 
     if (_sortGroupsByDistance && _userPosition != null) {
-      // Tri par distance
+      // Tri par distance ; les groupes sans distance à la fin, dans l'ordre.
+      final distances = <int, double?>{
+        for (final g in groups) g.idSitesGroup: _calculateGroupDistance(g),
+      };
       sortedGroups.sort((a, b) {
-        final distanceA = _calculateGroupDistance(a);
-        final distanceB = _calculateGroupDistance(b);
-
-        // Si les deux distances sont disponibles, trier par distance
+        final distanceA = distances[a.idSitesGroup];
+        final distanceB = distances[b.idSitesGroup];
         if (distanceA != null && distanceB != null) {
           return distanceA.compareTo(distanceB);
         }
-        // Si seule la distance A est disponible, A vient en premier
-        if (distanceA != null && distanceB == null) {
-          return -1;
-        }
-        // Si seule la distance B est disponible, B vient en premier
-        if (distanceA == null && distanceB != null) {
-          return 1;
-        }
-        // Si aucune distance n'est disponible, conserver l'ordre original
+        if (distanceA != null) return -1;
+        if (distanceB != null) return 1;
         return 0;
       });
     } else {
@@ -1587,16 +1386,13 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
 
       if (displayProperties != null && displayProperties.isNotEmpty) {
         final firstProperty = displayProperties.first;
-
-        sortedGroups.sort((a, b) {
-          // Récupérer les valeurs pour le tri
-          String valueA = _getGroupPropertyValue(a, firstProperty,
-              sitesGroupConfig, customConfig, parsedGroupConfig);
-          String valueB = _getGroupPropertyValue(b, firstProperty,
-              sitesGroupConfig, customConfig, parsedGroupConfig);
-
-          return valueA.compareTo(valueB);
-        });
+        final labels = <int, String>{
+          for (final g in groups)
+            g.idSitesGroup: _getGroupPropertyValue(g, firstProperty,
+                sitesGroupConfig, customConfig, parsedGroupConfig),
+        };
+        sortedGroups.sort((a, b) =>
+            labels[a.idSitesGroup]!.compareTo(labels[b.idSitesGroup]!));
       }
     }
 
@@ -1693,9 +1489,8 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
                     ),
                   ),
                 ),
-                // Afficher la distance à droite
-                if (_userPosition != null && group.geom != null)
-                  _buildGroupDistanceBadge(group),
+                // Distance à droite, « Calcul… » ou « Position inconnue »
+                _buildGroupDistanceBadge(group),
               ],
             ),
             initiallyExpanded: isExpanded,
@@ -2154,47 +1949,18 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
   }
 
   /// Moyenne arithmétique des positions des sites — suffisant pour un point
-  /// indicatif. Parse les geoms Point/LineString/Polygon et prend le premier
-  /// point de chaque (centroïde géométrique exact pas nécessaire ici).
+  /// indicatif. Prend le premier sommet de chaque géométrie, tous types
+  /// GeoJSON confondus (centroïde géométrique exact pas nécessaire ici).
   LatLng? _centroidFromSites(List<BaseSite> sites) {
-    double sumLat = 0;
-    double sumLng = 0;
-    int count = 0;
-    for (final site in sites) {
-      if (site.geom == null || site.geom!.isEmpty) continue;
-      try {
-        final geom = jsonDecode(site.geom!) as Map<String, dynamic>;
-        final coords = geom['coordinates'];
-        double? lat;
-        double? lng;
-        switch (geom['type']) {
-          case 'Point':
-            lng = (coords[0] as num).toDouble();
-            lat = (coords[1] as num).toDouble();
-            break;
-          case 'LineString':
-            final first = (coords as List).first;
-            lng = (first[0] as num).toDouble();
-            lat = (first[1] as num).toDouble();
-            break;
-          case 'Polygon':
-            final firstRing = (coords as List).first as List;
-            final first = firstRing.first;
-            lng = (first[0] as num).toDouble();
-            lat = (first[1] as num).toDouble();
-            break;
-        }
-        if (lat != null && lng != null) {
-          sumLat += lat;
-          sumLng += lng;
-          count++;
-        }
-      } catch (_) {
-        // geom invalide, on saute
-      }
-    }
-    if (count == 0) return null;
-    return LatLng(sumLat / count, sumLng / count);
+    final service = widget.ref?.read(mapGeometryServiceProvider);
+    if (service == null) return null;
+    final firstVertices = [
+      for (final site in sites)
+        if (site.geom != null && site.geom!.isNotEmpty)
+          ...service.geoJsonVertices(site.geom!).take(1),
+    ];
+    if (firstVertices.isEmpty) return null;
+    return service.calculateCentroid(firstVertices);
   }
 
   /// FAB carte pour les modules qui n'ont que des sites (pas de groupes).
@@ -2436,103 +2202,17 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
     }
   }
 
-  /// Formate la distance pour l'affichage
-  String _formatDistance(double distanceInMeters) {
-    if (distanceInMeters < 1000) {
-      return '${distanceInMeters.toStringAsFixed(0)} m';
-    } else {
-      return '${(distanceInMeters / 1000).toStringAsFixed(2)} km';
-    }
-  }
-
-  /// Construit le badge de distance pour le header
+  /// Badge de distance d'une aire (#260) :
+  /// - aire située (géométrie propre ou déduite de ses sites) : la distance,
+  ///   ou « Calcul… » tant que la position GPS n'est pas connue ;
+  /// - aire sans géométrie : « Calcul… » tant que les géométries se
+  ///   chargent, puis « Position inconnue » ;
+  /// - géométrie illisible : « Position inconnue ».
   Widget _buildGroupDistanceBadge(SiteGroup group) {
-    if (group.geom == null) {
-      return const SizedBox.shrink();
-    }
-    if (_userPosition == null) {
-      return _buildPendingDistanceBadge();
-    }
-
-    final distance = _calculateGroupDistance(group);
-    if (distance == null) {
-      return const SizedBox.shrink();
-    }
-
-    // Couleur verte si la distance est 0m (utilisateur à l'intérieur), bleue sinon
-    final isInside = distance == 0.0;
-    final badgeColor = isInside ? Colors.green : Colors.blue;
-
-    return Container(
-      margin: const EdgeInsets.only(left: 8.0),
-      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-      decoration: BoxDecoration(
-        color: badgeColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: badgeColor.withValues(alpha: 0.3),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.location_on,
-            color: badgeColor,
-            size: 16,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            _formatDistance(distance),
-            style: TextStyle(
-              fontSize: 12,
-              color: badgeColor,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Badge affiché pendant l'attente du GPS : CircularProgressIndicator
-  /// + texte "Calcul…" pour signaler que la distance est en cours et non
-  /// définitivement absente.
-  Widget _buildPendingDistanceBadge() {
-    return Container(
-      margin: const EdgeInsets.only(left: 8.0),
-      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-      decoration: BoxDecoration(
-        color: Colors.grey.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.grey.withValues(alpha: 0.3),
-          width: 1,
-        ),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 12,
-            height: 12,
-            child: CircularProgressIndicator(
-              strokeWidth: 1.5,
-              color: Colors.grey,
-            ),
-          ),
-          SizedBox(width: 6),
-          Text(
-            'Calcul…',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ],
-      ),
+    final hasGeom = group.geom != null && group.geom!.isNotEmpty;
+    return DistanceBadgeWidget(
+      distanceInMeters: _calculateGroupDistance(group),
+      locating: hasGeom ? _userPosition == null : _cachedGroups == null,
     );
   }
 
@@ -2622,6 +2302,11 @@ class ModuleDetailPageBaseState extends DetailPageState<ModuleDetailPageBase>
         },
         icon: const Icon(Icons.add_circle),
         tooltip: 'Ajouter un ${siteConfig.label ?? 'site'}',
+      );
+      addButton = IfCanCreate(
+        moduleId: module.id,
+        object: PermissionObject.site,
+        child: addButton,
       );
     }
 

@@ -5,11 +5,14 @@
 Monitoring Mobile est l'application Android du module Monitoring de GeoNature.
 
 - **Hors connexion** : modules, listes, taxons et sites sont téléchargés sur le téléphone ; toute la saisie se fait sans réseau
-- **Envoi différé** : on saisit sur le terrain, on envoie plus tard, au retour du réseau, avec un bilan par type d'objet (sites, visites, observations)
+- **Envoi différé** : on saisit sur le terrain, on envoie plus tard, au retour du réseau, avec un bilan par type d'objet ; un envoi coupé se relance sans perte ni doublon
+- **Droits du web** : l'appli ne propose que les créations et les jeux de données que GeoNature autorise au compte connecté
+- **Gros protocoles** : testé avec 2 000 groupes et 24 000 sites sur un téléphone
 - **Mêmes protocoles que le web** : les formulaires sont construits depuis la configuration du module Monitoring, sans développement par protocole
 - **Carte et GPS** : retrouver ses sites, tracer points, lignes et polygones
 - **Saisie enchaînée** : plusieurs observations à la suite, sans revenir en arrière
 - **Mises à jour automatiques** : l'appli propose la nouvelle version déposée sur votre serveur GeoNature
+- **Aide intégrée** : menu ☰ → « Aide » explique les observateurs, les droits, un téléversement interrompu et la reprise sans doublon
 
 [**Télécharger la dernière version (APK)**](../../releases/latest)
 
@@ -23,9 +26,9 @@ Tout part de GeoNature et tout y revient. Le protocole est configuré dans le mo
 
 ### Ce qui circule entre GeoNature et le téléphone
 
-- **Téléchargement** (à l'installation du module, puis « Mettre à jour les données ») : configuration du module, nomenclatures, jeux de données, taxons, types de sites, groupes de sites et sites. L'appli rappelle la mise à jour au bout de 7 jours.
+- **Téléchargement** (à l'installation du module, puis « Mettre à jour les données ») : configuration du module, nomenclatures, jeux de données ouverts en saisie, taxons, listes d'observateurs, droits du compte, types de sites, groupes de sites et sites. L'appli rappelle la mise à jour au bout de 7 jours.
 - **Saisie**, sur le téléphone, sans réseau : groupes de sites, sites et géométries, visites, observations et détails d'observation. Les sites venus du serveur se consultent mais ne se modifient pas.
-- **Téléversement**, au retour du réseau, module par module et dans l'ordre (groupes de sites, sites, visites, observations). Les visites et observations ne sont supprimées du téléphone qu'après confirmation du serveur ; les groupes de sites et sites envoyés sont ensuite verrouillés.
+- **Téléversement**, au retour du réseau, module par module et dans l'ordre (groupes de sites, sites, visites, observations). Les visites et observations ne sont supprimées du téléphone qu'après confirmation du serveur ; les groupes de sites et sites envoyés sont ensuite verrouillés. Un envoi interrompu se relance : seul ce qui reste part, et ce que le serveur a déjà reçu n'est pas renvoyé.
 
 ![Les trois temps : téléchargement de GeoNature vers le téléphone, saisie sur le téléphone sans réseau, téléversement du téléphone vers GeoNature, avec ce qui circule à chaque étape](docs/images/readme/ce_qui_circule.png)
 
@@ -63,17 +66,19 @@ Le détail des widgets et des limites est dans la [vue d'ensemble des fonctionna
 
 | Niveau | Quand | Ce qui est vérifié |
 |---|---|---|
-| 1 700 tests unitaires et de widgets | à chaque push et pull request vers `develop` et `main` | formulaires, règles, stockage local, synchronisation |
-| 54 scénarios E2E sur émulateur Android, serveur simulé | idem (50 scénarios, sans ceux de la carte) | parcours complets avec des extraits réels de 7 protocoles |
-| 17 scénarios E2E contre un vrai GeoNature | en local, avant une release | connexion, téléchargement, saisie, envoi, sur plusieurs protocoles |
-| Aller-retour complet sur 6 protocoles | à chaque version | téléchargement, saisie, envoi, puis contrôle des données sur le serveur : POPAmphibien, POPReptile, STOM, Nidification du Gypaète barbu, Écrevisses à pattes blanches, Blaireautières |
+| Plus de 2 000 tests unitaires et de widgets | à chaque push et pull request vers `develop` et `main` | formulaires, règles, stockage local, synchronisation, performances sur 24 000 sites |
+| 57 scénarios E2E sur émulateur Android, serveur simulé | idem | parcours complets avec des extraits réels de 7 protocoles |
+| 29 scénarios E2E sur téléphone contre un vrai GeoNature | avant chaque release, sur GeoNature 2.18 et 2.17 | connexion, téléchargement, saisie, envoi, droits de 13 comptes, plusieurs observateurs, envois coupés puis relancés |
+| Aller-retour complet sur 12 protocoles | avant chaque release | téléchargement, saisie, envoi, puis contrôle des données sur le serveur : POPAmphibien, POPReptile, STOM, Nidification du Gypaète barbu, Écrevisses à pattes blanches, Blaireautières, ChronoVentaire, Osmodermes, Craves, Apollons, Lichens bio-indicateurs, Ligne de lecture |
+| Gros volume (2 000 groupes, 24 000 sites) | après chaque release importante | téléchargement, ouverture du module, listes et cartes sur téléphone |
 
-**Couverture des protocoles.** Sur les 35 protocoles du dépôt [PnX-SI/protocoles_suivi](https://github.com/PnX-SI/protocoles_suivi), 29 se saisissent entièrement (83 %), 5 avec réserves (liste d'habitats vide, déterminateur imposé) et 1 ne peut pas encore être saisi (Pelotes de réjection). Deux limites touchent presque tous les protocoles : pas d'ajout de photos (#232) et un seul observateur, l'utilisateur connecté (#230). Le détail, protocole par protocole, est dans [la compatibilité des modules](./docs/MODULES_COMPATIBILITY.md).
+**Couverture des protocoles.** Sur les 35 protocoles du dépôt [PnX-SI/protocoles_suivi](https://github.com/PnX-SI/protocoles_suivi), 32 se saisissent entièrement (91 %) et 3 avec réserves (liste d'habitats vide). Une limite touche presque tous les protocoles : pas d'ajout de photos (#232). Plusieurs observateurs se choisissent dans la liste du module, avec des observateurs par défaut réglables dans le menu (#230), et l'app ne propose que les créations que le web autorise au compte connecté (#257). Le détail, protocole par protocole, est dans [la compatibilité des modules](./docs/MODULES_COMPATIBILITY.md).
 
 ## Compatibilité des versions
 
 | Version app mobile | GeoNature core | Monitoring serveur (min) | Code de version (à saisir côté admin GeoNature) |
 |---|---|---|---|
+| `v1.4.0-geonature-2.17-2.18` | 2.17.x et 2.18.x | ≥ 1.2.6 | `7` |
 | `v1.3.1-geonature-2.17-2.18` | 2.17.x et refonte monitoring (2.18) | ≥ 1.2.6 | `6` |
 | `v1.3.0-geonature-2.17-2.18` | 2.17.x et refonte monitoring (2.18) | ≥ 1.2.6 | `5` |
 | `v1.2.0-geonature-2.17-2.18` | 2.17.x et refonte monitoring (2.18) | ≥ 1.2.6 | `4` |
@@ -89,14 +94,14 @@ Chaque ligne majeure GeoNature a sa propre branche de support : `support/geonatu
 
 ## 📋 Prérequis
 
-- Android 5.0 minimum
-- GeoNature 2.16.x ou 2.17.x avec le module Monitoring correspondant (voir matrice ci-dessus)
+- Android 7.0 minimum
+- GeoNature 2.17.x ou 2.18.x, module Monitoring ≥ 1.2.6 (voir matrice ci-dessus ; GeoNature 2.16 : v1.0.0)
 - Compte utilisateur avec droits sur les modules
 
 ## 🚀 Installation
 
-### Application Android (bêta)
-Téléchargez la dernière version APK depuis les [Releases](../../releases).
+### Application Android
+Téléchargez la dernière version APK depuis les [Releases](../../releases). Une nouvelle version s'installe par-dessus la précédente (même paquet, même signature depuis la v1.2.0) : les saisies sont conservées.
 
 ### Depuis les sources
 ```bash
@@ -123,18 +128,19 @@ flutter run
 
 ## 🛠️ Développement
 
-L'application utilise Flutter 3.47.7 (Dart 3.13.5) et suit une architecture Clean Architecture. Voir [CURSORRULES.md](./CURSORRULES.md) pour les conventions de code.
+L'application utilise Flutter 3.47.7 (Dart 3.13.5) et suit une architecture Clean Architecture.
 
 Les vues et viewmodels (`lib/presentation`) passent toujours par un use case (`lib/domain/usecase`), qui ne dépend que des contrats du domaine (`lib/domain/repository`, `lib/domain/service`) ; leurs implémentations (base locale, API, GPS, plugins) sont dans `lib/data`. Le test [`test/architecture/layer_dependencies_test.dart`](./test/architecture/layer_dependencies_test.dart) vérifie ces règles de dépendance à chaque `flutter test`.
 
 ### Documentation
-- [Vue d'ensemble des fonctionnalités](./docs/FEATURES_OVERVIEW.md) — types de widgets, compatibilité des modules et limitations
+- [Vue d'ensemble des fonctionnalités](./docs/FEATURES_OVERVIEW.md) — types de widgets, droits, synchronisation, aide, limitations
 - [Compatibilité des modules](./docs/MODULES_COMPATIBILITY.md) — état de chaque protocole de suivi (configuration, tests automatisés, retours terrain)
 - [Expressions JavaScript supportées](./docs/JAVASCRIPT_EXPRESSIONS.md) — documentation technique des expressions JS
-- [Tâches](./TASKS.md)
-- [Snippets](./SNIPPETS.md)
-- [.cursorrules](./CURSORRULES.md)
-- [Fichiers de Prompts](./PROMPTS.md)
+- [Routes serveur utilisées](./docs/API_ROUTES.md) — appels de l'app à GeoNature, selon la version de monitoring
+- [Tests E2E réels](./docs/E2E_REAL_API_TESTS.md) — bancs GeoNature en Docker, campagne avant une release, gros volume
+- [Historique des versions](./docs/VERSIONS.md) — codes de version et compatibilité de chaque release
+
+Outils d'éditeur (VS Code, Cursor), écrits en janvier 2025 et non tenus à jour : [Tâches](./TASKS.md), [Snippets](./SNIPPETS.md), [.cursorrules](./CURSORRULES.md), [Fichiers de Prompts](./PROMPTS.md).
 
 ## 🧪 Tests
 
@@ -165,12 +171,13 @@ Tests qui pilotent l'app sur un téléphone Android contre une vraie API GeoNatu
 
 ```bash
 .github/geonature-e2e/up.sh                  # GeoNature de test en Docker, port 5000
-.github/geonature-e2e/run_scenarios.sh POPAmphibien,POPReptile POPReptile
+.github/geonature-e2e/run_on_phone.sh ~/e2e_logs POPAmphibien,POPReptile POPReptile
 ./run_real_e2e_tests.sh --device=<id> auth   # ou un seul scénario : auth | module | sites | visits | …
 ```
 
 Voir [la documentation des tests E2E réels](./docs/E2E_REAL_API_TESTS.md) pour la
-configuration, la procédure après reboot et le troubleshooting.
+configuration, la campagne avant une release, la procédure après reboot et le
+troubleshooting.
 
 ## 🔄 CI/CD
 
@@ -228,8 +235,16 @@ Autres variables : `DT_PROJET`, le préfixe des projets (défaut : nom du dépô
 
 ### Publier une nouvelle version
 
-1. Compiler l'APK : `flutter build apk --release`
-2. Créer une release sur GitHub avec l'APK en pièce jointe
+1. Passer `version:` de `pubspec.yaml` à la nouvelle version, **code de version compris** (partie après le `+`), et compléter le tableau ci-dessus et [`docs/VERSIONS.md`](./docs/VERSIONS.md).
+2. Tests : suite unitaire, campagne E2E sur téléphone et test de mise à jour par-dessus la version précédente (voir [la campagne avant une release](./docs/E2E_REAL_API_TESTS.md#campagne-avant-une-release)).
+3. Compiler l'APK signé avec un JDK 17 (`android/key.properties` et la clé de publication sont nécessaires) :
+   ```bash
+   flutter pub get
+   flutter build apk --release --config-only   # régénère les plugins sans integration_test
+   (cd android && JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew app:assembleRelease)
+   ```
+   Vérifier que le certificat est celui de la version précédente (`apksigner verify --print-certs`) et le code de version (`aapt2 dump badging`).
+4. Fusionner `develop` dans `main`, poser le tag `v<X.Y.Z>-geonature-2.17-2.18` sur le commit de fusion et créer la release GitHub avec l'APK `monitoring-v<X.Y.Z>-geonature-2.17-2.18.apk`.
 
 ### Configurer le serveur GeoNature
 
@@ -259,7 +274,7 @@ Pour que les utilisateurs soient notifiés des mises à jour, l'administrateur d
    | Code application | `MONITORING` |
    | Chemin relatif de l'APK | `monitoring/monitoring.apk` |
    | Nom du paquet | `org.reserves_naturelles.monitoring` (depuis la v1.2.0) |
-   | Code de version | Valeur publiée avec chaque release — voir le tableau [Compatibilité des versions](#compatibilité-des-versions) ou [`docs/VERSIONS.md`](./docs/VERSIONS.md). Pour la release `v1.3.1`, c'est `6`. |
+   | Code de version | Valeur publiée avec chaque release — voir le tableau [Compatibilité des versions](#compatibilité-des-versions) ou [`docs/VERSIONS.md`](./docs/VERSIONS.md). Pour la release `v1.4.0`, c'est `7`. |
 
    > ⚠️ **Code de version** : ne pas confondre avec le nom de version (`1.0.0`). C'est un entier strictement croissant, fixé à la compilation (buildNumber de `pubspec.yaml`), que l'admin doit saisir tel quel. L'app ne propose une mise à jour que si la valeur admin est **strictement supérieure** à celle de l'APK installé.
 

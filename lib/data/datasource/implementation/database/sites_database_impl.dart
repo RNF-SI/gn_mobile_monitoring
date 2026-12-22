@@ -34,6 +34,12 @@ class SitesDatabaseImpl implements SitesDatabase {
   }
   
   @override
+  Future<void> updateSites(List<BaseSite> sites) async {
+    final db = await _database;
+    await db.sitesDao.updateSites(sites);
+  }
+
+  @override
   Future<void> deleteSite(int siteId) async {
     final db = await _database;
     await db.sitesDao.deleteSite(siteId);
@@ -316,6 +322,29 @@ class SitesDatabaseImpl implements SitesDatabase {
     final complement = await db.sitesDao.getSiteComplementById(siteId);
     return complement?.toDomain();
   }
+
+  @override
+  Future<List<BaseSite>> getLocallyCreatedSites() async =>
+      (await _database).sitesDao.getLocallyCreatedSites();
+
+  @override
+  Future<List<SiteGroup>> getLocallyCreatedSiteGroups() async =>
+      (await _database).sitesDao.getLocallyCreatedSiteGroups();
+
+  @override
+  Future<int> maxSiteId() async => (await _database).sitesDao.maxSiteId();
+
+  @override
+  Future<int> maxSiteGroupId() async =>
+      (await _database).sitesDao.maxSiteGroupId();
+
+  @override
+  Future<void> moveSiteId(int from, int to) async =>
+      (await _database).sitesDao.moveSiteId(from, to);
+
+  @override
+  Future<void> moveSiteGroupId(int from, int to) async =>
+      (await _database).sitesDao.moveSiteGroupId(from, to);
 }
 
 /// Extension pour ajouter la méthode copyWith à BaseSiteEntity

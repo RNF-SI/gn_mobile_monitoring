@@ -87,6 +87,14 @@ class SitesDao extends DatabaseAccessor<AppDatabase> with _$SitesDaoMixin {
     await update(tBaseSites).replace(dbEntity);
   }
 
+  // Update several sites in one batch
+  Future<void> updateSites(List<BaseSite> sites) async {
+    final dbEntities = sites.map((e) => e.toDatabaseEntity()).toList();
+    await batch((batch) {
+      batch.replaceAll(tBaseSites, dbEntities);
+    });
+  }
+
   // Delete a single site
   Future<void> deleteSite(int siteId) async {
     await (delete(tBaseSites)..where((tbl) => tbl.idBaseSite.equals(siteId)))
@@ -501,5 +509,155 @@ class SitesDao extends DatabaseAccessor<AppDatabase> with _$SitesDaoMixin {
         .write(TSiteComplementsCompanion(
       idSitesGroup: Value(newGroupId),
     ));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Renumérotation (#261, #262)
+  // ---------------------------------------------------------------------------
+
+  /// Sites et groupes créés sur le téléphone (envoyés ou non).
+  Future<List<BaseSite>> getLocallyCreatedSites() async {
+    final rows = await (select(tBaseSites)
+          ..where((t) => t.isLocal.equals(true)))
+        .get();
+    return rows.map((e) => e.toDomain()).toList();
+  }
+
+  Future<List<SiteGroup>> getLocallyCreatedSiteGroups() async {
+    final rows = await (select(tSitesGroups)
+          ..where((t) => t.isLocal.equals(true)))
+        .get();
+    return rows.map((e) => e.toDomain()).toList();
+  }
+
+  Future<int> maxSiteId() async {
+    final max = tBaseSites.idBaseSite.max();
+    final row = await (selectOnly(tBaseSites)..addColumns([max])).getSingle();
+    return row.read(max) ?? 0;
+  }
+
+  Future<int> maxSiteGroupId() async {
+    final max = tSitesGroups.idSitesGroup.max();
+    final row = await (selectOnly(tSitesGroups)..addColumns([max])).getSingle();
+    return row.read(max) ?? 0;
+  }
+
+  /// Donne au site [from] l'identifiant [to], avec ses visites, son
+  /// complément, ses modules et ses types. Si un site [to] existe déjà (copie
+  /// téléchargée du même site), [from] y est fusionné : ses visites et ses
+  /// modules passent sur [to], le reste de [from] est supprimé.
+  Future<void> moveSiteId(int from, int to) async {
+    if (from == to) return;
+    final app = attachedDatabase;
+    await transaction(() async {
+      final targetExists = await getSitesById(to) != null;
+
+      await (update(app.tBaseVisits)..where((t) => t.idBaseSite.equals(from)))
+          .write(TBaseVisitsCompanion(idBaseSite: Value(to)));
+
+      final targetComplement = await (select(tSiteComplements)
+            ..where((t) => t.idBaseSite.equals(to)))
+          .getSingleOrNull();
+      if (targetExists || targetComplement != null) {
+        await (delete(tSiteComplements)
+              ..where((t) => t.idBaseSite.equals(from)))
+            .go();
+      } else {
+        await (update(tSiteComplements)
+              ..where((t) => t.idBaseSite.equals(from)))
+            .write(TSiteComplementsCompanion(idBaseSite: Value(to)));
+      }
+
+      // Pas de clé unique sur ces tables dans les bases existantes : on
+      // vérifie avant d'ajouter.
+      final modules = await (select(corSiteModuleTable)
+            ..where((t) => t.idBaseSite.equals(from)))
+          .get();
+      final targetModules = (await (select(corSiteModuleTable)
+                ..where((t) => t.idBaseSite.equals(to)))
+              .get())
+          .map((m) => m.idModule)
+          .toSet();
+      for (final m in modules) {
+        if (targetModules.add(m.idModule)) {
+          await into(corSiteModuleTable).insert(
+              CorSiteModuleTableCompanion.insert(
+                  idBaseSite: to, idModule: m.idModule));
+        }
+      }
+      await (delete(corSiteModuleTable)
+            ..where((t) => t.idBaseSite.equals(from)))
+          .go();
+
+      final types = await (select(app.corSiteTypeTable)
+            ..where((t) => t.idBaseSite.equals(from)))
+          .get();
+      final targetTypes = (await (select(app.corSiteTypeTable)
+                ..where((t) => t.idBaseSite.equals(to)))
+              .get())
+          .map((t) => t.idNomenclatureTypeSite)
+          .toSet();
+      for (final t in types) {
+        if (targetTypes.add(t.idNomenclatureTypeSite)) {
+          await into(app.corSiteTypeTable).insert(
+              CorSiteTypeTableCompanion.insert(
+                  idBaseSite: to,
+                  idNomenclatureTypeSite: t.idNomenclatureTypeSite));
+        }
+      }
+      await (delete(app.corSiteTypeTable)
+            ..where((t) => t.idBaseSite.equals(from)))
+          .go();
+
+      if (targetExists) {
+        await (delete(tBaseSites)..where((t) => t.idBaseSite.equals(from)))
+            .go();
+      } else {
+        await (update(tBaseSites)..where((t) => t.idBaseSite.equals(from)))
+            .write(TBaseSitesCompanion(idBaseSite: Value(to)));
+      }
+    });
+  }
+
+  /// Même chose pour un groupe de sites : ses sites (compléments) et ses
+  /// modules suivent.
+  Future<void> moveSiteGroupId(int from, int to) async {
+    if (from == to) return;
+    await transaction(() async {
+      final targetExists = await getSiteGroupById(to) != null;
+
+      await (update(tSiteComplements)
+            ..where((t) => t.idSitesGroup.equals(from)))
+          .write(TSiteComplementsCompanion(idSitesGroup: Value(to)));
+
+      final modules = await (select(corSitesGroupModuleTable)
+            ..where((t) => t.idSitesGroup.equals(from)))
+          .get();
+      final targetModules = (await (select(corSitesGroupModuleTable)
+                ..where((t) => t.idSitesGroup.equals(to)))
+              .get())
+          .map((m) => m.idModule)
+          .toSet();
+      for (final m in modules) {
+        if (targetModules.add(m.idModule)) {
+          await into(corSitesGroupModuleTable).insert(
+              CorSitesGroupModuleTableCompanion.insert(
+                  idSitesGroup: to, idModule: m.idModule));
+        }
+      }
+      await (delete(corSitesGroupModuleTable)
+            ..where((t) => t.idSitesGroup.equals(from)))
+          .go();
+
+      if (targetExists) {
+        await (delete(tSitesGroups)
+              ..where((t) => t.idSitesGroup.equals(from)))
+            .go();
+      } else {
+        await (update(tSitesGroups)
+              ..where((t) => t.idSitesGroup.equals(from)))
+            .write(TSitesGroupsCompanion(idSitesGroup: Value(to)));
+      }
+    });
   }
 }

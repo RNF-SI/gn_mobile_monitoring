@@ -5,12 +5,14 @@ import 'package:gn_mobile_monitoring/core/theme/app_colors.dart';
 import 'package:gn_mobile_monitoring/domain/domain_module.dart';
 import 'package:gn_mobile_monitoring/presentation/state/sync_status.dart';
 import 'package:gn_mobile_monitoring/presentation/view/funders_page.dart';
+import 'package:gn_mobile_monitoring/presentation/view/help/help_page.dart';
 import 'package:gn_mobile_monitoring/presentation/view/home_page/module_item_card_widget.dart'
     show unsyncedModuleIdsProvider;
 import 'package:gn_mobile_monitoring/presentation/viewmodel/app_update_service.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/auth/auth_viewmodel.dart';
 import 'package:gn_mobile_monitoring/presentation/viewmodel/sync_service.dart';
 import 'package:gn_mobile_monitoring/presentation/widgets/app_version_text.dart';
+import 'package:gn_mobile_monitoring/presentation/widgets/default_observers_dialog.dart';
 import 'package:gn_mobile_monitoring/presentation/widgets/log_export_widget.dart';
 
 class MenuActions extends ConsumerWidget {
@@ -35,6 +37,9 @@ class MenuActions extends ConsumerWidget {
             Icons.download, 'Mettre à jour les données', 'sync_download'),
         _buildMenuItem(
             Icons.upload, 'Téléversement', 'sync_upload'),
+        _buildMenuItem(
+            Icons.group, 'Observateurs par défaut', 'default_observers'),
+        _buildMenuItem(Icons.help_outline, 'Aide', 'help'),
         const PopupMenuDivider(),
         _buildMenuItem(
             Icons.system_update, 'Mise à jour de l\'application', 'app_update'),
@@ -76,6 +81,12 @@ class MenuActions extends ConsumerWidget {
         break;
       case 'sync_upload':
         await _performUploadSync(context, syncService, ref);
+        break;
+      case 'help':
+        await HelpPage.open(context);
+        break;
+      case 'default_observers':
+        await DefaultObserversDialog.show(context, ref);
         break;
       case 'export_logs':
         await LogExportDialog.show(context);

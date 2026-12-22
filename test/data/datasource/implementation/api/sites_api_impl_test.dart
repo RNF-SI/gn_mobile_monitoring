@@ -186,6 +186,31 @@ void main() {
 
       expect(result['id'], 200);
     });
+
+    test('envoie le saisisseur du groupe, comme le formulaire web (#257)',
+        () async {
+      when(() => mockConnectivity.checkConnectivity())
+          .thenAnswer((_) async => [ConnectivityResult.wifi]);
+      when(() => mockDio.post(
+            any(),
+            data: any(named: 'data'),
+            options: any(named: 'options'),
+          )).thenAnswer((_) async => Response(
+            data: {'id': 201},
+            statusCode: 201,
+            requestOptions: RequestOptions(path: '/test'),
+          ));
+
+      await suppressOutput(() => sitesApi.sendSiteGroup('token', 'MOD_TEST',
+          const SiteGroup(idSitesGroup: 1, sitesGroupName: 'G', idDigitiser: 42)));
+
+      final body = verify(() => mockDio.post(any(),
+              data: captureAny(named: 'data'), options: any(named: 'options')))
+          .captured
+          .single as Map;
+      final props = (body['properties'] ?? body) as Map;
+      expect(props['id_digitiser'], 42);
+    });
   });
 
   group('fetchEnrichedSitesForModule', () {
@@ -207,18 +232,18 @@ void main() {
       expect(result['site_complements'], isEmpty);
     });
 
-    test('récupère tous les sites en un seul appel /refacto/', () async {
+    test('lit les sites de /refacto/ (une page suffit)', () async {
       // Enveloppe {count, items[], limit, page} renvoyée par /refacto/<code>/sites
       // Les items contiennent directement tous les champs (pas de wrapping
       // properties/geometry comme /object/).
       when(() => mockDio.get(
             '/monitorings/refacto/MOD_TEST/sites',
-            queryParameters: {'limit': 100000},
+            queryParameters: {'limit': 1000, 'page': 1},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
               'count': 2,
-              'limit': 100000,
+              'limit': 1000,
               'page': 1,
               'items': [
                 {
@@ -284,12 +309,12 @@ void main() {
       // (chaîne) remplacé par `geom` (objet), types_site = liste d'ids.
       when(() => mockDio.get(
             '/monitorings/refacto/MOD_TEST/sites',
-            queryParameters: {'limit': 100000},
+            queryParameters: {'limit': 1000, 'page': 1},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
               'count': 2,
-              'limit': 100000,
+              'limit': 1000,
               'page': 1,
               'items': [
                 {
@@ -302,6 +327,11 @@ void main() {
                   },
                   'types_site': [940],
                   'id_sites_group': 42,
+                  // monitoring >= 1.4.0 (#672) : libellé de nomenclature
+                  // ajouté par le serveur, à ne pas garder.
+                  'milieu_aquatique': 512,
+                  '_label_milieu_aquatique': 'Mare',
+                  '_label_id_nomenclature_type_site': '',
                 },
                 {
                   // Format monitoring <= 1.3.0 : objets dans types_site
@@ -343,7 +373,76 @@ void main() {
       // La géométrie n'est pas une donnée spécifique du site
       expect(data1.containsKey('geom'), isFalse);
       expect(data1['types_site'], [940]);
+      expect(data1['milieu_aquatique'], 512);
+      expect(data1.keys.where((k) => k.startsWith('_label_')), isEmpty);
       expect(dataOf(2)['types_site'], [941]);
+    });
+  });
+
+  group('fetchEnrichedSitesForModule par pages (#243)', () {
+    Map<String, dynamic> site(int id) => {
+          'id_base_site': id,
+          'base_site_name': 'Site $id',
+          'uuid_base_site': 'uuid-$id',
+          'geom': {
+            'type': 'Point',
+            'coordinates': [5.0, 45.0]
+          },
+        };
+
+    void answerPage(int page, int count, List<int> ids) {
+      when(() => mockDio.get(
+            '/monitorings/refacto/MOD_TEST/sites',
+            queryParameters: {'limit': SitesApiImpl.sitesPageSize, 'page': page},
+            options: any(named: 'options'),
+          )).thenAnswer((_) async => Response(
+            data: {
+              'count': count,
+              'limit': SitesApiImpl.sitesPageSize,
+              'page': page,
+              'items': [for (final id in ids) site(id)],
+            },
+            statusCode: 200,
+            requestOptions: RequestOptions(path: '/test'),
+          ));
+    }
+
+    test('lit toutes les pages jusqu\'au compte du serveur', () async {
+      const size = SitesApiImpl.sitesPageSize;
+      final count = 2 * size + 3;
+      answerPage(1, count, [for (var i = 1; i <= size; i++) i]);
+      answerPage(2, count, [for (var i = size + 1; i <= 2 * size; i++) i]);
+      answerPage(3, count, [for (var i = 2 * size + 1; i <= count; i++) i]);
+
+      final result = await suppressOutput(
+          () => sitesApi.fetchEnrichedSitesForModule('MOD_TEST', 'token'));
+
+      final ids = (result['enriched_sites'] as List)
+          .map((s) => (s as Map)['id_base_site'])
+          .toSet();
+      expect(ids.length, count);
+      expect((result['site_complements'] as List).length, count);
+      verifyNever(() => mockDio.get(
+            '/monitorings/refacto/MOD_TEST/sites',
+            queryParameters: {'limit': SitesApiImpl.sitesPageSize, 'page': 4},
+            options: any(named: 'options'),
+          ));
+    });
+
+    test('compte exact, multiple de la page : pas de page vide demandée',
+        () async {
+      const size = SitesApiImpl.sitesPageSize;
+      answerPage(1, size, [for (var i = 1; i <= size; i++) i]);
+
+      final result = await suppressOutput(
+          () => sitesApi.fetchEnrichedSitesForModule('MOD_TEST', 'token'));
+
+      expect((result['enriched_sites'] as List).length, size);
+      verifyNever(() => mockDio.get(
+            '/monitorings/refacto/MOD_TEST/sites',
+            queryParameters: {'limit': SitesApiImpl.sitesPageSize, 'page': 2},
+            options: any(named: 'options'),
+          ));
     });
   });
 
@@ -405,12 +504,12 @@ void main() {
       // id_inventor) aplatis au top-level. On doit les recoller dans data.
       when(() => mockDio.get(
             '/monitorings/refacto/MOD_TEST/sites_groups',
-            queryParameters: {'limit': 100, 'page': 1},
+            queryParameters: {'limit': SitesApiImpl.siteGroupsPageSize, 'page': 1},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
               'count': 2,
-              'limit': 100,
+              'limit': SitesApiImpl.siteGroupsPageSize,
               'page': 1,
               'items': [
                 {
@@ -440,6 +539,9 @@ void main() {
                   'is_geom_from_child': true,
                   // Refonte : liste des propriétés hors config du module
                   'additional_data_keys': ['habitat_autre_module'],
+                  // monitoring >= 1.4.0 (#672) : libellé de nomenclature
+                  'categories_paysageres': [12, 13],
+                  '_label_categories_paysageres': 'Bocage|Forêt',
                 },
                 {
                   'id_sites_group': 30,
@@ -469,6 +571,8 @@ void main() {
       expect(group1.data!.containsKey('sites_group_name'), isFalse);
       expect(group1.data!.containsKey('id_sites_group'), isFalse);
       expect(group1.data!.containsKey('additional_data_keys'), isFalse);
+      expect(group1.data!['categories_paysageres'], [12, 13]);
+      expect(group1.data!.containsKey('_label_categories_paysageres'), isFalse);
 
       final group2 = result[1].siteGroup;
       expect(group2.idSitesGroup, 30);
@@ -481,12 +585,12 @@ void main() {
         () async {
       when(() => mockDio.get(
             '/monitorings/refacto/MOD_TEST/sites_groups',
-            queryParameters: {'limit': 100, 'page': 1},
+            queryParameters: {'limit': SitesApiImpl.siteGroupsPageSize, 'page': 1},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
               'count': 1,
-              'limit': 100,
+              'limit': SitesApiImpl.siteGroupsPageSize,
               'page': 1,
               'items': [
                 {
@@ -516,9 +620,11 @@ void main() {
     });
 
     test('paginate si count > pageSize', () async {
-      // Page 1 : 100 items, Page 2 : 50 items. Total attendu : 150.
+      // Page 1 pleine, page 2 : 50 groupes.
+      const size = SitesApiImpl.siteGroupsPageSize;
+      const total = size + 50;
       final page1Items = List.generate(
-          100,
+          size,
           (i) => {
                 'id_sites_group': i + 1,
                 'sites_group_name': 'G${i + 1}',
@@ -526,18 +632,18 @@ void main() {
       final page2Items = List.generate(
           50,
           (i) => {
-                'id_sites_group': 101 + i,
-                'sites_group_name': 'G${101 + i}',
+                'id_sites_group': size + 1 + i,
+                'sites_group_name': 'G${size + 1 + i}',
               });
 
       when(() => mockDio.get(
             '/monitorings/refacto/BIG_MOD/sites_groups',
-            queryParameters: {'limit': 100, 'page': 1},
+            queryParameters: {'limit': SitesApiImpl.siteGroupsPageSize, 'page': 1},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
-              'count': 150,
-              'limit': 100,
+              'count': total,
+              'limit': SitesApiImpl.siteGroupsPageSize,
               'page': 1,
               'items': page1Items,
             },
@@ -546,12 +652,12 @@ void main() {
           ));
       when(() => mockDio.get(
             '/monitorings/refacto/BIG_MOD/sites_groups',
-            queryParameters: {'limit': 100, 'page': 2},
+            queryParameters: {'limit': SitesApiImpl.siteGroupsPageSize, 'page': 2},
             options: any(named: 'options'),
           )).thenAnswer((_) async => Response(
             data: {
-              'count': 150,
-              'limit': 100,
+              'count': total,
+              'limit': SitesApiImpl.siteGroupsPageSize,
               'page': 2,
               'items': page2Items,
             },
@@ -562,9 +668,9 @@ void main() {
       final result = await suppressOutput(
           () => sitesApi.fetchSiteGroupsForModule('BIG_MOD', 'token'));
 
-      expect(result.length, 150);
+      expect(result.length, total);
       expect(result.first.siteGroup.idSitesGroup, 1);
-      expect(result.last.siteGroup.idSitesGroup, 150);
+      expect(result.last.siteGroup.idSitesGroup, total);
     });
 
     test('throws NetworkException sur erreur réseau non-403', () async {

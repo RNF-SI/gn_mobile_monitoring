@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gn_mobile_monitoring/domain/model/module_permissions.dart';
+import 'package:gn_mobile_monitoring/presentation/viewmodel/module_permissions_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_site.dart';
 import 'package:gn_mobile_monitoring/domain/model/base_visit.dart';
@@ -243,7 +245,9 @@ class ObservationFormWrapper extends ConsumerWidget {
     if (!context.mounted) return;
 
     // Si configuration des détails d'observation disponible, proposer de créer un détail
-    if (observationDetailConfig != null) {
+    if (observationDetailConfig != null &&
+        await canCreateNow(ref, moduleId, PermissionObject.visit) &&
+        context.mounted) {
       final shouldAddDetail = await _promptForObservationDetail(context);
       if (shouldAddDetail && context.mounted) {
         Navigator.pushReplacement(
